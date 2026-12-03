@@ -19,6 +19,15 @@ export COROUTINES=$(findj "$G/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm"
 export SERJSON=$(findj "$G/org.jetbrains.kotlinx/kotlinx-serialization-json-jvm/1.8.1" "*.jar")
 export SERCORE=$(findj "$G/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.8.1" "*.jar")
 COMPILER=$(findj "$G/org.jetbrains.kotlin/kotlin-compiler-embeddable/$KOTLIN" "*.jar")
+# the pinned version may not be in this machine's cache: take the newest one that is, and match its stdlib
+if [ -z "$COMPILER" ]; then
+  KOTLIN=$(ls "$G/org.jetbrains.kotlin/kotlin-compiler-embeddable" 2>/dev/null | sort -V | while read -r v; do
+    findj "$G/org.jetbrains.kotlin/kotlin-compiler-embeddable/$v" "*.jar" >/dev/null 2>&1 && echo "$v"; done | tail -1)
+  [ -n "$KOTLIN" ] && COMPILER=$(findj "$G/org.jetbrains.kotlin/kotlin-compiler-embeddable/$KOTLIN" "*.jar")
+  [ -n "$KOTLIN" ] && [ -z "$(findj "$G/org.jetbrains.kotlin/kotlin-stdlib/$KOTLIN" "*.jar")" ] &&     KOTLIN=$(ls "$G/org.jetbrains.kotlin/kotlin-stdlib" 2>/dev/null | sort -V | tail -1)
+  [ -n "$KOTLIN" ] && STDLIB=$(findj "$G/org.jetbrains.kotlin/kotlin-stdlib/$KOTLIN" "*.jar")
+  echo "toolchain: kotlin $KOTLIN (the pinned one isn't in the cache)" >&2
+fi
 REFLECT=$(findj "$G/org.jetbrains.kotlin/kotlin-reflect" "kotlin-reflect-1.6*.jar")
 SCRIPT=$(findj "$G/org.jetbrains.kotlin/kotlin-script-runtime" "*.jar")
 TROVE=$(findj "$G/org.jetbrains.intellij.deps/trove4j" "*.jar")

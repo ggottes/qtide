@@ -49,21 +49,16 @@ class QtideDeezer : SourceModule, ModuleFields, ModuleArt {
     override val icon: String? get() = Art.icon("deezer")
     override val banner: String? get() = Art.BANNER
 
-    // the page opens the site; the cookie itself can't come through, so the field does the signing in
+    // The page is a guide, not a sign-in: Deezer's login sits behind a captcha and its API sends no CORS
+    // headers, so a page can neither log in nor read the cookie. It walks the user through the one
+    // browser step instead, checks the value looks like an arl, and hands it over to the copy box.
     override val signIn = SignInSpec(
-        startUrl = "https://www.deezer.com/login",
-        origins = listOf(
-            "https://www.deezer.com",
-            "https://deezer.com",
-            "https://www.google.com",
-            "https://accounts.google.com",
-            "https://www.facebook.com",
-            "https://www.apple.com",
-        ),
-        sessionOrigins = setOf("https://www.deezer.com"),
+        startUrl = "https://ggottes.github.io/qtide/deezer.html",
+        origins = listOf("https://ggottes.github.io", "https://www.deezer.com", "https://deezer.com"),
+        sessionOrigins = setOf("https://ggottes.github.io"),
         desktopSite = false,
-        title = "Open Deezer",
-        subtitle = "Then copy the arl cookie into the field on the module's page",
+        title = "Get your Deezer key",
+        subtitle = "One browser step, then paste the arl into the field",
     )
 
     override val fields = listOf(
@@ -72,8 +67,8 @@ class QtideDeezer : SourceModule, ModuleFields, ModuleArt {
             label = "Deezer ARL",
             kind = FieldKind.Text,
             hint = "The arl cookie of a signed-in deezer.com",
-            description = "Mochy can't read cookies out of its browser, so the page above is a shortcut only: " +
-                "devtools → Application → Cookies → deezer.com → copy arl into here.",
+            description = "Press Sign in for a step-by-step page. Or on a computer: deezer.com → F12 → " +
+                "Application → Cookies → copy the arl value into here.",
         ),
     )
 

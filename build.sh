@@ -78,8 +78,10 @@ PY
 
 echo "1/3 kotlin"
 rm -rf out-classes
-java -cp "$COMPILER_CP" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
-  -no-stdlib -no-reflect -jvm-target 17 -classpath "$LIBS" -d out-classes api module/src
+# a windows java only reads a windows classpath: the msys paths (/c/Users/...) do not resolve there
+win_cp() { if command -v cygpath >/dev/null 2>&1; then cygpath -w -p "$1"; else echo "$1"; fi; }
+java -cp "$(win_cp "$COMPILER_CP")" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+  -no-stdlib -no-reflect -jvm-target 17 -classpath "$(win_cp "$LIBS")" -d out-classes api module/src
 
 if [ "$RELEASE" = "1" ] && [ -n "$KEYSTORE" ]; then
   TIDAL_OUT=qtide-tidal.mochyymodule.zip
