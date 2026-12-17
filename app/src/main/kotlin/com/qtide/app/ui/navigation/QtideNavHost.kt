@@ -12,6 +12,7 @@ import com.qtide.app.ui.logs.LogsScreen
 import com.qtide.app.ui.onboarding.OnboardingScreen
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.settings.SettingsScreen
+import com.qtide.app.ui.signin.DeezerWebSignInScreen
 import com.qtide.app.ui.signin.PlaceholderSignInScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
@@ -27,6 +28,7 @@ object Routes {
     const val SERVICE = "service/{svc}"
     const val SIGNIN = "signin/{svc}"
     const val MANUAL = "manual/{svc}"
+    const val DEEZER_WEB = "signin/deezer/web"
 
     fun service(service: Service) = "service/${service.slug}"
     fun signin(service: Service) = "signin/${service.slug}"
@@ -88,6 +90,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                     manual = false,
                     onBack = { nav.popBackStack() },
                     onSignedIn = { nav.popBackStack() },
+                    onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
                 )
             } else if (service == Service.TIDAL) {
                 SignInTidalScreen(
@@ -116,6 +119,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                     manual = true,
                     onBack = { nav.popBackStack() },
                     onSignedIn = { nav.popBackStack() },
+                    onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
                 )
             } else if (service == Service.TIDAL) {
                 SignInTidalScreen(
@@ -130,6 +134,20 @@ fun QtideNavHost(startOnboarding: Boolean) {
                     onBack = { nav.popBackStack() },
                 )
             }
+        }
+        composable(Routes.DEEZER_WEB) {
+            // Sign-in launched this screen; on success drop both it and the sign-in screen.
+            val below = nav.previousBackStackEntry?.destination?.route
+            DeezerWebSignInScreen(
+                onBack = { nav.popBackStack() },
+                onSignedIn = {
+                    if (below == Routes.SIGNIN || below == Routes.MANUAL) {
+                        nav.popBackStack(below, inclusive = true)
+                    } else {
+                        nav.popBackStack()
+                    }
+                },
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(

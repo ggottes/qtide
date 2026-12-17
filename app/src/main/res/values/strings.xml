@@ -173,6 +173,10 @@
     <string name="signin_deezer_show_password">Şifreyi göster</string>
     <string name="signin_deezer_hide_password">Şifreyi gizle</string>
     <string name="signin_deezer_web_open">Deezer sayfasından giriş yap</string>
+    <string name="signin_deezer_web_title">Deezer sayfasından giriş</string>
+    <string name="signin_deezer_web_hint">Deezer\'ın kendi giriş sayfası uygulama içinde açılır. E-posta/şifre, doğrulama veya iki adımlı girişi sayfada tamamla; oturum giriş bitince otomatik alınır. Google/Apple/Facebook ile sosyal giriş sayfada çalışmayabilir; onun için gelişmiş ARL yöntemini kullan.</string>
+    <string name="signin_deezer_web_working">Giriş alındı, doğrulanıyor…</string>
+    <string name="signin_deezer_web_close">Kapat</string>
     <string name="signin_deezer_web_unavailable">Bu cihazda Deezer giriş sayfası açılamıyor; gelişmiş bölümden ARL ile giriş yapabilirsin.</string>
     <string name="signin_deezer_cancel">İptal</string>
     <string name="signin_deezer_retry">Tekrar dene</string>
