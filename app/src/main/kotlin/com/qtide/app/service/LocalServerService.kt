@@ -143,25 +143,36 @@ class LocalServerService : Service() {
 
     // ---- wakelock skeleton --------------------------------------------------
 
+    @Synchronized
     private fun acquireWakeLock() {
-        val count = activeRequests.incrementAndGet()
-        if (count != 1) return
+        activeRequests.incrementAndGet()
+        acquireWakeLockIfNeededLocked()
+    }
+
+    @Synchronized
+    private fun releaseWakeLock() {
+        val remaining = activeRequests.decrementAndGet().coerceAtLeast(0)
+        if (remaining > 0) {
+            // A long transfer can outlive the 10-minute wake lock timeout; renew the window
+            // while requests are still in flight so playback survives a locked screen.
+            acquireWakeLockIfNeededLocked()
+            return
+        }
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+    }
+
+    private fun acquireWakeLockIfNeededLocked() {
+        if (activeRequests.get() <= 0) return
         runCatching {
             val lock = wakeLock ?: getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
                 .apply { setReferenceCounted(false) }
                 .also { wakeLock = it }
-            lock.acquire(WAKE_LOCK_TIMEOUT_MS)
+            if (!lock.isHeld) lock.acquire(WAKE_LOCK_TIMEOUT_MS)
         }
     }
 
-    private fun releaseWakeLock() {
-        val remaining = activeRequests.decrementAndGet().coerceAtLeast(0)
-        if (remaining > 0) return
-        if (activeRequests.get() > 0) return
-        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
-    }
-
+    @Synchronized
     private fun releaseWakeLockNow() {
         activeRequests.set(0)
         runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }

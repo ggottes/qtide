@@ -169,6 +169,24 @@ class Handlers(
             val backend = backends(grant.service) ?: return HttpResponse.error(404, "signed_out")
             val metaSpec = grant.meta
             val outcome = jobs.ensure(key) {
+                // Prefer the streaming fill (Deezer): the file is written + decrypted straight
+                // into the cache `.part` file, so big FLACs do not peak in the Java heap.
+                val streamed = backend.cachedAudioFile(grant.trackId, grant.quality, cache.partFile(key))
+                if (streamed != null) {
+                    cache.storeFromPart(
+                        key = key,
+                        service = grant.service,
+                        trackId = grant.trackId,
+                        quality = grant.quality,
+                        mime = streamed.mime,
+                        codec = streamed.codec ?: metaSpec?.codec ?: metaSpec?.format,
+                        sampleRate = streamed.sampleRate ?: metaSpec?.sampleRate,
+                        bitDepth = streamed.bitDepth ?: metaSpec?.bitDepth,
+                        bitrate = streamed.bitrate ?: metaSpec?.bitrate,
+                        label = streamed.label ?: metaSpec?.quality,
+                    )
+                    return@ensure
+                }
                 val detailed = backend.cachedAudio(grant.trackId, grant.quality)
                 if (detailed != null) {
                     cache.store(

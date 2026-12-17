@@ -109,6 +109,19 @@ class LoopbackHttpServerTest {
     }
 
     @Test
+    fun tooManyHeadersAndHugeQueryAreRejected() = withServer { server ->
+        val port = server.actualPort
+        // 70 tiny headers: under the byte cap but over the 64-header limit.
+        val many = StringBuilder()
+        for (i in 0 until 70) many.append("X-H$i: v\r\n")
+        val r = TestHttp.raw(port, "GET /$key/health HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n$many\r\n")
+        assertEquals(431, r.status)
+        // A 20 KB query string blows the 8 KB request-line cap.
+        val hugeQuery = TestHttp.raw(port, "GET /$key/health?q=${"a".repeat(20_000)} HTTP/1.1\r\nHost: 127.0.0.1:$port\r\n\r\n")
+        assertEquals(431, hugeQuery.status)
+    }
+
+    @Test
     fun headHasHeadersButNoBody() = withServer { server ->
         val port = server.actualPort
         val get = TestHttp.request(port, "GET", "/$key/head")

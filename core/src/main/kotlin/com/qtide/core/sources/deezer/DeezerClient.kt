@@ -2,6 +2,7 @@ package com.qtide.core.sources.deezer
 
 import com.qtide.core.model.AccountInfo
 import com.qtide.core.model.CachedAudio
+import com.qtide.core.model.CachedAudioMeta
 import com.qtide.core.model.Quality
 import com.qtide.core.model.ResolvedStream
 import com.qtide.core.model.SecretSource
@@ -16,6 +17,7 @@ import com.qtide.core.server.AudioCache
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import java.io.IOException
 
 /**
@@ -118,6 +120,45 @@ class DeezerClient(
     }
 
     override fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
+
+    /**
+     * Streaming cache fill (plan 08 Faz 9): streams the Range chunks into [target] while
+     * decrypting each 6144-byte stripe, so a big FLAC never lives in the Java heap as a
+     * single array. Same licence ladder/metadata as [cachedAudio].
+     */
+    override fun cachedAudioFile(trackId: String, quality: Quality, target: File): CachedAudioMeta? {
+        val picked = try {
+            synchronized(lock) { pickRungLocked(trackId, quality) }
+        } catch (e: IOException) {
+            throw ServiceException("upstream_error", 502, cause = e)
+        } ?: throw ServiceException("not_found", 404)
+        if (DeezerDownloader.isPreviewUrl(picked.url)) throw ServiceException("preview", 502)
+        val startedAt = System.currentTimeMillis()
+        val decryptKey = if (DeezerDownloader.needsDecrypt(picked.url)) DeezerDownloader.blowfishKey(trackId) else null
+        val file = try {
+            DeezerDownloader.downloadToFile(http, picked.url, target, decryptKey)
+        } catch (e: IOException) {
+            lastReason = "Deezer dosyası indirilemedi (bağlantı hatası)"
+            throw ServiceException("upstream_error", 502, cause = e)
+        } ?: run {
+            lastReason = "Deezer dosyası inmedi (bağlantı boş döndü)"
+            throw ServiceException("upstream_error", 502)
+        }
+        val took = System.currentTimeMillis() - startedAt
+        lastTiming = "the ${DeezerDownloader.bytesLabel(picked.format)} file took ${took / 1000} s (${file.size / 1024} KB)"
+        return when (picked.format) {
+            "FLAC" -> CachedAudioMeta(
+                mime = "audio/flac",
+                codec = "flac",
+                sampleRate = DeezerDownloader.flacRate(file.header),
+                bitDepth = 16,
+                label = "CD · FLAC",
+            )
+            "MP3_128" -> CachedAudioMeta("audio/mpeg", "mp3", 44100, bitrate = 128000, label = "MP3 128")
+            "MP3_MISC" -> CachedAudioMeta("audio/mpeg", "mp3", 44100, label = "Upload · MP3")
+            else -> CachedAudioMeta("audio/mpeg", "mp3", 44100, bitrate = 320000, label = "MP3 320")
+        }
+    }
 
     // ---- session -------------------------------------------------------------
 

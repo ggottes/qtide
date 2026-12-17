@@ -39,6 +39,51 @@ class AudioCacheTest {
     }
 
     @Test
+    fun storeFromPartAdoptsTheStreamedFileAndRejectsEmptyParts() {
+        val dir = tempDir()
+        val cache = AudioCache(dir, maxBytes = 1_000_000, maxFiles = 10, protectRecentMs = 0)
+        val bytes = ByteArray(9000) { (it % 113).toByte() }
+        val part = cache.partFile("streamed")
+        assertEquals("streamed.part", part.name)
+        part.writeBytes(bytes)
+        val meta = cache.storeFromPart(
+            key = "streamed",
+            service = Service.DEEZER,
+            trackId = "t1",
+            quality = Quality.LOSSLESS,
+            mime = "audio/flac",
+            codec = "flac",
+            sampleRate = 96000,
+            bitDepth = 24,
+            bitrate = null,
+            label = "Hi-Res",
+        )
+        assertEquals("streamed.flac", meta.filename)
+        assertEquals(9000L, meta.sizeBytes)
+        assertEquals(96000, meta.sampleRate)
+        assertFalse("part file must be moved, not left behind", part.exists())
+        assertArrayEquals(bytes, File(dir, meta.filename).readBytes())
+        assertNotNull(cache.get("streamed"))
+
+        // An empty (or missing) part is a failed job, never an empty cache entry.
+        var failed = false
+        try {
+            cache.storeFromPart("missing", Service.DEEZER, "t2", Quality.LOSSLESS, "audio/mpeg", "mp3", null, null, null, null)
+        } catch (e: java.io.IOException) {
+            failed = true
+        }
+        assertTrue(failed)
+        assertNull(cache.get("missing"))
+
+        // A second fill for an existing key just drops the new part.
+        val dupe = cache.partFile("streamed")
+        dupe.writeBytes(ByteArray(10))
+        val again = cache.storeFromPart("streamed", Service.DEEZER, "t1", Quality.LOSSLESS, "audio/flac", "flac", 96000, 24, null, "Hi-Res")
+        assertEquals(9000L, again.sizeBytes)
+        assertFalse(dupe.exists())
+    }
+
+    @Test
     fun secondStoreDoesNotOverwriteExistingEntry() {
         val dir = tempDir()
         val cache = AudioCache(dir, protectRecentMs = 0)

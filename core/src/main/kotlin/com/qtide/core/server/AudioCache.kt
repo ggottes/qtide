@@ -79,6 +79,9 @@ class AudioCache(
      * Stores [bytes] under [key] atomically unless a valid entry already exists.
      * Returns the final metadata.
      */
+    /** The `.part` path a streaming backend writes into before [storeFromPart] adopts it. */
+    fun partFile(key: String): File = File(dir, "$key.part")
+
     @Synchronized
     @Throws(IOException::class)
     fun store(
@@ -96,17 +99,76 @@ class AudioCache(
     ): AudioMeta {
         val existing = get(key)
         if (existing != null) return existing
-        val now = clock()
-        val ext = extensionFor(codec, mime)
-        val filename = "$key.$ext"
-        val dataFile = File(dir, filename)
-        val partFile = File(dir, "$key.part")
+        val partFile = partFile(key)
         try {
             FileOutputStream(partFile).use { out ->
                 out.write(bytes)
                 out.flush()
                 runCatching { out.fd.sync() }
             }
+        } catch (e: IOException) {
+            runCatching { partFile.delete() }
+            throw e
+        }
+        return try {
+            finalizePart(key, service, trackId, quality, bytes.size.toLong(), mime, codec, sampleRate, bitDepth, bitrate, label)
+        } catch (e: IOException) {
+            runCatching { partFile.delete() }
+            throw e
+        }
+    }
+
+    /**
+     * Adopts a `.part` file already written by a streaming backend (Deezer chunked download):
+     * renames it to the final name and writes the JSON metadata atomically.
+     */
+    @Synchronized
+    @Throws(IOException::class)
+    fun storeFromPart(
+        key: String,
+        service: Service,
+        trackId: String,
+        quality: Quality,
+        mime: String,
+        codec: String?,
+        sampleRate: Int?,
+        bitDepth: Int?,
+        bitrate: Int?,
+        label: String?,
+    ): AudioMeta {
+        val existing = get(key)
+        if (existing != null) {
+            runCatching { partFile(key).delete() }
+            return existing
+        }
+        val part = partFile(key)
+        val size = if (part.isFile) part.length() else 0L
+        if (size <= 0L) {
+            runCatching { part.delete() }
+            throw IOException("empty part file for $key")
+        }
+        return finalizePart(key, service, trackId, quality, size, mime, codec, sampleRate, bitDepth, bitrate, label)
+    }
+
+    private fun finalizePart(
+        key: String,
+        service: Service,
+        trackId: String,
+        quality: Quality,
+        sizeBytes: Long,
+        mime: String,
+        codec: String?,
+        sampleRate: Int?,
+        bitDepth: Int?,
+        bitrate: Int?,
+        label: String?,
+    ): AudioMeta {
+        val now = clock()
+        val ext = extensionFor(codec, mime)
+        val filename = "$key.$ext"
+        val dataFile = File(dir, filename)
+        val partFile = partFile(key)
+        try {
             replaceFile(partFile, dataFile)
         } catch (e: IOException) {
             runCatching { partFile.delete() }
@@ -122,7 +184,7 @@ class AudioCache(
             sampleRate = sampleRate,
             bitDepth = bitDepth,
             bitrate = bitrate,
-            sizeBytes = bytes.size.toLong(),
+            sizeBytes = sizeBytes,
             mime = mime,
             createdAt = now,
             lastAccessAt = now,

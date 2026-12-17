@@ -3,10 +3,14 @@ package com.qtide.core.sources.deezer
 import com.qtide.core.audio.Blowfish
 import com.qtide.core.model.ServiceException
 import com.qtide.core.net.HttpClient
+import com.qtide.core.net.StreamCall
 import com.qtide.core.util.Hash
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * Downloads one Deezer file in 8 MiB Range chunks, decrypts the BF_CBC_STRIPE slices and
@@ -16,6 +20,7 @@ import java.io.InputStream
 internal object DeezerDownloader {
     const val CHUNK_BYTES: Int = 8 * 1024 * 1024
     const val MAX_FILE_BYTES: Long = 512L * 1024 * 1024
+    const val STRIPE_BYTES: Int = 6144
     private const val STRIPE_KEY_TEXT = "g4el58wc0zvf9na1"
 
     /** Deezer's preview URLs live on `cdns-preview-*`; they are never a full stream. */
@@ -106,6 +111,172 @@ internal object DeezerDownloader {
             "MP3_128" -> DeezerAudio(bytes, "audio/mpeg", "mp3", 44100, 128000, "MP3 128")
             "MP3_MISC" -> DeezerAudio(bytes, "audio/mpeg", "mp3", 44100, null, "Upload · MP3")
             else -> DeezerAudio(bytes, "audio/mpeg", "mp3", 44100, 320000, "MP3 320")
+        }
+    }
+
+    /** Size of the file written by [downloadToFile] plus its first plaintext bytes (FLAC header). */
+    internal class DownloadedFile(val size: Long, val header: ByteArray)
+
+    /**
+     * Streaming variant of [download] used by the server cache (plan 08 Faz 9): the Range
+     * chunks are decrypted stripe-by-stripe on the fly and written straight to [target], so
+     * the Java heap only ever holds one network chunk (~8 MiB) instead of the whole 25–100 MB
+     * file (and never two copies of it). [decryptKey] is the Blowfish key from [blowfishKey], or
+     * null for plain CDN URLs. Returns null (and deletes [target]) on a malformed/short chunk
+     * or non-2xx status; IO failures propagate so the download job can retry once.
+     */
+    fun downloadToFile(
+        http: HttpClient,
+        url: String,
+        target: File,
+        decryptKey: ByteArray?,
+        chunkBytes: Int = CHUNK_BYTES,
+    ): DownloadedFile? {
+        require(chunkBytes > 0)
+        target.parentFile?.mkdirs()
+        val headers = mapOf("User-Agent" to DeezerAuth.USER_AGENT)
+        var complete = false
+        try {
+            val result = FileOutputStream(target).use { fileOut ->
+                val sink = StripeSink(fileOut, decryptKey)
+                val first = streamRange(http, url, headers + ("Range" to "bytes=0-${chunkBytes - 1}"))
+                    ?: return null
+                val total = if (first.status == 206) {
+                    totalBytes(first.contentRange) ?: return null
+                } else {
+                    null
+                }
+                if (total != null) {
+                    if (total > MAX_FILE_BYTES) throw IOException("deezer file too large")
+                    val expectedFirst = minOf(chunkBytes.toLong(), total).toInt()
+                    val got = first.consume(sink, expectedFirst)
+                    if (got != expectedFirst) return null
+                    var offset = got.toLong()
+                    while (offset < total) {
+                        val end = minOf(total - 1, offset + chunkBytes - 1L)
+                        val expected = (end - offset + 1).toInt()
+                        val part = streamRange(http, url, headers + ("Range" to "bytes=$offset-$end"))
+                            ?: return null
+                        if (part.status != 206) {
+                            part.close()
+                            return null
+                        }
+                        val n = part.consume(sink, expected)
+                        if (n != expected) return null
+                        offset += expected
+                    }
+                } else {
+                    // 200: the CDN ignored Range and is sending the complete file; stream it all.
+                    val declared = first.contentLength
+                    if (declared != null && declared > MAX_FILE_BYTES) throw IOException("deezer file too large")
+                    first.consume(sink, Int.MAX_VALUE)
+                }
+                sink.finish()
+                fileOut.flush()
+                runCatching { fileOut.fd.sync() }
+                DownloadedFile(sink.written, sink.headerBytes())
+            }
+            if (result.size <= 0L) return null
+            complete = true
+            return result
+        } finally {
+            if (!complete) runCatching { target.delete() }
+        }
+    }
+
+    /** Open one Range request and keep the body stream open for [Opening.consume]. */
+    private fun streamRange(http: HttpClient, url: String, headers: Map<String, String>): Opening? {
+        val call = http.openStream(url, "GET", headers)
+        var keepOpen = false
+        try {
+            val status = call.status
+            if (status != 200 && status != 206) return null
+            val declared = call.header("content-length")?.toLongOrNull()
+            if (declared != null && declared > MAX_FILE_BYTES) throw IOException("deezer file too large")
+            keepOpen = true
+            return Opening(call, status, call.header("content-range"), declared)
+        } finally {
+            if (!keepOpen) runCatching { call.close() }
+        }
+    }
+
+    /** One open upstream chunk; [consume] reads at most [limit] bytes into the sink. */
+    private class Opening(
+        private val call: StreamCall,
+        val status: Int,
+        val contentRange: String?,
+        val contentLength: Long?,
+    ) {
+        /** Reads up to [limit] body bytes into [sink]; returns how many were delivered. */
+        fun consume(sink: StripeSink, limit: Int): Int {
+            var total = 0
+            try {
+                val buffer = ByteArray(64 * 1024)
+                while (total < limit) {
+                    val want = minOf(buffer.size, limit - total)
+                    val n = call.body.read(buffer, 0, want)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    sink.write(buffer, 0, n)
+                    total += n
+                }
+                return total
+            } finally {
+                runCatching { call.close() }
+            }
+        }
+
+        fun close() {
+            runCatching { call.close() }
+        }
+    }
+
+    /** Decrypts complete 6144-byte stripes and writes them to the file; keeps only a 6 KiB carry. */
+    private class StripeSink(private val out: OutputStream, private val key: ByteArray?) {
+        private val carry = ByteArray(STRIPE_BYTES)
+        private var carryLen = 0
+        private val header = ByteArray(64)
+        private var headerLen = 0
+        var written: Long = 0L
+            private set
+
+        fun write(buffer: ByteArray, offset: Int, length: Int) {
+            var off = offset
+            var remaining = length
+            while (remaining > 0) {
+                val want = minOf(remaining, STRIPE_BYTES - carryLen)
+                System.arraycopy(buffer, off, carry, carryLen, want)
+                carryLen += want
+                off += want
+                remaining -= want
+                if (carryLen == STRIPE_BYTES) flushStripe(carryLen)
+            }
+        }
+
+        fun finish() {
+            if (carryLen > 0) flushStripe(carryLen)
+        }
+
+        fun headerBytes(): ByteArray = header.copyOf(headerLen)
+
+        private fun flushStripe(len: Int) {
+            if (key != null) {
+                if (len == STRIPE_BYTES) {
+                    Blowfish.decryptStripe(carry, key)
+                } else {
+                    val tail = carry.copyOf(len)
+                    Blowfish.decryptStripe(tail, key)
+                    System.arraycopy(tail, 0, carry, 0, len)
+                }
+            }
+            val takeHeader = minOf(header.size - headerLen, len)
+            if (takeHeader > 0) {
+                System.arraycopy(carry, 0, header, headerLen, takeHeader)
+                headerLen += takeHeader
+            }
+            out.write(carry, 0, len)
+            written += len
+            carryLen = 0
         }
     }
 

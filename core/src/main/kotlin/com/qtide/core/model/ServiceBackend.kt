@@ -32,7 +32,26 @@ interface ServiceBackend {
      * back to [cachedBytes].
      */
     fun cachedAudio(trackId: String, quality: Quality): CachedAudio? = null
+
+    /**
+     * Streaming cache fill for large files (Deezer, plan 08 Faz 9): writes the decrypted
+     * audio to [target] (a `.part` path inside the cache directory) and returns its
+     * metadata, so a 25–100 MB FLAC never has to sit in the Java heap as one array.
+     * Returns null when the backend has no streaming fill and the server should use
+     * [cachedAudio]/[cachedBytes] instead. On failure the implementation deletes [target].
+     */
+    fun cachedAudioFile(trackId: String, quality: Quality, target: java.io.File): CachedAudioMeta? = null
 }
+
+/** Format metadata for a cache file written by [ServiceBackend.cachedAudioFile]. */
+data class CachedAudioMeta(
+    val mime: String,
+    val codec: String? = null,
+    val sampleRate: Int? = null,
+    val bitDepth: Int? = null,
+    val bitrate: Int? = null,
+    val label: String? = null,
+)
 
 /** Decrypted audio bytes plus the format metadata discovered while downloading. */
 data class CachedAudio(
