@@ -5,6 +5,7 @@ import com.qtide.app.data.AppLog
 import com.qtide.app.data.SecretNames
 import com.qtide.app.data.SecretStore
 import com.qtide.app.data.SettingsStore
+import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
 import java.io.File
 
@@ -17,6 +18,10 @@ class AppContainer(context: Context) {
 
     val settings: SettingsStore = SettingsStore(app)
     val secrets: SecretStore = SecretStore(app)
+
+    /** Live secret lookup for backends; sign-in/sign-out takes effect without restarting the server. */
+    val secretSource: SecretSource = SecretSource { name -> secrets.get(name) }
+
     val log: AppLog = AppLog(
         file = File(app.filesDir, "logs/qtide.log"),
         fileEnabled = { settings.logToFile },

@@ -81,7 +81,7 @@ class LocalServerService : Service() {
             context = applicationContext,
             pathKey = pathKey,
             port = port,
-            registry = ServiceRegistry(),
+            registry = ServiceRegistry(ServiceRegistry.productionBackends(container.secretSource)),
             cache = AudioCache(
                 dir = java.io.File(applicationContext.cacheDir, "audio"),
                 maxBytes = container.settings.cacheMaxMb.toLong() * 1024L * 1024L,

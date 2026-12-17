@@ -179,6 +179,65 @@ private suspend fun executeDiag(kind: DiagTest, base: String): List<String> = wi
     out
 }
 
+private const val QOBUZ_DIAG_QUERY =
+    "Daft%20Punk%20Harder%20Better%20Faster%20Stronger"
+
+private suspend fun executeQobuzSearch(base: String): Pair<List<String>, String?> = withContext(Dispatchers.IO) {
+    try {
+        val out = ArrayList<String>()
+        val s = fetch("$base/qobuz/search?q=$QOBUZ_DIAG_QUERY&quality=hires")
+        if (s.code != 200) {
+            out += "Qobuz arama: ${s.code} ${s.bodyText.take(120)}"
+            out to null
+        } else {
+            val arr = JSONObject(s.bodyText).optJSONArray("tracks")
+            val n = arr?.length() ?: 0
+            val first = if (n > 0) arr?.optJSONObject(0) else null
+            val id = first?.optString("id")?.takeIf { it.isNotBlank() }
+            if (first != null && id != null) {
+                out += "Qobuz arama: 200 · $n parça · ilk: ${first.optString("title")} — ${first.optString("artist")} ($id)"
+            } else {
+                out += "Qobuz arama: 200 · 0 parça (giriş yapılmadı olabilir)"
+            }
+            out to id
+        }
+    } catch (e: Exception) {
+        listOf("Qobuz arama: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}") to null
+    }
+}
+
+private suspend fun executeQobuzStream(base: String, trackId: String): Pair<List<String>, String?> =
+    withContext(Dispatchers.IO) {
+        try {
+            val out = ArrayList<String>()
+            val s = fetch("$base/qobuz/stream/$trackId?quality=hires")
+            if (s.code != 200) {
+                out += "Qobuz stream: ${s.code} ${s.bodyText.take(120)}"
+                out to null
+            } else {
+                val j = JSONObject(s.bodyText)
+                val url = j.optString("url").takeIf { it.startsWith("http://127.0.0.1:") }
+                out += "Qobuz stream: 200 · url=http://127.0.0.1…/audio/*** · format=${j.optString("format")} · codec=${j.optString("codec")} · quality=${j.optString("quality")} · sampleRate=${j.optInt("sampleRate")} · bitDepth=${j.optInt("bitDepth")} · manifest=${j.optString("manifest")}"
+                out to url
+            }
+        } catch (e: Exception) {
+            listOf("Qobuz stream: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}") to null
+        }
+    }
+
+private suspend fun executeQobuzRange(url: String): List<String> = withContext(Dispatchers.IO) {
+    try {
+        val out = ArrayList<String>()
+        val r = fetch(url, mapOf("Range" to "bytes=0-1023"))
+        out += "Qobuz Range 0-1023: ${r.code} · Content-Range=${r.headers["content-range"]} · ${r.bytesRead} byte"
+        val bad = fetch(url, mapOf("Range" to "bytes=999999999-"))
+        out += "Qobuz Range 999999999-: ${bad.code} · Content-Range=${bad.headers["content-range"]}"
+        out
+    } catch (e: Exception) {
+        listOf("Qobuz Range: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}")
+    }
+}
+
 private fun stateLabel(s: ServerState): String = when (s) {
     ServerState.Stopped -> "Stopped"
     ServerState.Starting -> "Starting…"
@@ -199,6 +258,8 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     val reportCopiedMsg = stringResource(R.string.diagnostics_report_copied)
     var results by remember { mutableStateOf(emptyList<String>()) }
     var busy by remember { mutableStateOf(false) }
+    var qobuzTrackId by remember { mutableStateOf<String?>(null) }
+    var qobuzStreamUrl by remember { mutableStateOf<String?>(null) }
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
 
@@ -270,6 +331,67 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                         enabled = running && !busy,
                     ) { Text(t.label, fontSize = 12.sp) }
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Qobuz", fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val (lines, id) = executeQobuzSearch(base)
+                            results = results + lines
+                            if (id != null) {
+                                qobuzTrackId = id
+                                qobuzStreamUrl = null
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Qobuz Ara", fontSize = 12.sp) }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val id = qobuzTrackId
+                            if (id == null) {
+                                results = results + "Qobuz stream: önce Qobuz Ara"
+                            } else {
+                                val (lines, url) = executeQobuzStream(base, id)
+                                results = results + lines
+                                if (url != null) qobuzStreamUrl = url
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Qobuz Stream", fontSize = 12.sp) }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            var url = qobuzStreamUrl
+                            val id = qobuzTrackId
+                            if (url == null && id != null) {
+                                val (lines, fresh) = executeQobuzStream(base, id)
+                                results = results + lines
+                                url = fresh
+                                if (fresh != null) qobuzStreamUrl = fresh
+                            }
+                            if (url == null) {
+                                results = results + "Qobuz Range: önce Qobuz Ara/Stream"
+                            } else {
+                                results = results + executeQobuzRange(url)
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Qobuz Range 0-1023", fontSize = 12.sp) }
             }
             if (results.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))

@@ -16,7 +16,7 @@ import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.core.model.Service
 
 /**
- * Sign-in screens arrive with each service's phase (Deezer Faz 4, Qobuz Faz 6, Tidal Faz 7).
+ * Sign-in screens arrive with each service's phase (Qobuz is live; Deezer/Tidal follow).
  * Until then the buttons stay visible and land here with a clear placeholder note.
  */
 @Composable

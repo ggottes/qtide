@@ -13,6 +13,7 @@ import com.qtide.app.ui.onboarding.OnboardingScreen
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.settings.SettingsScreen
 import com.qtide.app.ui.signin.PlaceholderSignInScreen
+import com.qtide.app.ui.signin.SignInQobuzScreen
 import com.qtide.core.model.Service
 
 object Routes {
@@ -73,18 +74,36 @@ fun QtideNavHost(startOnboarding: Boolean) {
             )
         }
         composable(Routes.SIGNIN, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
-            PlaceholderSignInScreen(
-                service = serviceFromArg(entry.arguments?.getString("svc")),
-                manual = false,
-                onBack = { nav.popBackStack() },
-            )
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
+            if (service == Service.QOBUZ) {
+                SignInQobuzScreen(
+                    manual = false,
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = { nav.popBackStack() },
+                )
+            } else {
+                PlaceholderSignInScreen(
+                    service = service,
+                    manual = false,
+                    onBack = { nav.popBackStack() },
+                )
+            }
         }
         composable(Routes.MANUAL, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
-            PlaceholderSignInScreen(
-                service = serviceFromArg(entry.arguments?.getString("svc")),
-                manual = true,
-                onBack = { nav.popBackStack() },
-            )
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
+            if (service == Service.QOBUZ) {
+                SignInQobuzScreen(
+                    manual = true,
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = { nav.popBackStack() },
+                )
+            } else {
+                PlaceholderSignInScreen(
+                    service = service,
+                    manual = true,
+                    onBack = { nav.popBackStack() },
+                )
+            }
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
