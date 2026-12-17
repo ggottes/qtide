@@ -1,0 +1,40 @@
+package com.qtide.core.model
+
+/**
+ * Contract every service client implements and the local server calls.
+ *
+ * All methods are blocking (OkHttp is synchronous); the HTTP server invokes search/resolve
+ * on worker threads, cache fills on download threads and the app invokes [verify] from an
+ * IO dispatcher. Implementations never log secrets.
+ */
+interface ServiceBackend {
+    val service: Service
+
+    /**
+     * Validates the given credentials and returns the non-secret account identity, or
+     * null when the credentials are rejected. [secret] is read live so a sign-in screen can
+     * verify a candidate value before it is stored.
+     */
+    fun verify(secret: SecretSource): AccountInfo? = null
+
+    /** Returns 0..20 candidates; throws [ServiceException] on upstream failures. */
+    fun search(query: String, quality: Quality): List<TrackCandidate>
+
+    /** Returns null when the track id is unknown. Throws [ServiceException] on signed-out/upstream errors. */
+    fun resolveStream(trackId: String, quality: Quality): ResolvedStream?
+
+    /** Bytes for [ResolvedStream.Cached] when the cache entry is missing (dummy/test backends). */
+    fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
+}
+
+/**
+ * Error raised by backends that maps to a JSON error response (`{"error": code}`).
+ * [httpStatus] is used as-is except `signed_out`, which always maps to 404 so BitChord
+ * falls back to the next source instead of treating it as an auth failure.
+ */
+class ServiceException(
+    val code: String,
+    val httpStatus: Int,
+    val retryAfterSeconds: Int? = null,
+    cause: Throwable? = null,
+) : Exception(code, cause)

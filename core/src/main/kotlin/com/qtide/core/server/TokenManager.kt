@@ -105,6 +105,34 @@ class TokenManager(
         else -> null
     }
 
+    /**
+     * Replaces the upstream target of a live PROXY grant (after a 403/410 re-resolve)
+     * without changing its token or expiry. Returns the updated copy, or null when the
+     * token is unknown/expired/not a PROXY grant.
+     */
+    fun updateProxy(
+        token: String,
+        upstreamUrl: String,
+        upstreamHeaders: Map<String, String>,
+        contentType: String? = null,
+    ): MediaGrant? {
+        val now = clock()
+        var updated: MediaGrant? = null
+        grants.computeIfPresent(token) { _, g ->
+            val expired = now >= g.expiresAtMs || now >= g.absoluteExpiresAtMs
+            if (expired || g.kind != MediaKind.PROXY) {
+                g
+            } else {
+                g.copy(
+                    upstreamUrl = upstreamUrl,
+                    upstreamHeaders = upstreamHeaders,
+                    contentType = contentType ?: g.contentType,
+                ).also { updated = it }
+            }
+        }
+        return updated
+    }
+
     /** Drops expired tokens and evicts the oldest ones above [maxTokens]. */
     fun cleanup(now: Long = clock()) {
         lastCleanupMs = now

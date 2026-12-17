@@ -42,6 +42,13 @@ class AudioCache(
     init {
         if (!dir.exists()) dir.mkdirs()
         purge()
+        trim()
+    }
+
+    /** Applies the current size/file limits (used on open and after a settings change). */
+    @Synchronized
+    fun trim() {
+        evict(keepKey = null)
     }
 
     private fun metaFile(key: String) = File(dir, "$key.json")
@@ -169,14 +176,14 @@ class AudioCache(
         }
     }
 
-    private fun evict(keepKey: String) {
+    private fun evict(keepKey: String?) {
         var metas = allMetas().toMutableList()
         var total = metas.sumOf { it.sizeBytes }
         fun over(): Boolean = total > maxBytes || metas.size > maxFiles
         if (!over()) return
         val now = clock()
         val candidates = metas
-            .filter { it.key != keepKey && (now - it.lastAccessAt) >= protectRecentMs }
+            .filter { (keepKey == null || it.key != keepKey) && (now - it.lastAccessAt) >= protectRecentMs }
             .sortedBy { it.lastAccessAt }
         for (c in candidates) {
             if (!over()) break

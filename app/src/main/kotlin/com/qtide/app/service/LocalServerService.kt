@@ -16,6 +16,7 @@ import com.qtide.app.QtideApplication
 import com.qtide.app.R
 import com.qtide.app.server.ProtocolService
 import com.qtide.app.server.ServiceRegistry
+import com.qtide.core.server.AudioCache
 import com.qtide.core.server.RequestLogMasker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,6 +82,11 @@ class LocalServerService : Service() {
             pathKey = pathKey,
             port = port,
             registry = ServiceRegistry(),
+            cache = AudioCache(
+                dir = java.io.File(applicationContext.cacheDir, "audio"),
+                maxBytes = container.settings.cacheMaxMb.toLong() * 1024L * 1024L,
+                maxFiles = container.settings.cacheMaxFiles,
+            ),
             requestLogger = { req, status, bytes, ms ->
                 val line = RequestLogMasker.format(
                     method = req.method,

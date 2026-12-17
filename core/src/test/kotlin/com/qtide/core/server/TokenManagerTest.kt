@@ -117,4 +117,56 @@ class TokenManagerTest {
         assertEquals(null, manager.touch(g.token))
         assertEquals(null, manager.touch("nope"))
     }
+
+    @Test
+    fun defaultLimitIs500Tokens() {
+        val m = TokenManager(clock = { now.get() })
+        var oldest: MediaGrant? = null
+        for (i in 1..501) {
+            now.addAndGet(1)
+            val g = m.issue(Service.TIDAL, "t$i", Quality.LOSSLESS, MediaKind.PROXY, upstreamUrl = "https://u/$i")
+            if (i == 1) oldest = g
+        }
+        assertEquals(500, m.size())
+        assertEquals(TokenLookup.NotFound, m.lookup(oldest!!.token))
+    }
+
+    @Test
+    fun updateProxyReplacesTargetOnlyForLiveProxyGrants() {
+        val proxy = manager.issue(
+            Service.TIDAL,
+            "t1",
+            Quality.LOSSLESS,
+            MediaKind.PROXY,
+            upstreamUrl = "https://old.invalid/a",
+            upstreamHeaders = mapOf("X-Old" to "1"),
+            contentType = "audio/flac",
+        )
+        now.set(60_000L)
+        val updated = manager.updateProxy(proxy.token, "https://new.invalid/b", mapOf("X-New" to "2"), "audio/mp4")
+        assertNotNull(updated)
+        assertEquals(proxy.token, updated!!.token)
+        assertEquals("https://new.invalid/b", updated.upstreamUrl)
+        assertEquals(mapOf("X-New" to "2"), updated.upstreamHeaders)
+        assertEquals("audio/mp4", updated.contentType)
+        assertEquals(proxy.expiresAtMs, updated.expiresAtMs)
+        assertEquals(proxy.absoluteExpiresAtMs, updated.absoluteExpiresAtMs)
+
+        val looked = (manager.lookup(proxy.token) as TokenLookup.Found).grant
+        assertEquals("https://new.invalid/b", looked.upstreamUrl)
+        assertEquals(mapOf("X-New" to "2"), looked.upstreamHeaders)
+
+        // Content type is kept when the fresh resolve has none.
+        val kept = manager.updateProxy(proxy.token, "https://third.invalid/c", emptyMap())
+        assertEquals("audio/mp4", kept!!.contentType)
+
+        // Cached grants are not proxy targets.
+        val cached = issue("c1")
+        assertEquals(null, manager.updateProxy(cached.token, "https://x.invalid", emptyMap()))
+        assertEquals(null, manager.updateProxy("A".repeat(32), "https://x.invalid", emptyMap()))
+
+        // Expired tokens cannot be updated.
+        now.set(3 * 3600_000L)
+        assertEquals(null, manager.updateProxy(proxy.token, "https://y.invalid", emptyMap()))
+    }
 }

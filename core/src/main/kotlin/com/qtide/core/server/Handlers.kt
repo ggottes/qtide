@@ -1,0 +1,261 @@
+package com.qtide.core.server
+
+import com.qtide.core.model.MediaKind
+import com.qtide.core.model.Quality
+import com.qtide.core.model.ResolvedStream
+import com.qtide.core.model.Service
+import com.qtide.core.model.ServiceBackend
+import com.qtide.core.model.ServiceException
+import com.qtide.core.model.StreamMeta
+import com.qtide.core.net.HttpClient
+import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.protocol.CombinedJson
+import com.qtide.core.protocol.ManifestBuilder
+import com.qtide.core.util.QtideVersion
+import java.io.IOException
+import java.util.concurrent.CancellationException
+import java.util.concurrent.RejectedExecutionException
+
+/**
+ * Route handlers behind [Router]: health, manifest, search, stream, and the media routes
+ * (`/audio/<token>`, `/audio/<token>.mpd`). Every error maps to the JSON codes in plan
+ * 04 §12; no handler leaks tokens, upstream URLs or stack traces into a response.
+ */
+class Handlers(
+    private val pathKey: String,
+    /** Port advertised in absolute media URLs (8765 in production, bound port in tests). */
+    private val port: Int,
+    private val backends: (Service) -> ServiceBackend?,
+    private val tokens: TokenManager,
+    private val cache: AudioCache,
+    private val jobs: DownloadJobs,
+    httpClient: HttpClient = OkHttpHttpClient(),
+    private val jobAwaitMs: Long = DEFAULT_JOB_AWAIT_MS,
+    private val version: String = QtideVersion.MANIFEST,
+    private val proxy: UpstreamProxy = UpstreamProxy(httpClient),
+) {
+    private val prefix = "/$pathKey/"
+
+    fun health(): HttpResponse = json(200, CombinedJson.healthResponse(version))
+
+    fun manifest(service: Service, bitChord: Boolean, bitchordAuth: Boolean): HttpResponse =
+        json(
+            200,
+            ManifestBuilder.manifest(service, bitChordPath = bitChord, bitchordAuth = bitchordAuth),
+            NO_STORE,
+        )
+
+    // ---- search -------------------------------------------------------------
+
+    fun search(req: HttpRequest, service: Service): HttpResponse {
+        val q = req.queryParam("q")?.trim().orEmpty()
+        if (q.isEmpty()) return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
+        if (q.length > MAX_QUERY_LENGTH) return HttpResponse.error(400, "bad_request")
+        val quality = Quality.parse(service, req.queryParam("quality"))
+        val backend = backends(service) ?: return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
+        val tracks = try {
+            backend.search(q, quality)
+        } catch (e: ServiceException) {
+            if (e.code == "signed_out") return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
+            return serviceError(e)
+        } catch (e: IOException) {
+            return HttpResponse.error(502, "upstream_error")
+        } catch (e: Exception) {
+            return HttpResponse.error(502, "upstream_error")
+        }
+        return json(200, CombinedJson.searchResponse(tracks), NO_STORE)
+    }
+
+    // ---- stream -------------------------------------------------------------
+
+    fun stream(req: HttpRequest, service: Service, trackId: String): HttpResponse {
+        if (trackId.isEmpty() || trackId.length > MAX_TRACK_ID || trackId.contains('/')) {
+            return HttpResponse.error(400, "bad_request")
+        }
+        val quality = Quality.parse(service, req.queryParam("quality"))
+        val backend = backends(service) ?: return HttpResponse.error(404, "not_found")
+        val resolved = try {
+            backend.resolveStream(trackId, quality)
+        } catch (e: ServiceException) {
+            return serviceError(e)
+        } catch (e: IOException) {
+            return HttpResponse.error(502, "upstream_error")
+        } catch (e: Exception) {
+            return HttpResponse.error(502, "upstream_error")
+        } ?: return HttpResponse.error(404, "not_found")
+
+        val grant: MediaGrant
+        val meta: StreamMeta
+        val url: String
+        when (resolved) {
+            is ResolvedStream.Cached -> {
+                meta = resolved.meta
+                grant = tokens.issue(
+                    service = service,
+                    trackId = trackId,
+                    quality = quality,
+                    kind = MediaKind.CACHE_FILE,
+                    cacheKey = resolved.cacheKey,
+                    contentType = resolved.meta.contentType,
+                    meta = resolved.meta,
+                )
+                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}"
+            }
+            is ResolvedStream.Proxy -> {
+                meta = resolved.meta
+                grant = tokens.issue(
+                    service = service,
+                    trackId = trackId,
+                    quality = quality,
+                    kind = MediaKind.PROXY,
+                    upstreamUrl = resolved.upstreamUrl,
+                    upstreamHeaders = resolved.headers,
+                    contentType = resolved.meta.contentType,
+                    sizeBytes = resolved.sizeBytes,
+                    meta = resolved.meta,
+                )
+                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}"
+            }
+            is ResolvedStream.Dash -> {
+                meta = resolved.meta
+                grant = tokens.issue(
+                    service = service,
+                    trackId = trackId,
+                    quality = quality,
+                    kind = MediaKind.DASH_MANIFEST,
+                    dashXml = resolved.xml,
+                    contentType = "application/dash+xml",
+                    meta = resolved.meta,
+                )
+                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}.mpd"
+            }
+        }
+        return json(200, CombinedJson.streamResponse(url, meta), NO_STORE)
+    }
+
+    // ---- audio --------------------------------------------------------------
+
+    fun audio(req: HttpRequest, tokenPart: String): HttpResponse {
+        val isMpd = tokenPart.endsWith(".mpd")
+        val token = if (isMpd) tokenPart.removeSuffix(".mpd") else tokenPart
+        if (!TokenManager.isValidTokenFormat(token)) return HttpResponse.error(404, "unknown_token")
+        val grant = when (val looked = tokens.lookup(token)) {
+            is TokenLookup.Found -> looked.grant
+            TokenLookup.Expired -> return HttpResponse.error(410, "token_expired")
+            TokenLookup.NotFound -> return HttpResponse.error(404, "unknown_token")
+        }
+        if (isMpd) return handleDash(grant)
+        return when (grant.kind) {
+            MediaKind.CACHE_FILE -> handleCachedAudio(req, grant)
+            MediaKind.PROXY -> handleProxyAudio(req, grant)
+            MediaKind.DASH_MANIFEST -> HttpResponse.error(404, "not_found")
+        }
+    }
+
+    private fun handleDash(grant: MediaGrant): HttpResponse {
+        if (grant.kind != MediaKind.DASH_MANIFEST) return HttpResponse.error(404, "not_found")
+        val xml = grant.dashXml ?: return HttpResponse.error(404, "not_found")
+        val headers = LinkedHashMap<String, String>()
+        headers["Content-Type"] = "application/dash+xml"
+        headers["Cache-Control"] = "no-store"
+        headers["Content-Length"] = xml.size.toString()
+        return HttpResponse(200, headers, HttpResponse.Body.Bytes(xml))
+    }
+
+    private fun handleCachedAudio(req: HttpRequest, grant: MediaGrant): HttpResponse {
+        val key = grant.cacheKey ?: return HttpResponse.error(404, "not_found")
+        var meta = cache.get(key)
+        if (meta == null) {
+            val backend = backends(grant.service) ?: return HttpResponse.error(404, "signed_out")
+            val metaSpec = grant.meta
+            val outcome = jobs.ensure(key) {
+                val bytes = backend.cachedBytes(grant.trackId, grant.quality)
+                    ?: throw IOException("no cached bytes for ${grant.service.slug}")
+                cache.store(
+                    key = key,
+                    service = grant.service,
+                    trackId = grant.trackId,
+                    quality = grant.quality,
+                    bytes = bytes,
+                    mime = metaSpec?.contentType ?: AudioCache.mimeFor(metaSpec?.format ?: metaSpec?.codec),
+                    codec = metaSpec?.codec ?: metaSpec?.format,
+                    sampleRate = metaSpec?.sampleRate,
+                    bitDepth = metaSpec?.bitDepth,
+                    bitrate = metaSpec?.bitrate,
+                    label = metaSpec?.quality,
+                )
+            }
+            when (outcome) {
+                is DownloadJobs.EnsureOutcome.Started, is DownloadJobs.EnsureOutcome.Joined -> {
+                    val job = outcome.job!!
+                    val finished = job.await(jobAwaitMs)
+                    if (!finished) return HttpResponse.error(504, "upstream_timeout")
+                    val err = job.error
+                    if (job.state == DownloadJobs.State.FAILED || err != null) {
+                        return when (err) {
+                            is ServiceException -> serviceError(err)
+                            is RejectedExecutionException -> HttpResponse.error(503, "busy", RETRY_AFTER_ONE)
+                            is CancellationException -> HttpResponse.error(503, "busy", RETRY_AFTER_ONE)
+                            else -> HttpResponse.error(502, "audio_unavailable")
+                        }
+                    }
+                }
+                DownloadJobs.EnsureOutcome.Busy ->
+                    return HttpResponse.error(503, "busy", RETRY_AFTER_ONE)
+            }
+            meta = cache.get(key) ?: return HttpResponse.error(502, "audio_unavailable")
+        }
+        val file = cache.file(meta)
+        if (!file.isFile) {
+            // Cache entry vanished (LRU or external delete): let the next request restart the job.
+            return HttpResponse.error(502, "audio_unavailable")
+        }
+        val contentType = meta.mime.ifBlank { grant.contentType ?: "application/octet-stream" }
+        return RangeResponder.respond(req, file, meta.sizeBytes, contentType)
+    }
+
+    private fun handleProxyAudio(req: HttpRequest, grant: MediaGrant): HttpResponse {
+        val url = grant.upstreamUrl ?: return HttpResponse.error(404, "not_found")
+        val target = ProxyTarget(url, grant.upstreamHeaders, grant.contentType)
+        val reResolve: () -> ProxyTarget? = {
+            val backend = backends(grant.service)
+            val fresh = try {
+                backend?.resolveStream(grant.trackId, grant.quality)
+            } catch (e: Exception) {
+                null
+            }
+            val proxyResolved = fresh as? ResolvedStream.Proxy
+            if (proxyResolved == null) {
+                null
+            } else {
+                // Keep the fresh URL on the same token so later Range requests skip the dead URL.
+                tokens.updateProxy(
+                    token = grant.token,
+                    upstreamUrl = proxyResolved.upstreamUrl,
+                    upstreamHeaders = proxyResolved.headers,
+                    contentType = proxyResolved.meta.contentType,
+                )
+                ProxyTarget(proxyResolved.upstreamUrl, proxyResolved.headers, proxyResolved.meta.contentType)
+            }
+        }
+        return proxy.respond(req, target, reResolve)
+    }
+
+    fun serviceError(e: ServiceException): HttpResponse {
+        val headers = LinkedHashMap<String, String>()
+        e.retryAfterSeconds?.let { headers["Retry-After"] = it.toString() }
+        val status = if (e.code == "signed_out") 404 else e.httpStatus
+        return HttpResponse.error(status, e.code, headers)
+    }
+
+    private fun json(status: Int, element: kotlinx.serialization.json.JsonElement, headers: Map<String, String> = emptyMap()): HttpResponse =
+        HttpResponse.json(status, element, headers)
+
+    companion object {
+        const val DEFAULT_JOB_AWAIT_MS: Long = 60_000
+        const val MAX_QUERY_LENGTH: Int = 256
+        const val MAX_TRACK_ID: Int = 64
+        private val NO_STORE = mapOf("Cache-Control" to "no-store")
+        private val RETRY_AFTER_ONE = mapOf("Retry-After" to "1")
+    }
+}

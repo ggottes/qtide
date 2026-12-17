@@ -4,16 +4,17 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.qtide.core.model.SecretSource
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
-/** Names of the encrypted values kept in [SecretStore]. */
+/** Names of the encrypted values kept in [SecretStore]; single source is core [SecretSource]. */
 object SecretNames {
-    const val DEEZER_ARL = "deezer.arl"
-    const val QOBUZ_USER_TOKEN = "qobuz.userToken"
-    const val QOBUZ_APP_PAIR = "qobuz.appPair"
-    const val TIDAL_REFRESH_TOKEN = "tidal.refreshToken"
+    const val DEEZER_ARL = SecretSource.DEEZER_ARL
+    const val QOBUZ_USER_TOKEN = SecretSource.QOBUZ_USER_TOKEN
+    const val QOBUZ_APP_PAIR = SecretSource.QOBUZ_APP_PAIR
+    const val TIDAL_REFRESH_TOKEN = SecretSource.TIDAL_REFRESH_TOKEN
 }
 
 /**

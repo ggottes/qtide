@@ -307,7 +307,7 @@ class LoopbackHttpServer(
                     written = writeFileRegion(out, body)
                 }
                 is HttpResponse.Body.Stream -> {
-                    body.write(out)
+                    written = body.write(out)
                 }
             }
         }

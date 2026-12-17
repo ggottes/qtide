@@ -25,8 +25,8 @@ class HttpResponse(
 
         class FileRegion(val file: File, val offset: Long, override val length: Long) : Body
 
-        /** Unknown/streaming length: written until the writer returns, connection closes to delimit. */
-        class Stream(override val length: Long?, val write: (OutputStream) -> Unit) : Body
+        /** Streaming body: writes to the socket and returns the number of body bytes written. */
+        class Stream(override val length: Long?, val write: (OutputStream) -> Long) : Body
     }
 
     fun withHeader(name: String, value: String): HttpResponse = apply { headers[name] = value }

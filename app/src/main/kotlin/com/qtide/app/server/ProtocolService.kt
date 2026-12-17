@@ -14,7 +14,9 @@ import java.io.IOException
 
 /**
  * Owns the core server objects for one service lifetime: token manager, audio cache,
- * download jobs, router and the loopback socket server.
+ * download jobs, router and the loopback socket server. The router delegates to the
+ * Phase 3 handlers (`com.qtide.core.server.Handlers` + `UpstreamProxy`), so this class is
+ * already the production wiring for real backends registered in [ServiceRegistry].
  */
 class ProtocolService(
     context: Context,
@@ -73,6 +75,7 @@ class ProtocolService(
     fun stop() {
         server?.stop()
         server = null
+        tokens.clear()
         jobs.shutdownNow()
     }
 }
