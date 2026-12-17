@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import com.qtide.app.R
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.ConfirmDialog
 import com.qtide.app.ui.components.CopyRow
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.ui.components.StatusDot
@@ -61,11 +63,14 @@ fun ServiceDetailScreen(
     var confirmRemove by remember { mutableStateOf(false) }
     var verifyNote by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        QtideTopBar(title = service.displayName, onBack = onBack)
+    QtideScaffold(
+        topBar = { QtideTopBar(title = service.displayName, onBack = onBack) },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

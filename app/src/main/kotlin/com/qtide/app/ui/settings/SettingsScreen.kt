@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +42,7 @@ import com.qtide.app.R
 import com.qtide.app.data.SettingsStore
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.ui.home.HomeViewModel
@@ -61,11 +63,14 @@ fun SettingsScreen(
     val logsCopiedMsg = stringResource(R.string.copied, stringResource(R.string.logs_copy))
     var cacheTick by remember { mutableIntStateOf(0) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        QtideTopBar(title = stringResource(R.string.settings_title), onBack = onBack)
+    QtideScaffold(
+        topBar = { QtideTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

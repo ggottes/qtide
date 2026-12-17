@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +40,7 @@ import com.qtide.app.data.LogMasker
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.CopyRow
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
@@ -408,14 +410,19 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        QtideTopBar(
-            title = stringResource(R.string.diagnostics_title),
-            onBack = onBack,
-        )
+    QtideScaffold(
+        topBar = {
+            QtideTopBar(
+                title = stringResource(R.string.diagnostics_title),
+                onBack = onBack,
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
         ) {

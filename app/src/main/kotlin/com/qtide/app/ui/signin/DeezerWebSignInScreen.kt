@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.web.DeezerLoginWebView
 
@@ -56,68 +58,78 @@ fun DeezerWebSignInScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        QtideTopBar(
-            title = stringResource(R.string.signin_deezer_web_title),
-            onBack = {
-                viewModel.cancel()
-                onBack()
-            },
-        )
-        Column(modifier = Modifier.padding(horizontal = 14.dp)) {
-            Text(
-                text = stringResource(R.string.signin_deezer_web_hint),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    QtideScaffold(
+        topBar = {
+            QtideTopBar(
+                title = stringResource(R.string.signin_deezer_web_title),
+                onBack = {
+                    viewModel.cancel()
+                    onBack()
+                },
             )
-            if (working) {
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(4.dp))
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp)) {
                 Text(
-                    text = stringResource(R.string.signin_deezer_web_working),
+                    text = stringResource(R.string.signin_deezer_web_hint),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            if (failed != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = failed.message,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.clearError()
-                            captured?.let { viewModel.submitWebArl(it) }
-                        },
-                        enabled = !working && captured != null,
+                if (working) {
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.signin_deezer_web_working),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (failed != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = failed.message,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(stringResource(R.string.signin_deezer_retry))
-                    }
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.signin_deezer_web_close))
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.clearError()
+                                captured?.let { viewModel.submitWebArl(it) }
+                            },
+                            enabled = !working && captured != null,
+                        ) {
+                            Text(stringResource(R.string.signin_deezer_retry))
+                        }
+                        TextButton(onClick = onBack) {
+                            Text(stringResource(R.string.signin_deezer_web_close))
+                        }
                     }
                 }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
+            DeezerLoginWebView(
+                onArl = { arl ->
+                    val current = viewModel.state.value
+                    if (current !is DeezerSignInState.Working && current !is DeezerSignInState.Done) {
+                        captured = arl
+                        viewModel.submitWebArl(arl)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            )
         }
-        DeezerLoginWebView(
-            onArl = { arl ->
-                val current = viewModel.state.value
-                if (current !is DeezerSignInState.Working && current !is DeezerSignInState.Done) {
-                    captured = arl
-                    viewModel.submitWebArl(arl)
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        )
     }
 }

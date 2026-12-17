@@ -2,6 +2,7 @@ package com.qtide.app.ui.signin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qtide.app.R
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.core.model.Service
 
@@ -25,13 +27,20 @@ fun PlaceholderSignInScreen(
     manual: Boolean,
     onBack: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        QtideTopBar(
-            title = "${stringResource(R.string.signin_placeholder_title)} · ${service.displayName}",
-            onBack = onBack,
-        )
+    QtideScaffold(
+        topBar = {
+            QtideTopBar(
+                title = "${stringResource(R.string.signin_placeholder_title)} · ${service.displayName}",
+                onBack = onBack,
+            )
+        },
+    ) { padding ->
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(

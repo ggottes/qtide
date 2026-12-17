@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +48,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.web.QobuzLoginWebView
@@ -114,99 +115,105 @@ private fun WebLoginContent(
     var webReload by remember { mutableIntStateOf(0) }
     var webError by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-    ) {
-        QtideTopBar(
-            title = stringResource(R.string.signin_qobuz_web_title),
-            onBack = onBack,
-            actions = {
-                TextButton(onClick = onManual, enabled = !busy) {
-                    Text(stringResource(R.string.signin_qobuz_use_fallback), fontSize = 13.sp)
-                }
-            },
-        )
-        Text(
-            text = stringResource(R.string.signin_qobuz_web_note),
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 14.dp),
-        )
-        Spacer(Modifier.height(6.dp))
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            key(webReload) {
-                QobuzLoginWebView(
-                    onCode = onCode,
-                    onError = { webError = true },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            if (busy) {
-                Surface(
-                    modifier = Modifier.matchParentSize(),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        CircularProgressIndicator()
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.signin_qobuz_working),
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+    QtideScaffold(
+        topBar = {
+            QtideTopBar(
+                title = stringResource(R.string.signin_qobuz_web_title),
+                onBack = onBack,
+                actions = {
+                    TextButton(onClick = onManual, enabled = !busy) {
+                        Text(stringResource(R.string.signin_qobuz_use_fallback), fontSize = 13.sp)
                     }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        ) {
+            Text(
+                text = stringResource(R.string.signin_qobuz_web_note),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 14.dp),
+            )
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                key(webReload) {
+                    QobuzLoginWebView(
+                        onCode = onCode,
+                        onError = { webError = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
-            } else if (webError || failed != null) {
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    tonalElevation = 4.dp,
-                    shadowElevation = 6.dp,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                if (busy) {
+                    Surface(
+                        modifier = Modifier.matchParentSize(),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                     ) {
-                        Text(
-                            text = if (failed != null) {
-                                qobuzErrorText(failed.reason)
-                            } else {
-                                stringResource(R.string.signin_qobuz_web_error)
-                            },
-                            fontSize = 13.sp,
-                            color = if (failed != null) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurface,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    onRetry()
-                                    webError = false
-                                    webReload++
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            CircularProgressIndicator()
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.signin_qobuz_working),
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else if (webError || failed != null) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        tonalElevation = 4.dp,
+                        shadowElevation = 6.dp,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = if (failed != null) {
+                                    qobuzErrorText(failed.reason)
+                                } else {
+                                    stringResource(R.string.signin_qobuz_web_error)
                                 },
-                            ) {
-                                Text(stringResource(R.string.signin_qobuz_retry))
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    onRetry()
-                                    onManual()
-                                },
-                            ) {
-                                Text(stringResource(R.string.signin_qobuz_use_fallback))
+                                fontSize = 13.sp,
+                                color = if (failed != null) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurface,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = {
+                                        onRetry()
+                                        webError = false
+                                        webReload++
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.signin_qobuz_retry))
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        onRetry()
+                                        onManual()
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.signin_qobuz_use_fallback))
+                                }
                             }
                         }
                     }
@@ -229,18 +236,19 @@ private fun ManualTokenContent(
     var appPair by remember { mutableStateOf("") }
     var advanced by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-    ) {
-        QtideTopBar(
-            title = stringResource(R.string.signin_qobuz_title),
-            onBack = onBack,
-        )
+    QtideScaffold(
+        topBar = {
+            QtideTopBar(
+                title = stringResource(R.string.signin_qobuz_title),
+                onBack = onBack,
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

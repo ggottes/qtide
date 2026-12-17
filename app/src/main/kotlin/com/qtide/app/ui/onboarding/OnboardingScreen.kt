@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
+import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.home.HomeViewModel
 
@@ -51,15 +53,24 @@ fun OnboardingScreen(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.refresh() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        QtideTopBar(
-            title = stringResource(R.string.app_name),
-            onBack = if (step > 0) {
-                { step -= 1 }
-            } else {
-                onExit
-            },
-        )
+    QtideScaffold(
+        topBar = {
+            QtideTopBar(
+                title = stringResource(R.string.app_name),
+                onBack = if (step > 0) {
+                    { step -= 1 }
+                } else {
+                    onExit
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        ) {
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -166,6 +177,7 @@ fun OnboardingScreen(
                     Text(stringResource(R.string.onboarding_finish))
                 }
             }
+        }
         }
     }
 }
