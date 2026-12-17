@@ -3,7 +3,39 @@
 Tüm önemli değişiklikler bu dosyada listelenir. Sürüm numarası `app/build.gradle.kts`
 (`versionName`) ve `core/.../util/Version.kt` (`QtideVersion.MANIFEST`) ile senkron tutulur.
 
-## 1.0.0 — 18.12.2026
+## 1.0.1 - 18.12.2026
+
+Deezer e-posta/şifre girişi düzeltmesi (hotfix). Mochy kodu, `/<K>/<svc>` protokolü, hesap
+saklama biçimi ve mevcut hesaplar değişmez.
+
+### Deezer girişi (deezer-1 … deezer-4)
+- `DeezerAuth.login` üç adıma ayrıldı (`AUTH_PAGE` → `PASSWORD_CHECK` → `ARL_FETCH`); her ret
+  `DeezerLoginResult.Failed` içinde aşama, sayısal kod, tekrar denenebilirlik, captcha ve
+  WebView önerisi bayraklarıyla döner. Mesajlar sabit Türkçe metindir; parola, md5, hash,
+  token, `sid`, URL veya ham Deezer/IOException metni içermez.
+- `DeezerCookieJar`: `auth.php`/`user_auth.php`'nin verdiği tüm çerezler (`sid`, `dzr_uniq_id`,
+  `_abck`, `bm_sz`, …) büyük/küçük harf duyarsız olarak toplanır ve sonraki adımlara taşınır.
+- Yönlendirmeler elle izlenir: en fazla 3 adım, yalnız HTTPS `deezer.com`/`*.deezer.com`;
+  her adımın çerezi toplanır, farklı host'a `Authorization` gönderilmez. `HttpClient.get`
+  geriye uyumlu `followRedirects` seçeneği kazandı.
+- Hata eşleme: `error.code` 160 / `authenticate user failed` → "E-posta veya şifre hatalı.",
+  150 / `wrong hash` → kod 150 + WebView önerisi, captcha, HTTP 429, ağ/TLS/zaman aşımı ve
+  HTML challenge ayrı ayrı ele alınır. 3. adımda `results` okunmadan önce `error` kontrol
+  edilir ve ARL biçimi doğrulanır.
+- Giriş ekranı: aşama metinleri ("Deezer oturumu açılıyor…", "E-posta/şifre denetleniyor…",
+  "Anahtar alınıyor…"), hata altında aşama/kod satırı, şifreyi göster/gizle, e-posta ve
+  parola klavyelerinde otomatik düzeltme/büyük harf kapalı; toplam zaman aşımı 45 saniye.
+  ARL önerisi yalnız gerçek şifre retlerinde sayılır (ağ/zaman aşımı/captcha sayılmaz).
+- Güvenli tanılama: `account` logları yalnız `stage=… result=failed code=… exception=Sınıf`
+  meta verisi içerir; Tanılama raporuna son uyarı/hatalar eklenir.
+- **Deezer sayfasından giriş yap** (WebView yedeği): Deezer'ın kendi giriş sayfası uygulama
+  içinde açılır (`FLAG_SECURE`, autofill kapalı, yalnız HTTPS `deezer.com` bağlantıları
+  içeride, diğerleri tarayıcıda), `www.deezer.com` üzerinden alınan `arl` çerezi mevcut
+  doğrulama/kayıt yoluna verilir. Çıkışta WebView yok edilir, geçmişi ve Deezer çerezleri
+  temizlenir; Qobuz çerezlerine dokunulmaz.
+- Sürüm `1.0.1` / `versionCode 3` (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
+
+## 1.0.0 - 18.12.2026
 
 İlk kararlı sürüm: Deezer, Qobuz ve Tidal hesapları telefonun kendi local sunucusu
 (`127.0.0.1:8765`) üzerinden Mochy ve BitChord'a sunulur. Mochy'ye hiçbir kod değişikliği

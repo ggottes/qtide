@@ -35,13 +35,31 @@
 ## Hesaplar
 
 ### Deezer girişi başarısız
-- E-posta/şifreyi kontrol edin. 2FA veya captcha varsa uygulama birkaç denemeden sonra
-  **Gelişmiş: ARL ile giriş** bölümünü önerir: bilgisayarda `deezer.com` → F12 →
-  Application → Cookies → `arl` değerini kopyalayıp yapıştırın.
+Giriş ekranı her hatada ne olduğunu ve hangi aşamada takıldığını gösterir; mesajın altındaki
+**Aşama / Kod** satırı destek için yeterlidir (sır içermez).
+
+| Ekranda görünen | Anlamı / yapılacak |
+| --- | --- |
+| "E-posta veya şifre hatalı." (Kod 160) | E-posta veya şifre yanlış. Parolayı göz ikonuyla kontrol edip yeniden girin; 3 şifre hatasından sonra ARL yolu önerilir. |
+| "Deezer girişi reddetti (kod 150)." | Deezer bu istemci biçimini reddetti (hash/aid uyuşmazlığı). **Deezer sayfasından giriş yap**'a dokunun. |
+| "Deezer doğrulama (captcha) istedi…" | Deezer bot koruması devrede. **Deezer sayfasından giriş yap** ile doğrulamayı sayfada tamamlayın. |
+| "Deezer giriş sunucusuna (connect.deezer.com) ulaşılamadı…" | Ağ/özel DNS `connect.deezer.com`'u engelliyor. **Deezer sayfasından giriş yap** yedeğini kullanın. |
+| "Deezer çok fazla deneme gördü…" (Kod 429) | Birkaç dakika bekleyip tekrar deneyin. |
+| "Deezer girişi zaman aşımına uğradı…" | Bağlantı yavaş; tekrar deneyin veya sayfadan girişi kullanın. |
+
+- **Deezer sayfasından giriş yap** (önerilen yedek): Deezer'ın kendi giriş sayfası uygulama
+  içinde açılır; e-posta/şifre, captcha ve iki adımlı doğrulamayı sayfada tamamlarsınız.
+  Giriş bitince oturum otomatik alınır ve doğrulanır. Google/Apple/Facebook ile sosyal giriş
+  bu sayfada çalışmayabilir; o hesaplar için gelişmiş ARL yöntemini kullanın. Sayfadan
+  çıkınca Deezer çerezleri cihazdan silinir.
+- **Gelişmiş: ARL ile giriş**: bilgisayarda `deezer.com` → F12 → Application → Cookies →
+  `arl` değerini kopyalayıp yapıştırın.
 - "Yeniden giriş gerekli" yazıyorsa: Hesap → **Giriş yap** (veya yeni ARL).
 - Plan HiFi değilse FLAC yerine MP3 döner; bu bir hata değildir.
 - 30 saniyelik önizleme hiçbir zaman kullanılmaz; önizleme yanıtı gelirse hata olarak
   raporlanır.
+- `account` loglarında yalnız `deezer login: stage=… result=failed code=…` satırı olur;
+  e-posta, parola, hash, `sid`, token veya ARL loglara yazılmaz.
 
 ### Qobuz: "en az 1024 piksel genişlik" uyarısı / gömülü giriş açılmıyor
 - **Tarayıcı yöntemi**ni kullanın: **Tarayıcıda aç** → `https://ggottes.github.io/qtide/qobuz.html`
