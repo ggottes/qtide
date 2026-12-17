@@ -1,6 +1,7 @@
 package com.qtide.app.server
 
 import android.content.Context
+import com.qtide.core.auth.BitChordAddonAuth
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.server.AudioCache
@@ -30,7 +31,11 @@ class ProtocolService(
     private val requestLogger: ((HttpRequest, Int, Long?, Long) -> Unit)? = null,
     private val onRequestStarted: () -> Unit = {},
     private val onRequestFinished: () -> Unit = {},
+    /** Live `bitchord_auth_enabled` flag; read on every `/bc` call so the Settings switch applies at once. */
+    private val bitchordAuthEnabled: () -> Boolean = { false },
 ) {
+    private val addonAuth = BitChordAddonAuth(httpClient)
+
     private val router = Router(
         pathKey = pathKey,
         port = port,
@@ -39,6 +44,8 @@ class ProtocolService(
         cache = cache,
         jobs = jobs,
         httpClient = httpClient,
+        bitChordAuthVerifier = { req -> addonAuth.verify(req) },
+        bitchordAuthEnabledLive = bitchordAuthEnabled,
     )
 
     @Volatile

@@ -351,6 +351,36 @@ private suspend fun executeTidalStream(base: String, trackId: String): Pair<List
         }
     }
 
+/**
+ * BitChord addon auth check: reads the `/bc` manifest flag, calls `/bc/<svc>/search`
+ * without any auth headers and expects 401 `missing` when the flag is on (200 when off).
+ * Mochy's own search must stay 200 either way.
+ */
+private suspend fun executeBitChordAuth(base: String): List<String> = withContext(Dispatchers.IO) {
+    try {
+        val out = ArrayList<String>()
+        val manifest = fetch("$base/bc/deezer/manifest.json")
+        val flag = if (manifest.code == 200) JSONObject(manifest.bodyText).optBoolean("bitchordAuth") else null
+        val search = fetch("$base/bc/deezer/search?q=test&quality=lossless")
+        val code = if (search.code == 401) {
+            runCatching { JSONObject(search.bodyText).optString("code") }.getOrDefault("")
+        } else {
+            ""
+        }
+        val mochy = fetch("$base/deezer/search?q=test&quality=lossless")
+        val verdict = when {
+            flag == true && search.code == 401 && code == "missing" -> "OK (auth açık: 401 missing)"
+            flag == false && search.code == 200 -> "OK (auth kapalı: 200)"
+            flag == null -> "manifest okunamadı"
+            else -> "BEKLENMEYEN"
+        }
+        out += "BitChord auth: $verdict · manifest bitchordAuth=$flag · başlıksız /bc/search=${search.code}${if (code.isNotBlank()) " code=$code" else ""} · Mochy /deezer/search=${mochy.code}"
+        out
+    } catch (e: Exception) {
+        listOf("BitChord auth: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}")
+    }
+}
+
 private fun stateLabel(s: ServerState): String = when (s) {
     ServerState.Stopped -> "Stopped"
     ServerState.Starting -> "Starting…"
@@ -577,6 +607,23 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                     },
                     enabled = running && !busy,
                 ) { Text("Tidal Stream (.mpd)", fontSize = 12.sp) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("BitChord auth", fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            results = results + executeBitChordAuth(base)
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("BitChord auth testi", fontSize = 12.sp) }
             }
             if (results.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))

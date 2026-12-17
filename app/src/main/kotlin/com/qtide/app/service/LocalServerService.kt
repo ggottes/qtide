@@ -101,6 +101,7 @@ class LocalServerService : Service() {
             },
             onRequestStarted = { acquireWakeLock() },
             onRequestFinished = { releaseWakeLock() },
+            bitchordAuthEnabled = { container.settings.bitchordAuthEnabled },
         )
         try {
             p.start()

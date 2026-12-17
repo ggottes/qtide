@@ -25,6 +25,8 @@ class Router(
     version: String = QtideVersion.MANIFEST,
     /** Phase 8 hook: return null to allow, or a ready 401/503 response to reject a `/bc` search/stream call. */
     private val bitChordAuthVerifier: ((HttpRequest) -> HttpResponse?)? = null,
+    /** Live flag for the app (SettingsStore); when set it wins over [bitchordAuthEnabled]. */
+    private val bitchordAuthEnabledLive: (() -> Boolean)? = null,
     handlers: Handlers? = null,
 ) {
     private val prefix = "/$pathKey/"
@@ -64,7 +66,7 @@ class Router(
 
         return when {
             route == "manifest.json" -> {
-                val authed = bitChord && bitchordAuthEnabled && bitChordAuthVerified()
+                val authed = bitChord && authEnabled() && bitChordAuthVerified()
                 handlers.manifest(service, bitChord, authed)
             }
             route == "search" -> {
@@ -79,11 +81,13 @@ class Router(
         }
     }
 
-    /** Placeholder for the Phase 8 flag; the verifier hook is wired in then. */
-    private fun bitChordAuthVerified(): Boolean = bitChordAuthVerifier != null && bitchordAuthEnabled
+    private fun authEnabled(): Boolean = bitchordAuthEnabledLive?.invoke() ?: bitchordAuthEnabled
+
+    /** True when the BitChord manifest may advertise `bitchordAuth: true`. */
+    private fun bitChordAuthVerified(): Boolean = bitChordAuthVerifier != null && authEnabled()
 
     private fun authGate(req: HttpRequest): HttpResponse? {
-        if (!bitchordAuthEnabled) return null
+        if (!authEnabled()) return null
         val verifier = bitChordAuthVerifier ?: return null
         return verifier(req)
     }

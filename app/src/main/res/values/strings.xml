@@ -104,7 +104,7 @@
     <string name="settings_copy_logs">Logları panoya kopyala</string>
     <string name="settings_advanced_section">Gelişmiş</string>
     <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>
-    <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord istekleri imza doğrulaması ister (Faz 8).</string>
+    <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord arama/stream istekleri imza doğrulaması ister; Mochy etkilenmez.</string>
     <string name="settings_onboarding_again">Onboarding\'i yeniden göster</string>
     <string name="settings_about_section">Hakkında</string>
     <string name="settings_about_version">Sürüm: %1$s</string>
