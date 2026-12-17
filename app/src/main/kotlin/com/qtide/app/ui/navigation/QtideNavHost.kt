@@ -13,6 +13,7 @@ import com.qtide.app.ui.onboarding.OnboardingScreen
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.settings.SettingsScreen
 import com.qtide.app.ui.signin.PlaceholderSignInScreen
+import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
 import com.qtide.core.model.Service
 
@@ -81,6 +82,12 @@ fun QtideNavHost(startOnboarding: Boolean) {
                     onBack = { nav.popBackStack() },
                     onSignedIn = { nav.popBackStack() },
                 )
+            } else if (service == Service.DEEZER) {
+                SignInDeezerScreen(
+                    manual = false,
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = { nav.popBackStack() },
+                )
             } else {
                 PlaceholderSignInScreen(
                     service = service,
@@ -93,6 +100,12 @@ fun QtideNavHost(startOnboarding: Boolean) {
             val service = serviceFromArg(entry.arguments?.getString("svc"))
             if (service == Service.QOBUZ) {
                 SignInQobuzScreen(
+                    manual = true,
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = { nav.popBackStack() },
+                )
+            } else if (service == Service.DEEZER) {
+                SignInDeezerScreen(
                     manual = true,
                     onBack = { nav.popBackStack() },
                     onSignedIn = { nav.popBackStack() },

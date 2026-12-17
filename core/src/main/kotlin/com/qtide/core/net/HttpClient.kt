@@ -29,9 +29,21 @@ interface StreamCall : Closeable {
 
 /** Small HTTP abstraction so backends/tests do not depend on OkHttp directly. */
 interface HttpClient {
-    /** Buffered GET/POST with a size cap (default 10 MiB). Call timeout 15 s. */
+    /** Buffered GET with a size cap (default 10 MiB). Call timeout 15 s. */
     @Throws(IOException::class)
     fun get(url: String, headers: Map<String, String> = emptyMap(), maxBytes: Long = DEFAULT_MAX_BYTES): HttpResult
+
+    /**
+     * Buffered POST with a raw body (form or JSON; set `Content-Type` in [headers]).
+     * Same size cap and timeout as [get].
+     */
+    @Throws(IOException::class)
+    fun post(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        body: ByteArray = ByteArray(0),
+        maxBytes: Long = DEFAULT_MAX_BYTES,
+    ): HttpResult = throw UnsupportedOperationException("POST not supported by this client")
 
     /** Streaming request; caller must close the returned [StreamCall]. */
     @Throws(IOException::class)

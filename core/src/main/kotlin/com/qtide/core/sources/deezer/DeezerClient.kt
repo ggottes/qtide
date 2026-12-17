@@ -1,0 +1,341 @@
+package com.qtide.core.sources.deezer
+
+import com.qtide.core.model.AccountInfo
+import com.qtide.core.model.CachedAudio
+import com.qtide.core.model.Quality
+import com.qtide.core.model.ResolvedStream
+import com.qtide.core.model.SecretSource
+import com.qtide.core.model.Service
+import com.qtide.core.model.ServiceBackend
+import com.qtide.core.model.ServiceException
+import com.qtide.core.model.StreamMeta
+import com.qtide.core.model.TrackCandidate
+import com.qtide.core.net.HttpClient
+import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.server.AudioCache
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.IOException
+
+/**
+ * Deezer backend: ARL session (`deezer.getUserData`), catalog search, licence ladder
+ * (`FLAC → MP3_320 → MP3_128`, or `MP3_MISC` for uploads) and the in-job download that
+ * fetches chunks, decrypts BF_CBC_STRIPE slices and fills [AudioCache].
+ *
+ * The 30-second preview is never used; when no full file is granted the stream fails.
+ * Secrets come live from [SecretSource] and never appear in logs or error messages.
+ */
+class DeezerClient(
+    private val secrets: SecretSource,
+    private val http: HttpClient = OkHttpHttpClient(),
+) : ServiceBackend {
+
+    override val service: Service = Service.DEEZER
+
+    /** Non-secret diagnostics (never contains the ARL or the licence/track tokens). */
+    @Volatile
+    var lastWho: String = ""
+        private set
+
+    @Volatile
+    var lastReason: String = ""
+        private set
+
+    @Volatile
+    var lastRefusal: String = ""
+        private set
+
+    @Volatile
+    var lastTiming: String = ""
+        private set
+
+    private val lock = Any()
+    private var session: DeezerSession? = null
+    private var sessionArl: String? = null
+
+    override fun verify(secret: SecretSource): AccountInfo? = DeezerAuth.verify(secret, http)
+
+    override fun search(query: String, quality: Quality): List<TrackCandidate> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val arl = arlOrThrow()
+        return try {
+            synchronized(lock) { ensureSessionLocked(arl) }
+            val body = DeezerAuth.search(http, q, SEARCH_LIMIT) ?: return emptyList()
+            parseSearch(body)
+        } catch (e: IOException) {
+            throw ServiceException("upstream_error", 502, cause = e)
+        }
+    }
+
+    override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? {
+        val picked = try {
+            synchronized(lock) { pickRungLocked(trackId, quality) }
+        } catch (e: IOException) {
+            throw ServiceException("upstream_error", 502, cause = e)
+        } ?: return null
+        return ResolvedStream.Cached(
+            cacheKey = AudioCache.keyFor(Service.DEEZER, trackId, quality),
+            meta = metaFor(picked.format),
+        )
+    }
+
+    /**
+     * Runs on the download-job thread: resolves a fresh licence URL, downloads all chunks,
+     * decrypts and returns the bytes with the metadata found in them. Network work runs
+     * outside [lock] so search/stream calls are not blocked behind a large download.
+     */
+    override fun cachedAudio(trackId: String, quality: Quality): CachedAudio? {
+        val picked = try {
+            synchronized(lock) { pickRungLocked(trackId, quality) }
+        } catch (e: IOException) {
+            throw ServiceException("upstream_error", 502, cause = e)
+        } ?: throw ServiceException("not_found", 404)
+        val startedAt = System.currentTimeMillis()
+        val raw = try {
+            DeezerDownloader.download(http, picked.url)
+        } catch (e: IOException) {
+            lastReason = "Deezer dosyası indirilemedi (bağlantı hatası)"
+            throw ServiceException("upstream_error", 502, cause = e)
+        }
+        if (raw == null) {
+            lastReason = "Deezer dosyası inmedi (bağlantı boş döndü)"
+            throw ServiceException("upstream_error", 502)
+        }
+        val took = System.currentTimeMillis() - startedAt
+        lastTiming = "the ${DeezerDownloader.bytesLabel(picked.format)} file took ${took / 1000} s (${raw.size / 1024} KB)"
+        val audio = DeezerDownloader.decode(trackId, picked.format, picked.url, raw)
+        return CachedAudio(
+            bytes = audio.bytes,
+            mime = audio.mime,
+            codec = audio.codec,
+            sampleRate = audio.sampleRate,
+            bitDepth = if (audio.codec == "flac") 16 else null,
+            bitrate = audio.bitRate,
+            label = audio.label,
+        )
+    }
+
+    override fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
+
+    // ---- session -------------------------------------------------------------
+
+    private fun arlOrThrow(): String {
+        val arl = secrets.get(SecretSource.DEEZER_ARL)?.trim().orEmpty()
+        if (arl.isEmpty()) throw ServiceException("signed_out", 404)
+        return arl
+    }
+
+    private fun resetLocked() {
+        session = null
+        sessionArl = null
+    }
+
+    private fun ensureSessionLocked(arl: String, force: Boolean = false): DeezerSession {
+        if (!force) {
+            val current = session
+            if (current != null && sessionArl == arl) return current
+        }
+        resetLocked()
+        return when (val opened = DeezerAuth.open(arl, http)) {
+            is DeezerOpen.Ok -> {
+                session = opened.session
+                sessionArl = arl
+                lastWho = opened.session.who
+                opened.session
+            }
+            is DeezerOpen.Failed -> {
+                lastRefusal = opened.refusal
+                lastReason = opened.reason
+                throw if (opened.signedOut) {
+                    ServiceException("signed_out", 404)
+                } else {
+                    ServiceException("upstream_error", 502)
+                }
+            }
+        }
+    }
+
+    /** `gw-light` call with the session's CSRF token; on a CSRF refusal reopens once. */
+    private fun gatewayLocked(arl: String, method: String, args: JsonObject?): GatewayAnswer {
+        var active = ensureSessionLocked(arl)
+        var answer = DeezerAuth.gateway(http, arl, active.sid, method, args, active.apiToken)
+        if (answer.errors.contains("CSRF", ignoreCase = true) && method != "deezer.getUserData") {
+            active = ensureSessionLocked(arl, force = true)
+            answer = DeezerAuth.gateway(http, arl, active.sid, method, args, active.apiToken)
+        }
+        if (answer.errors.isNotBlank()) lastRefusal = answer.errors
+        return answer
+    }
+
+    // ---- resolve / download ---------------------------------------------------
+
+    private data class Picked(val url: String, val format: String)
+
+    /**
+     * Resolves the track token, walks the quality ladder and returns the first format the
+     * licence API grants a full-file URL for. Null only when the track itself is unknown.
+     */
+    private fun pickRungLocked(trackId: String, quality: Quality): Picked? {
+        val arl = arlOrThrow()
+        lastReason = ""
+        lastRefusal = ""
+        lastTiming = ""
+        val active = ensureSessionLocked(arl)
+        if (!active.canStream) {
+            lastReason = "this Deezer account has no streaming (Free plan)"
+            throw ServiceException("not_streamable", 403)
+        }
+        if (active.licenseToken.isBlank()) {
+            lastReason = "Deezer gave no licence token (the ARL's session is dead)"
+            throw ServiceException("signed_out", 404)
+        }
+        val infoAnswer = try {
+            gatewayLocked(arl, "song.getData", buildJsonObject { put("SNG_ID", trackId) })
+        } catch (e: IOException) {
+            throw ServiceException("upstream_error", 502, cause = e)
+        }
+        if (infoAnswer.status == 401 || infoAnswer.status == 403) {
+            resetLocked()
+            throw ServiceException("signed_out", 404)
+        }
+        if (!infoAnswer.httpOk) throw ServiceException("upstream_error", 502)
+        if (infoAnswer.errors.isNotBlank()) {
+            lastReason = "Deezer's session was refused: ${infoAnswer.errors}"
+            throw ServiceException("upstream_error", 502)
+        }
+        val rawInfo = infoAnswer.result ?: throw ServiceException("upstream_error", 502)
+        val info = rawInfo.obj("FALLBACK")?.takeIf { it.isNotEmpty() } ?: rawInfo
+        val personal = trackId.trim().startsWith("-")
+        val trackToken = info.text("TRACK_TOKEN")?.takeIf { it.isBlank().not() }
+        if (trackToken == null) {
+            lastReason = "Deezer has no file for this track (region or rights)" +
+                if (lastRefusal.isNotBlank()) " — $lastRefusal" else ""
+            return null
+        }
+        val steps = if (personal) listOf("MP3_MISC") else ladder(quality)
+        var qualitiesRefused = ""
+        for (format in steps) {
+            if (format == "FLAC" && !active.canLossless) continue
+            val licence = try {
+                DeezerAuth.licence(http, active.licenseToken, trackToken, format)
+            } catch (e: IOException) {
+                lastReason = "Deezer lisans çağrısına ulaşılamadı"
+                throw ServiceException("upstream_error", 502, cause = e)
+            }
+            when (licence) {
+                is DeezerLicence.Ok -> {
+                    if (DeezerDownloader.isPreviewUrl(licence.url)) {
+                        lastRefusal = "preview"
+                        qualitiesRefused = "preview"
+                        continue
+                    }
+                    return Picked(licence.url, format)
+                }
+                is DeezerLicence.Failed -> {
+                    lastRefusal = licence.reason
+                    lastReason = "Deezer's licence call failed (${licence.reason})"
+                    throw ServiceException("upstream_error", 502)
+                }
+                is DeezerLicence.Refused -> {
+                    lastRefusal = licence.reason
+                    if (licence.reason.isNotBlank() && licence.reason != "refused") qualitiesRefused = licence.reason
+                }
+            }
+        }
+        lastReason = when {
+            quality == Quality.LOSSLESS && !active.canLossless ->
+                "Deezer refused a full file: FLAC needs a HiFi plan, and MP3 was refused too"
+            qualitiesRefused.isNotBlank() -> "Deezer refused a full file: $qualitiesRefused"
+            else -> "Deezer refused every format this chip allows"
+        }
+        throw ServiceException("stream_unavailable", 404)
+    }
+
+    private fun parseSearch(body: JsonObject): List<TrackCandidate> {
+        val data = body.array("data") ?: return emptyList()
+        return data.mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val id = o.text("id")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val album = o.obj("album")
+            val artist = o.obj("artist").text("name")?.takeIf { it.isNotBlank() }
+            val artwork = normalizeArtwork(album.text("cover_xl") ?: album.text("cover_big"))
+            TrackCandidate(
+                id = id,
+                title = o.text("title").orEmpty(),
+                artist = artist,
+                album = album.text("title")?.takeIf { it.isNotBlank() },
+                durationSec = o.long("duration")?.toDouble(),
+                isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
+                artworkUrl = artwork,
+                format = null,
+                audioQuality = null,
+            )
+        }
+    }
+
+    private fun normalizeArtwork(raw: String?): String? {
+        val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return when {
+            trimmed.startsWith("//") -> "https:$trimmed"
+            trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            else -> null
+        }
+    }
+
+    companion object {
+        const val SEARCH_LIMIT: Int = 20
+        private val RUNGS: Map<Quality, List<String>> = mapOf(
+            Quality.LOSSLESS to listOf("FLAC", "MP3_320", "MP3_128"),
+            Quality.HIGH to listOf("MP3_320", "MP3_128"),
+            Quality.LOW to listOf("MP3_128"),
+        )
+
+        internal fun ladder(quality: Quality): List<String> =
+            RUNGS[quality] ?: RUNGS.getValue(Quality.LOSSLESS)
+
+        internal fun metaFor(format: String): StreamMeta = when (format) {
+            "FLAC" -> StreamMeta(
+                format = "flac",
+                codec = "flac",
+                container = "flac",
+                manifest = "none",
+                quality = "CD · FLAC",
+                sampleRate = 44100,
+                bitDepth = 16,
+                contentType = "audio/flac",
+            )
+            "MP3_128" -> StreamMeta(
+                format = "mp3",
+                codec = "mp3",
+                container = "mp3",
+                manifest = "none",
+                quality = "MP3 128",
+                sampleRate = 44100,
+                bitrate = 128000,
+                contentType = "audio/mpeg",
+            )
+            "MP3_MISC" -> StreamMeta(
+                format = "mp3",
+                codec = "mp3",
+                container = "mp3",
+                manifest = "none",
+                quality = "Upload · MP3",
+                sampleRate = 44100,
+                contentType = "audio/mpeg",
+            )
+            else -> StreamMeta(
+                format = "mp3",
+                codec = "mp3",
+                container = "mp3",
+                manifest = "none",
+                quality = "MP3 320",
+                sampleRate = 44100,
+                bitrate = 320000,
+                contentType = "audio/mpeg",
+            )
+        }
+    }
+}

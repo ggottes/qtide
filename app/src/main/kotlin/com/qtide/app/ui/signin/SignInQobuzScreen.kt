@@ -352,7 +352,7 @@ private fun qobuzErrorText(reason: QobuzSignInError): String = when (reason) {
 
 /** Keeps the token field off screenshots and the recents thumbnail while sign-in is open. */
 @Composable
-private fun SecureSignInScreen() {
+internal fun SecureSignInScreen() {
     val view = LocalView.current
     DisposableEffect(view) {
         val window = view.context.findActivity()?.window

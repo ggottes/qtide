@@ -25,7 +25,25 @@ interface ServiceBackend {
 
     /** Bytes for [ResolvedStream.Cached] when the cache entry is missing (dummy/test backends). */
     fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
+
+    /**
+     * Detailed cache fill for backends that download and decrypt a whole file in the job
+     * (Deezer). When non-null the returned metadata is what the cache stores; null falls
+     * back to [cachedBytes].
+     */
+    fun cachedAudio(trackId: String, quality: Quality): CachedAudio? = null
 }
+
+/** Decrypted audio bytes plus the format metadata discovered while downloading. */
+data class CachedAudio(
+    val bytes: ByteArray,
+    val mime: String,
+    val codec: String? = null,
+    val sampleRate: Int? = null,
+    val bitDepth: Int? = null,
+    val bitrate: Int? = null,
+    val label: String? = null,
+)
 
 /**
  * Error raised by backends that maps to a JSON error response (`{"error": code}`).

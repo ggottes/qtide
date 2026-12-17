@@ -238,6 +238,64 @@ private suspend fun executeQobuzRange(url: String): List<String> = withContext(D
     }
 }
 
+private suspend fun executeDeezerSearch(base: String): Pair<List<String>, String?> = withContext(Dispatchers.IO) {
+    try {
+        val out = ArrayList<String>()
+        val s = fetch("$base/deezer/search?q=$QOBUZ_DIAG_QUERY&quality=lossless")
+        if (s.code != 200) {
+            out += "Deezer arama: ${s.code} ${s.bodyText.take(120)}"
+            out to null
+        } else {
+            val arr = JSONObject(s.bodyText).optJSONArray("tracks")
+            val n = arr?.length() ?: 0
+            val first = if (n > 0) arr?.optJSONObject(0) else null
+            val id = first?.optString("id")?.takeIf { it.isNotBlank() }
+            if (first != null && id != null) {
+                out += "Deezer arama: 200 · $n parça · ilk: ${first.optString("title")} — ${first.optString("artist")} ($id)"
+            } else {
+                out += "Deezer arama: 200 · 0 parça (giriş yapılmadı olabilir)"
+            }
+            out to id
+        }
+    } catch (e: Exception) {
+        listOf("Deezer arama: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}") to null
+    }
+}
+
+/**
+ * Deezer stream test: resolves the track (the job downloads and decrypts the full file)
+ * and reports format/codec plus the actual byte size so a 30 s preview (small file) can
+ * never pass as a full track.
+ */
+private suspend fun executeDeezerStream(base: String, trackId: String): Pair<List<String>, String?> =
+    withContext(Dispatchers.IO) {
+        try {
+            val out = ArrayList<String>()
+            val started = System.currentTimeMillis()
+            val s = fetch("$base/deezer/stream/$trackId?quality=lossless")
+            if (s.code != 200) {
+                out += "Deezer stream: ${s.code} ${s.bodyText.take(120)}"
+                out to null
+            } else {
+                val j = JSONObject(s.bodyText)
+                val url = j.optString("url").takeIf { it.startsWith("http://127.0.0.1:") }
+                val codec = j.optString("codec")
+                out += "Deezer stream: 200 · url=http://127.0.0.1…/audio/*** · format=${j.optString("format")} · codec=$codec · quality=${j.optString("quality")} · sampleRate=${j.optInt("sampleRate")} · bitDepth=${j.optInt("bitDepth")}"
+                if (url != null) {
+                    val head = fetch(url, method = "HEAD")
+                    val size = head.headers["content-length"]?.toLongOrNull() ?: 0L
+                    val took = System.currentTimeMillis() - started
+                    val mb = (size / 1024.0 / 1024.0)
+                    val verdict = if (size >= 1_000_000L) "tam dosya" else "KÜÇÜK dosya (önizleme olabilir)"
+                    out += "Deezer dosya: $verdict · %.2f MB · codec=$codec · indirme $took ms".format(mb)
+                }
+                out to url
+            }
+        } catch (e: Exception) {
+            listOf("Deezer stream: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}") to null
+        }
+    }
+
 private fun stateLabel(s: ServerState): String = when (s) {
     ServerState.Stopped -> "Stopped"
     ServerState.Starting -> "Starting…"
@@ -260,6 +318,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var qobuzTrackId by remember { mutableStateOf<String?>(null) }
     var qobuzStreamUrl by remember { mutableStateOf<String?>(null) }
+    var deezerTrackId by remember { mutableStateOf<String?>(null) }
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
 
@@ -393,6 +452,41 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                     enabled = running && !busy,
                 ) { Text("Qobuz Range 0-1023", fontSize = 12.sp) }
             }
+            Spacer(Modifier.height(8.dp))
+            Text("Deezer", fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val (lines, id) = executeDeezerSearch(base)
+                            results = results + lines
+                            if (id != null) deezerTrackId = id
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Deezer Ara", fontSize = 12.sp) }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val id = deezerTrackId
+                            if (id == null) {
+                                results = results + "Deezer stream: önce Deezer Ara"
+                            } else {
+                                val (lines, _) = executeDeezerStream(base, id)
+                                results = results + lines
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Deezer Stream (tam dosya)", fontSize = 12.sp) }
+            }
             if (results.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -416,6 +510,28 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.diagnostics_errors_title), fontWeight = FontWeight.SemiBold)
+            val problems = logEntries.filter {
+                it.level == com.qtide.app.data.LogLevel.WARN || it.level == com.qtide.app.data.LogLevel.ERROR
+            }.takeLast(10)
+            if (problems.isEmpty()) {
+                Text(
+                    stringResource(R.string.diagnostics_errors_empty),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                for (entry in problems) {
+                    Text(
+                        text = entry.format(),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        modifier = Modifier.padding(vertical = 1.dp),
                     )
                 }
             }

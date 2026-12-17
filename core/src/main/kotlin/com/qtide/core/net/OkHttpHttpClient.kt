@@ -1,8 +1,10 @@
 package com.qtide.core.net
 
 import okhttp3.Call
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.FilterInputStream
 import java.io.IOException
@@ -19,8 +21,30 @@ class OkHttpHttpClient(
         client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
     }
 
-    override fun get(url: String, headers: Map<String, String>, maxBytes: Long): HttpResult {
-        val request = buildRequest(url, "GET", headers)
+    override fun get(url: String, headers: Map<String, String>, maxBytes: Long): HttpResult =
+        executeBuffered(buildRequest(url, "GET", headers), maxBytes)
+
+    override fun post(
+        url: String,
+        headers: Map<String, String>,
+        body: ByteArray,
+        maxBytes: Long,
+    ): HttpResult {
+        val contentType = headers.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value
+        val mediaType = contentType?.toMediaTypeOrNull()
+        val builder = Request.Builder().url(url)
+        var hasUa = false
+        for ((name, value) in headers) {
+            if (name.equals("User-Agent", ignoreCase = true)) hasUa = true
+            if (name.equals("Content-Type", ignoreCase = true)) continue
+            builder.header(name, value)
+        }
+        if (!hasUa) builder.header("User-Agent", userAgent)
+        builder.post(body.toRequestBody(mediaType))
+        return executeBuffered(builder.build(), maxBytes)
+    }
+
+    private fun executeBuffered(request: Request, maxBytes: Long): HttpResult {
         bufferClient.newCall(request).execute().use { response ->
             val body = response.body
             if (body.contentLength() > maxBytes) throw IOException("upstream body too large")
@@ -62,7 +86,14 @@ class OkHttpHttpClient(
     private fun lowerHeaders(response: Response): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for (i in 0 until response.headers.size) {
-            out[response.headers.name(i).lowercase()] = response.headers.value(i)
+            val name = response.headers.name(i).lowercase()
+            val value = response.headers.value(i)
+            // Set-Cookie repeats; Deezer's login sid may be in any of them — keep all like Mochy did.
+            if (name == "set-cookie" && out.containsKey(name)) {
+                out[name] = out[name] + ", " + value
+            } else {
+                out[name] = value
+            }
         }
         return out
     }

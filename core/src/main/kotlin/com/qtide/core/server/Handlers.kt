@@ -169,21 +169,38 @@ class Handlers(
             val backend = backends(grant.service) ?: return HttpResponse.error(404, "signed_out")
             val metaSpec = grant.meta
             val outcome = jobs.ensure(key) {
-                val bytes = backend.cachedBytes(grant.trackId, grant.quality)
-                    ?: throw IOException("no cached bytes for ${grant.service.slug}")
-                cache.store(
-                    key = key,
-                    service = grant.service,
-                    trackId = grant.trackId,
-                    quality = grant.quality,
-                    bytes = bytes,
-                    mime = metaSpec?.contentType ?: AudioCache.mimeFor(metaSpec?.format ?: metaSpec?.codec),
-                    codec = metaSpec?.codec ?: metaSpec?.format,
-                    sampleRate = metaSpec?.sampleRate,
-                    bitDepth = metaSpec?.bitDepth,
-                    bitrate = metaSpec?.bitrate,
-                    label = metaSpec?.quality,
-                )
+                val detailed = backend.cachedAudio(grant.trackId, grant.quality)
+                if (detailed != null) {
+                    cache.store(
+                        key = key,
+                        service = grant.service,
+                        trackId = grant.trackId,
+                        quality = grant.quality,
+                        bytes = detailed.bytes,
+                        mime = detailed.mime,
+                        codec = detailed.codec ?: metaSpec?.codec ?: metaSpec?.format,
+                        sampleRate = detailed.sampleRate ?: metaSpec?.sampleRate,
+                        bitDepth = detailed.bitDepth ?: metaSpec?.bitDepth,
+                        bitrate = detailed.bitrate ?: metaSpec?.bitrate,
+                        label = detailed.label ?: metaSpec?.quality,
+                    )
+                } else {
+                    val bytes = backend.cachedBytes(grant.trackId, grant.quality)
+                        ?: throw IOException("no cached bytes for ${grant.service.slug}")
+                    cache.store(
+                        key = key,
+                        service = grant.service,
+                        trackId = grant.trackId,
+                        quality = grant.quality,
+                        bytes = bytes,
+                        mime = metaSpec?.contentType ?: AudioCache.mimeFor(metaSpec?.format ?: metaSpec?.codec),
+                        codec = metaSpec?.codec ?: metaSpec?.format,
+                        sampleRate = metaSpec?.sampleRate,
+                        bitDepth = metaSpec?.bitDepth,
+                        bitrate = metaSpec?.bitrate,
+                        label = metaSpec?.quality,
+                    )
+                }
             }
             when (outcome) {
                 is DownloadJobs.EnsureOutcome.Started, is DownloadJobs.EnsureOutcome.Joined -> {

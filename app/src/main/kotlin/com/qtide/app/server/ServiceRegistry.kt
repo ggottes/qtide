@@ -6,11 +6,12 @@ import com.qtide.core.model.Service
 import com.qtide.core.model.ServiceBackend
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.sources.deezer.DeezerClient
 import com.qtide.core.sources.qobuz.QobuzClient
 
 /**
- * Resolves the backend for each service. Qobuz uses the real [QobuzClient] wired to the
- * live [SecretSource]; Deezer/Tidal stay on [DummyBackend] until their phases.
+ * Resolves the backend for each service: real clients wired to the live [SecretSource],
+ * so sign-in/sign-out takes effect without restarting the server.
  */
 class ServiceRegistry(
     private val backends: Map<Service, ServiceBackend> = dummyBackends(),
@@ -26,8 +27,9 @@ class ServiceRegistry(
             http: HttpClient = OkHttpHttpClient(),
         ): Map<Service, ServiceBackend> = Service.entries.associateWith { service ->
             when (service) {
+                Service.DEEZER -> DeezerClient(secrets, http)
                 Service.QOBUZ -> QobuzClient(secrets, http)
-                else -> DummyBackend(service)
+                Service.TIDAL -> DummyBackend(service)
             }
         }
     }

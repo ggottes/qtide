@@ -122,6 +122,8 @@
     <string name="diagnostics_links_title">Linkler (dokun → kopyala)</string>
     <string name="diagnostics_mochy_hint">Mochy: Settings → Security &amp; privacy → Allow HTTP açık olmalı. Eski zip Qtide modüllerini kaldır.</string>
     <string name="diagnostics_activity_title">Son log (50)</string>
+    <string name="diagnostics_errors_title">Son hatalar</string>
+    <string name="diagnostics_errors_empty">Hata kaydı yok.</string>
     <string name="diagnostics_report_copied">Rapor kopyalandı</string>
 
     <!-- Giriş yer tutucu -->
@@ -153,4 +155,21 @@
     <string name="signin_qobuz_error_rejected">Qobuz bu token\'ı kabul etmedi. Token\'ı kontrol edip tekrar dene.</string>
     <string name="signin_qobuz_error_network">Qobuz\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
     <string name="signin_qobuz_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
+
+    <!-- Deezer girişi -->
+    <string name="signin_deezer_title">Deezer girişi</string>
+    <string name="signin_deezer_email_label">E-posta</string>
+    <string name="signin_deezer_password_label">Şifre</string>
+    <string name="signin_deezer_sign_in">Giriş yap</string>
+    <string name="signin_deezer_working">Deezer doğrulanıyor…</string>
+    <string name="signin_deezer_cancel">İptal</string>
+    <string name="signin_deezer_retry">Tekrar dene</string>
+    <string name="signin_deezer_privacy_note">Şifre hiçbir yerde saklanmaz ve loglanmaz. Yalnızca Deezer oturum anahtarı (ARL) bu cihazda şifreli saklanır.</string>
+    <string name="signin_deezer_arl_section">Gelişmiş: ARL ile giriş</string>
+    <string name="signin_deezer_arl_hint">Bilgisayarda deezer.com → F12 → Application → Cookies → arl değerini kopyalayın.</string>
+    <string name="signin_deezer_arl_label">ARL değeri</string>
+    <string name="signin_deezer_arl_save">ARL ile kaydet</string>
+    <string name="signin_deezer_suggest_arl">Birkaç deneme başarısız oldu. Gelişmiş bölümden ARL ile giriş yapmayı deneyin.</string>
+    <string name="signin_deezer_advanced_show">Gelişmiş: ARL ile giriş</string>
+    <string name="signin_deezer_plan_note">Deezer planınız HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
 </resources>
