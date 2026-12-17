@@ -15,6 +15,7 @@ import com.qtide.app.ui.settings.SettingsScreen
 import com.qtide.app.ui.signin.PlaceholderSignInScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
+import com.qtide.app.ui.signin.SignInTidalScreen
 import com.qtide.core.model.Service
 
 object Routes {
@@ -88,6 +89,12 @@ fun QtideNavHost(startOnboarding: Boolean) {
                     onBack = { nav.popBackStack() },
                     onSignedIn = { nav.popBackStack() },
                 )
+            } else if (service == Service.TIDAL) {
+                SignInTidalScreen(
+                    manual = false,
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = { nav.popBackStack() },
+                )
             } else {
                 PlaceholderSignInScreen(
                     service = service,
@@ -106,6 +113,12 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 )
             } else if (service == Service.DEEZER) {
                 SignInDeezerScreen(
+                    manual = true,
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = { nav.popBackStack() },
+                )
+            } else if (service == Service.TIDAL) {
+                SignInTidalScreen(
                     manual = true,
                     onBack = { nav.popBackStack() },
                     onSignedIn = { nav.popBackStack() },

@@ -296,6 +296,61 @@ private suspend fun executeDeezerStream(base: String, trackId: String): Pair<Lis
         }
     }
 
+private suspend fun executeTidalSearch(base: String): Pair<List<String>, String?> = withContext(Dispatchers.IO) {
+    try {
+        val out = ArrayList<String>()
+        val s = fetch("$base/tidal/search?q=$QOBUZ_DIAG_QUERY&quality=hires")
+        if (s.code != 200) {
+            out += "Tidal arama: ${s.code} ${s.bodyText.take(120)}"
+            out to null
+        } else {
+            val arr = JSONObject(s.bodyText).optJSONArray("tracks")
+            val n = arr?.length() ?: 0
+            val first = if (n > 0) arr?.optJSONObject(0) else null
+            val id = first?.optString("id")?.takeIf { it.isNotBlank() }
+            if (first != null && id != null) {
+                out += "Tidal arama: 200 · $n parça · ilk: ${first.optString("title")} — ${first.optString("artist")} ($id)"
+            } else {
+                out += "Tidal arama: 200 · 0 parça (giriş yapılmadı olabilir)"
+            }
+            out to id
+        }
+    } catch (e: Exception) {
+        listOf("Tidal arama: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}") to null
+    }
+}
+
+private suspend fun executeTidalStream(base: String, trackId: String): Pair<List<String>, String?> =
+    withContext(Dispatchers.IO) {
+        try {
+            val out = ArrayList<String>()
+            val s = fetch("$base/tidal/stream/$trackId?quality=hires")
+            if (s.code != 200) {
+                out += "Tidal stream: ${s.code} ${s.bodyText.take(120)}"
+                out to null
+            } else {
+                val j = JSONObject(s.bodyText)
+                val url = j.optString("url").takeIf { it.startsWith("http://127.0.0.1:") }
+                val format = j.optString("format")
+                val manifest = j.optString("manifest")
+                out += "Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=$format · codec=${j.optString("codec")} · container=${j.optString("container")} · manifest=$manifest · quality=${j.optString("quality")} · sampleRate=${j.optInt("sampleRate")} · bitDepth=${j.optInt("bitDepth")}"
+                if (url != null && (url.endsWith(".mpd") || manifest == "dash")) {
+                    val mpd = fetch(url)
+                    val xml = mpd.bodyText
+                    val firstLine = xml.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(160).orEmpty()
+                    val mediaCount = Regex("(?<![A-Za-z])media=\"").findAll(xml).count()
+                    val timelineCount = Regex("<S d=\"").findAll(xml).count()
+                    val baseUrls = Regex("<BaseURL>([^<]+)</BaseURL>").findAll(xml).count()
+                    out += "Tidal .mpd: ${mpd.code} · ilk satır: ${firstLine.ifBlank { "(boş)" }}"
+                    out += "Tidal .mpd: media=$mediaCount · SegmentTimeline satırı=$timelineCount · BaseURL=$baseUrls · data: URL=${xml.contains("data:")}"
+                }
+                out to url
+            }
+        } catch (e: Exception) {
+            listOf("Tidal stream: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}") to null
+        }
+    }
+
 private fun stateLabel(s: ServerState): String = when (s) {
     ServerState.Stopped -> "Stopped"
     ServerState.Starting -> "Starting…"
@@ -319,6 +374,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     var qobuzTrackId by remember { mutableStateOf<String?>(null) }
     var qobuzStreamUrl by remember { mutableStateOf<String?>(null) }
     var deezerTrackId by remember { mutableStateOf<String?>(null) }
+    var tidalTrackId by remember { mutableStateOf<String?>(null) }
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
 
@@ -486,6 +542,41 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                     },
                     enabled = running && !busy,
                 ) { Text("Deezer Stream (tam dosya)", fontSize = 12.sp) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Tidal", fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val (lines, id) = executeTidalSearch(base)
+                            results = results + lines
+                            if (id != null) tidalTrackId = id
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Tidal Ara", fontSize = 12.sp) }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val id = tidalTrackId
+                            if (id == null) {
+                                results = results + "Tidal stream: önce Tidal Ara"
+                            } else {
+                                val (lines, _) = executeTidalStream(base, id)
+                                results = results + lines
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text("Tidal Stream (.mpd)", fontSize = 12.sp) }
             }
             if (results.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))

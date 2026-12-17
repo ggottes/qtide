@@ -172,4 +172,19 @@
     <string name="signin_deezer_suggest_arl">Birkaç deneme başarısız oldu. Gelişmiş bölümden ARL ile giriş yapmayı deneyin.</string>
     <string name="signin_deezer_advanced_show">Gelişmiş: ARL ile giriş</string>
     <string name="signin_deezer_plan_note">Deezer planınız HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
+
+    <!-- Tidal girişi -->
+    <string name="signin_tidal_title">Tidal girişi</string>
+    <string name="signin_tidal_note">Tidal kodu alın, açılan sayfada (link.tidal.com) kodu onaylayın. Onaydan sonra giriş kendiliğinden tamamlanır.</string>
+    <string name="signin_tidal_get_code">Tidal kodu al</string>
+    <string name="signin_tidal_new_code">Yeni kod al</string>
+    <string name="signin_tidal_starting">Tidal\'a bağlanılıyor…</string>
+    <string name="signin_tidal_code_instruction">Kodu link.tidal.com adresine girin</string>
+    <string name="signin_tidal_open">Tidal\'ı aç</string>
+    <string name="signin_tidal_waiting">Onay bekleniyor…</string>
+    <string name="signin_tidal_cancel">Vazgeç</string>
+    <string name="signin_tidal_advanced_show">Gelişmiş: refresh token yapıştır</string>
+    <string name="signin_tidal_refresh_label">Tidal refresh token</string>
+    <string name="signin_tidal_save">Kaydet</string>
+    <string name="signin_tidal_privacy_note">Refresh token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
 </resources>

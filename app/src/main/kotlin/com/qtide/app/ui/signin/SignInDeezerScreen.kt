@@ -217,9 +217,9 @@ fun SignInDeezerScreen(
     }
 }
 
-/** Keeps the system autofill service away from the credential fields of this screen. */
+/** Keeps the system autofill service away from the credential fields of a sign-in screen. */
 @Composable
-private fun DisableAutofill() {
+internal fun DisableAutofill() {
     val view = LocalView.current
     DisposableEffect(view) {
         val previous = view.importantForAutofill

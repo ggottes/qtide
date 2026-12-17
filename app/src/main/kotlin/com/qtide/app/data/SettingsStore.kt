@@ -104,6 +104,37 @@ class SettingsStore(context: Context) {
         e.remove(accountKey(service, "quality"))
     }
 
+    // ---- pending Tidal device login (non-secret, short-lived: keys tidal.pending.*) ----
+
+    fun tidalPending(key: String): String? = prefs.getString("$KEY_TIDAL_PENDING$key", null)
+
+    /** Records when the last `device_authorization` call was made (30 s re-request guard). */
+    fun setTidalPendingRequestedAt(at: Long) = edited { e ->
+        e.putLong("$KEY_TIDAL_PENDING$TIDAL_REQUESTED_AT", at)
+    }
+
+    fun saveTidalPending(
+        deviceCode: String,
+        userCode: String,
+        expiresAt: Long,
+        requestedAt: Long,
+        link: String?,
+    ) = edited { e ->
+        e.putString("$KEY_TIDAL_PENDING$TIDAL_DEVICE_CODE", deviceCode)
+        e.putString("$KEY_TIDAL_PENDING$TIDAL_USER_CODE", userCode)
+        e.putLong("$KEY_TIDAL_PENDING$TIDAL_EXPIRES_AT", expiresAt)
+        e.putLong("$KEY_TIDAL_PENDING$TIDAL_REQUESTED_AT", requestedAt)
+        if (link.isNullOrBlank()) e.remove("$KEY_TIDAL_PENDING$TIDAL_LINK") else e.putString("$KEY_TIDAL_PENDING$TIDAL_LINK", link)
+    }
+
+    fun clearTidalPending() = edited { e ->
+        e.remove("$KEY_TIDAL_PENDING$TIDAL_DEVICE_CODE")
+        e.remove("$KEY_TIDAL_PENDING$TIDAL_USER_CODE")
+        e.remove("$KEY_TIDAL_PENDING$TIDAL_EXPIRES_AT")
+        e.remove("$KEY_TIDAL_PENDING$TIDAL_REQUESTED_AT")
+        e.remove("$KEY_TIDAL_PENDING$TIDAL_LINK")
+    }
+
     private fun putOrRemove(e: SharedPreferences.Editor, key: String, value: String?) {
         if (value.isNullOrBlank()) e.remove(key) else e.putString(key, value)
     }
@@ -128,6 +159,12 @@ class SettingsStore(context: Context) {
         private const val KEY_LOG_TO_FILE = "log_to_file"
         private const val KEY_BITCHORD_AUTH = "bitchord_auth_enabled"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_TIDAL_PENDING = "tidal.pending."
+        const val TIDAL_REQUESTED_AT = "deviceRequestedAt"
+        const val TIDAL_DEVICE_CODE = "deviceCode"
+        const val TIDAL_USER_CODE = "deviceUserCode"
+        const val TIDAL_EXPIRES_AT = "deviceExpiresAt"
+        const val TIDAL_LINK = "deviceLink"
         private val VALID_PATH_KEY = Regex("[0-9a-f]{32}")
     }
 }

@@ -8,6 +8,7 @@ import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.sources.deezer.DeezerClient
 import com.qtide.core.sources.qobuz.QobuzClient
+import com.qtide.core.sources.tidal.TidalClient
 
 /**
  * Resolves the backend for each service: real clients wired to the live [SecretSource],
@@ -29,7 +30,7 @@ class ServiceRegistry(
             when (service) {
                 Service.DEEZER -> DeezerClient(secrets, http)
                 Service.QOBUZ -> QobuzClient(secrets, http)
-                Service.TIDAL -> DummyBackend(service)
+                Service.TIDAL -> TidalClient(secrets, http)
             }
         }
     }
