@@ -1,0 +1,90 @@
+package com.qtide.app.data
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+
+/** Names of the encrypted values kept in [SecretStore]. */
+object SecretNames {
+    const val DEEZER_ARL = "deezer.arl"
+    const val QOBUZ_USER_TOKEN = "qobuz.userToken"
+    const val QOBUZ_APP_PAIR = "qobuz.appPair"
+    const val TIDAL_REFRESH_TOKEN = "tidal.refreshToken"
+}
+
+/**
+ * Secrets encrypted with an Android Keystore AES-256-GCM key (alias `qtide.secrets.v1`).
+ * Stored in SharedPreferences "qtide_secrets" as base64(iv || ciphertext); the key name is
+ * bound as AAD so values cannot be swapped between entries. Nothing is ever logged here.
+ */
+class SecretStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    @Synchronized
+    fun put(name: String, value: String): Boolean {
+        val key = keyOrNull() ?: return false
+        return try {
+            val sealed = AesGcmBox.seal(key, name.toByteArray(Charsets.UTF_8), value.toByteArray(Charsets.UTF_8))
+            prefs.edit().putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)).commit()
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Returns null when absent or undecryptable (key lost / restored backup → re-sign-in required). */
+    @Synchronized
+    fun get(name: String): String? {
+        val stored = prefs.getString(name, null) ?: return null
+        val key = keyOrNull() ?: return null
+        return try {
+            val sealed = Base64.decode(stored, Base64.NO_WRAP)
+            String(AesGcmBox.open(key, name.toByteArray(Charsets.UTF_8), sealed), Charsets.UTF_8)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    @Synchronized
+    fun remove(name: String) {
+        prefs.edit().remove(name).commit()
+    }
+
+    @Synchronized
+    fun clearAll() {
+        prefs.edit().clear().commit()
+    }
+
+    fun has(name: String): Boolean = prefs.contains(name)
+
+    private fun keyOrNull(): SecretKey? = try {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (keyStore.getKey(ALIAS, null) as? SecretKey) ?: generateKey()
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun generateKey(): SecretKey {
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+        val spec = KeyGenParameterSpec.Builder(
+            ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setUserAuthenticationRequired(false)
+            .build()
+        generator.init(spec)
+        return generator.generateKey()
+    }
+
+    companion object {
+        private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        private const val ALIAS = "qtide.secrets.v1"
+        private const val PREFS = "qtide_secrets"
+    }
+}

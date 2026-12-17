@@ -1,0 +1,103 @@
+package com.qtide.app.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.qtide.app.ui.diagnostics.DiagnosticsScreen
+import com.qtide.app.ui.home.HomeScreen
+import com.qtide.app.ui.logs.LogsScreen
+import com.qtide.app.ui.onboarding.OnboardingScreen
+import com.qtide.app.ui.service.ServiceDetailScreen
+import com.qtide.app.ui.settings.SettingsScreen
+import com.qtide.app.ui.signin.PlaceholderSignInScreen
+import com.qtide.core.model.Service
+
+object Routes {
+    const val HOME = "home"
+    const val ONBOARDING = "onboarding"
+    const val SETTINGS = "settings"
+    const val DIAGNOSTICS = "diagnostics"
+    const val LOGS = "logs"
+    const val SERVICE = "service/{svc}"
+    const val SIGNIN = "signin/{svc}"
+    const val MANUAL = "manual/{svc}"
+
+    fun service(service: Service) = "service/${service.slug}"
+    fun signin(service: Service) = "signin/${service.slug}"
+    fun manual(service: Service) = "manual/${service.slug}"
+}
+
+private fun serviceFromArg(raw: String?): Service =
+    Service.fromSlug(raw.orEmpty()) ?: Service.DEEZER
+
+@Composable
+fun QtideNavHost(startOnboarding: Boolean) {
+    val nav = rememberNavController()
+    NavHost(
+        navController = nav,
+        startDestination = if (startOnboarding) Routes.ONBOARDING else Routes.HOME,
+    ) {
+        composable(Routes.HOME) {
+            HomeScreen(
+                onOpenService = { nav.navigate(Routes.service(it)) },
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) },
+            )
+        }
+        composable(Routes.ONBOARDING) {
+            val canExit = nav.previousBackStackEntry != null
+            OnboardingScreen(
+                onDone = {
+                    nav.navigate(Routes.HOME) {
+                        popUpTo(nav.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onExit = if (canExit) {
+                    { nav.popBackStack() }
+                } else {
+                    null
+                },
+            )
+        }
+        composable(Routes.SERVICE, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
+            ServiceDetailScreen(
+                service = service,
+                onBack = { nav.popBackStack() },
+                onSignIn = { nav.navigate(Routes.signin(service)) },
+                onManual = { nav.navigate(Routes.manual(service)) },
+            )
+        }
+        composable(Routes.SIGNIN, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
+            PlaceholderSignInScreen(
+                service = serviceFromArg(entry.arguments?.getString("svc")),
+                manual = false,
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.MANUAL, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
+            PlaceholderSignInScreen(
+                service = serviceFromArg(entry.arguments?.getString("svc")),
+                manual = true,
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenLogs = { nav.navigate(Routes.LOGS) },
+                onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
+            )
+        }
+        composable(Routes.DIAGNOSTICS) {
+            DiagnosticsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.LOGS) {
+            LogsScreen(onBack = { nav.popBackStack() })
+        }
+    }
+}

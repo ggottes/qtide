@@ -1,0 +1,77 @@
+package com.qtide.app.ui.logs
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qtide.app.AppContainer
+import com.qtide.app.R
+import com.qtide.app.ui.components.QtideTopBar
+
+@Composable
+fun LogsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val container = remember { AppContainer.from(context) }
+    val entries by container.log.entries.collectAsStateWithLifecycle()
+    val copiedMsg = stringResource(R.string.copied, stringResource(R.string.logs_copy))
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        QtideTopBar(title = stringResource(R.string.logs_title), onBack = onBack)
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = {
+                    val cm = context.getSystemService(ClipboardManager::class.java)
+                    cm.setPrimaryClip(ClipData.newPlainText("Qtide", container.log.formatAll()))
+                    Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                },
+            ) { Text(stringResource(R.string.logs_copy)) }
+            OutlinedButton(onClick = { container.log.clear() }) {
+                Text(stringResource(R.string.logs_clear))
+            }
+        }
+        if (entries.isEmpty()) {
+            Text(
+                text = stringResource(R.string.logs_empty),
+                fontSize = 13.sp,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(14.dp),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp),
+            ) {
+                items(entries.asReversed()) { entry ->
+                    Text(
+                        text = entry.format(),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,25 @@
+package com.qtide.app.ui
+
+import com.qtide.app.service.ServerState
+import com.qtide.core.model.Service
+
+sealed interface AccountUiState {
+    data object SignedOut : AccountUiState
+    data object Checking : AccountUiState
+    data class SignedIn(
+        val label: String,
+        val plan: String? = null,
+        val country: String? = null,
+        val qualitySummary: String? = null,
+    ) : AccountUiState
+    data class NeedsReauth(val message: String) : AccountUiState
+    data class Error(val message: String) : AccountUiState
+}
+
+data class AppState(
+    val server: ServerState,
+    val pathKey: String,
+    val accounts: Map<Service, AccountUiState>,
+    val onboardingDone: Boolean,
+    val notificationsAllowed: Boolean,
+)

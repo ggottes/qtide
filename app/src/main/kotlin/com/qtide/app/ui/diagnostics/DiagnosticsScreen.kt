@@ -2,9 +2,7 @@ package com.qtide.app.ui.diagnostics
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,17 +27,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtide.app.data.SettingsStore
+import com.qtide.app.AppContainer
+import com.qtide.app.R
+import com.qtide.app.data.LogMasker
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
+import com.qtide.app.ui.components.CopyRow
+import com.qtide.app.ui.components.QtideTopBar
+import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
-import com.qtide.core.util.UrlCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -134,9 +137,7 @@ private fun runOne(out: MutableList<String>, k: DiagTest, base: String) {
                 val s = fetch("$base/deezer/stream/dummy-1?quality=lossless")
                 if (s.code == 200) {
                     val j = JSONObject(s.bodyText)
-                    val url = j.optString("url")
-                    val token = Regex("/audio/([A-Za-z0-9_-]{22,43})").find(url)?.groupValues?.get(1) ?: "?"
-                    out += "Stream: ${s.code} · url=http://127.0.0.1…/audio/${token.take(6)}…(32) · format=${j.optString("format")} · codec=${j.optString("codec")} · encrypted=${j.optBoolean("encrypted")}"
+                    out += "Stream: ${s.code} · url=http://127.0.0.1…/audio/*** · format=${j.optString("format")} · codec=${j.optString("codec")} · encrypted=${j.optBoolean("encrypted")}"
                 } else {
                     out += "Stream: ${s.code} ${s.bodyText.take(120)}"
                 }
@@ -187,112 +188,136 @@ private fun stateLabel(s: ServerState): String = when (s) {
 }
 
 @Composable
-fun DiagnosticsScreen() {
+fun DiagnosticsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val store = remember { SettingsStore(context.applicationContext) }
-    val pathKey = remember { store.pathKey() }
-    val port = store.port
+    val container = remember { AppContainer.from(context) }
+    val pathKey = remember { container.settings.pathKey() }
+    val port = container.settings.port
     val state by ServerController.state.collectAsStateWithLifecycle()
+    val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val reportCopiedMsg = stringResource(R.string.diagnostics_report_copied)
     var results by remember { mutableStateOf(emptyList<String>()) }
     var busy by remember { mutableStateOf(false) }
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-    ) {
-        Text("Qtide", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Local media server · ${QtideVersion.MANIFEST}",
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(modifier = Modifier.fillMaxSize()) {
+        QtideTopBar(
+            title = stringResource(R.string.diagnostics_title),
+            onBack = onBack,
         )
-        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
+        ) {
+            Text(
+                "Qtide · Local media server · ${QtideVersion.MANIFEST}",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text(stateLabel(state), fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { ServerController.start(context) },
-                        enabled = !running && state !is ServerState.Starting,
-                    ) { Text("Sunucu Başlat") }
-                    OutlinedButton(
-                        onClick = { ServerController.stop(context) },
-                        enabled = running,
-                    ) { Text("Durdur") }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(stateLabel(state), fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { ServerController.start(context) },
+                            enabled = !running && state !is ServerState.Starting,
+                        ) { Text(stringResource(R.string.start)) }
+                        OutlinedButton(
+                            onClick = { ServerController.stop(context) },
+                            enabled = running,
+                        ) { Text(stringResource(R.string.stop)) }
+                    }
                 }
             }
-        }
 
-        Spacer(Modifier.height(12.dp))
-        Text("Linkler (dokun → kopyala)", fontWeight = FontWeight.SemiBold)
-        Text(
-            "Mochy: Settings → Security & privacy → Allow HTTP açık olmalı. Eski zip Qtide modüllerini kaldır.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        for (svc in Service.entries) {
-            CopyRow("Mochy linki · ${svc.slug}", "$base/${svc.slug}", context)
-            CopyRow("BitChord linki · ${svc.slug}", "$base/bc/${svc.slug}", context)
-            CopyRow("BitChord paylaşım kodu · ${svc.slug}", UrlCodec.shareCode("$base/bc/${svc.slug}"), context)
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Text("Tanılama", fontWeight = FontWeight.SemiBold)
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            for (t in DiagTest.entries) {
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val lines = executeDiag(t, base)
-                            results = results + lines
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text(t.label, fontSize = 12.sp) }
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.diagnostics_links_title), fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(R.string.diagnostics_mochy_hint),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            for (svc in Service.entries) {
+                val links = LinkFactory.serviceLinks(pathKey, svc, port)
+                CopyRow("${stringResource(R.string.home_mochy_link)} · ${svc.slug}", links.mochy)
+                CopyRow("${stringResource(R.string.home_bitchord_link)} · ${svc.slug}", links.bitchord)
+                CopyRow("${stringResource(R.string.home_share_code)} · ${svc.slug}", links.shareCode)
             }
-        }
-        if (results.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { results = emptyList() }) { Text("Sonuçları temizle") }
-            Spacer(Modifier.height(4.dp))
-            for (line in results) {
+
+            Spacer(Modifier.height(12.dp))
+            Text("Tanılama", fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (t in DiagTest.entries) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                val lines = executeDiag(t, base)
+                                results = results + lines
+                                busy = false
+                            }
+                        },
+                        enabled = running && !busy,
+                    ) { Text(t.label, fontSize = 12.sp) }
+                }
+            }
+            if (results.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { results = emptyList() }) { Text("Sonuçları temizle") }
+                    OutlinedButton(
+                        onClick = {
+                            val report = LogMasker.mask(
+                                results.joinToString("\n"),
+                                listOf(pathKey),
+                            )
+                            val cm = context.getSystemService(ClipboardManager::class.java)
+                            cm.setPrimaryClip(ClipData.newPlainText("Qtide", report))
+                            Toast.makeText(context, reportCopiedMsg, Toast.LENGTH_SHORT).show()
+                        },
+                    ) { Text(stringResource(R.string.diagnostics_copy_report)) }
+                }
+                Spacer(Modifier.height(4.dp))
+                for (line in results) {
+                    Text(
+                        text = LogMasker.mask(line, listOf(pathKey)),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.diagnostics_activity_title), fontWeight = FontWeight.SemiBold)
+            val tail = logEntries.takeLast(50)
+            if (tail.isEmpty()) {
                 Text(
-                    text = line,
-                    fontFamily = FontFamily.Monospace,
+                    stringResource(R.string.logs_empty),
                     fontSize = 11.sp,
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                for (entry in tail) {
+                    Text(
+                        text = entry.format(),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        modifier = Modifier.padding(vertical = 1.dp),
+                    )
+                }
             }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun CopyRow(label: String, value: String, context: Context) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                val cm = context.getSystemService(ClipboardManager::class.java)
-                cm.setPrimaryClip(ClipData.newPlainText("Qtide", value))
-                Toast.makeText(context, "$label kopyalandı", Toast.LENGTH_SHORT).show()
-            }
-            .padding(vertical = 6.dp),
-    ) {
-        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-        Text(value, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
     }
 }

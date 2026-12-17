@@ -5,6 +5,7 @@ import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.server.AudioCache
 import com.qtide.core.server.DownloadJobs
+import com.qtide.core.server.HttpRequest
 import com.qtide.core.server.LoopbackHttpServer
 import com.qtide.core.server.Router
 import com.qtide.core.server.TokenManager
@@ -24,6 +25,9 @@ class ProtocolService(
     val cache: AudioCache = AudioCache(File(context.applicationContext.cacheDir, "audio")),
     val jobs: DownloadJobs = DownloadJobs(),
     httpClient: HttpClient = OkHttpHttpClient(),
+    private val requestLogger: ((HttpRequest, Int, Long?, Long) -> Unit)? = null,
+    private val onRequestStarted: () -> Unit = {},
+    private val onRequestFinished: () -> Unit = {},
 ) {
     private val router = Router(
         pathKey = pathKey,
@@ -45,7 +49,22 @@ class ProtocolService(
     @Synchronized
     fun start() {
         if (server != null) return
-        val s = LoopbackHttpServer(host = "127.0.0.1", port = port, handler = { router.handle(it) })
+        val requestDone: (HttpRequest, Int, Long?, Long) -> Unit = { req, status, bytes, ms ->
+            try {
+                requestLogger?.invoke(req, status, bytes, ms)
+            } finally {
+                onRequestFinished()
+            }
+        }
+        val s = LoopbackHttpServer(
+            host = "127.0.0.1",
+            port = port,
+            handler = { req ->
+                onRequestStarted()
+                router.handle(req)
+            },
+            requestLogger = requestDone,
+        )
         s.start()
         server = s
     }

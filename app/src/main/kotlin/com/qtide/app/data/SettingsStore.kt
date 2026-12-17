@@ -1,15 +1,38 @@
 package com.qtide.app.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import com.qtide.core.model.Service
 import com.qtide.core.util.Hash
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.security.SecureRandom
 
+/** Non-secret account label cached after a successful sign-in (cleared on sign-out). */
+data class StoredAccount(
+    val label: String,
+    val plan: String? = null,
+    val country: String? = null,
+    val qualitySummary: String? = null,
+)
+
 /**
- * Persistent app settings (SharedPreferences). Secrets never live here — they go to
- * SecretStore in Phase 2. Phase 1 only needs the stable route root `path_key`.
+ * Persistent app settings (SharedPreferences "qtide_settings"). Secrets never live here —
+ * they go to [SecretStore]. The route root `path_key` is generated once and kept forever.
  */
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val _revision = MutableStateFlow(0)
+
+    /** Bumped after every write so UI state flows recompute. */
+    val revision: StateFlow<Int> = _revision
+
+    private fun edited(block: (SharedPreferences.Editor) -> Unit) {
+        val editor = prefs.edit()
+        block(editor)
+        editor.apply()
+        _revision.value = _revision.value + 1
+    }
 
     /** 32 hex chars generated once on first access and kept forever (links depend on it). */
     @Synchronized
@@ -26,10 +49,85 @@ class SettingsStore(context: Context) {
     /** Port is fixed in v1; changing it would break every saved Mochy/BitChord link. */
     val port: Int get() = DEFAULT_PORT
 
+    /** Start the local server when the UI opens (default on). */
+    var serverAutostart: Boolean
+        get() = prefs.getBoolean(KEY_AUTOSTART, true)
+        set(value) = edited { it.putBoolean(KEY_AUTOSTART, value) }
+
+    /** Experimental boot receiver flag (default off; wired in a later phase). */
+    var serverBoot: Boolean
+        get() = prefs.getBoolean(KEY_BOOT, false)
+        set(value) = edited { it.putBoolean(KEY_BOOT, value) }
+
+    var cacheMaxMb: Int
+        get() = prefs.getInt(KEY_CACHE_MB, DEFAULT_CACHE_MB).coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)
+        set(value) = edited { it.putInt(KEY_CACHE_MB, value.coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)) }
+
+    var cacheMaxFiles: Int
+        get() = prefs.getInt(KEY_CACHE_FILES, DEFAULT_CACHE_FILES).coerceIn(MIN_CACHE_FILES, MAX_CACHE_FILES)
+        set(value) = edited { it.putInt(KEY_CACHE_FILES, value.coerceIn(MIN_CACHE_FILES, MAX_CACHE_FILES)) }
+
+    var logToFile: Boolean
+        get() = prefs.getBoolean(KEY_LOG_TO_FILE, false)
+        set(value) = edited { it.putBoolean(KEY_LOG_TO_FILE, value) }
+
+    /** Feature flag for the Phase 8 BitChord addon auth; off by default. */
+    var bitchordAuthEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BITCHORD_AUTH, false)
+        set(value) = edited { it.putBoolean(KEY_BITCHORD_AUTH, value) }
+
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+        set(value) = edited { it.putBoolean(KEY_ONBOARDING_DONE, value) }
+
+    fun storedAccount(service: Service): StoredAccount? {
+        val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
+        return StoredAccount(
+            label = label,
+            plan = prefs.getString(accountKey(service, "plan"), null),
+            country = prefs.getString(accountKey(service, "country"), null),
+            qualitySummary = prefs.getString(accountKey(service, "quality"), null),
+        )
+    }
+
+    fun saveAccount(service: Service, account: StoredAccount) = edited { e ->
+        e.putString(accountKey(service, "label"), account.label)
+        putOrRemove(e, accountKey(service, "plan"), account.plan)
+        putOrRemove(e, accountKey(service, "country"), account.country)
+        putOrRemove(e, accountKey(service, "quality"), account.qualitySummary)
+    }
+
+    fun clearAccount(service: Service) = edited { e ->
+        e.remove(accountKey(service, "label"))
+        e.remove(accountKey(service, "plan"))
+        e.remove(accountKey(service, "country"))
+        e.remove(accountKey(service, "quality"))
+    }
+
+    private fun putOrRemove(e: SharedPreferences.Editor, key: String, value: String?) {
+        if (value.isNullOrBlank()) e.remove(key) else e.putString(key, value)
+    }
+
+    private fun accountKey(service: Service, field: String) = "account.${service.slug}.$field"
+
     companion object {
         const val DEFAULT_PORT: Int = 8765
+        const val DEFAULT_CACHE_MB: Int = 500
+        const val MIN_CACHE_MB: Int = 100
+        const val MAX_CACHE_MB: Int = 2000
+        const val DEFAULT_CACHE_FILES: Int = 10
+        const val MIN_CACHE_FILES: Int = 5
+        const val MAX_CACHE_FILES: Int = 50
+
         private const val PREFS = "qtide_settings"
         private const val KEY_PATH = "path_key"
+        private const val KEY_AUTOSTART = "server_autostart"
+        private const val KEY_BOOT = "server_boot"
+        private const val KEY_CACHE_MB = "cache_max_mb"
+        private const val KEY_CACHE_FILES = "cache_max_files"
+        private const val KEY_LOG_TO_FILE = "log_to_file"
+        private const val KEY_BITCHORD_AUTH = "bitchord_auth_enabled"
+        private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private val VALID_PATH_KEY = Regex("[0-9a-f]{32}")
     }
 }

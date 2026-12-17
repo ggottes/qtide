@@ -5,17 +5,22 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import com.qtide.app.AppContainer
 import com.qtide.app.MainActivity
+import com.qtide.app.QtideApplication
 import com.qtide.app.R
-import com.qtide.app.data.SettingsStore
 import com.qtide.app.server.ProtocolService
 import com.qtide.app.server.ServiceRegistry
+import com.qtide.core.server.RequestLogMasker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.net.BindException
+import java.util.concurrent.atomic.AtomicInteger
 
 sealed interface ServerState {
     data object Stopped : ServerState
@@ -28,19 +33,25 @@ sealed interface ServerState {
 /**
  * Foreground service hosting the loopback HTTP server. Started/stopped via
  * [ServerController] (ACTION_START / ACTION_STOP); keeps the process alive while
- * Mochy or BitChord streams from 127.0.0.1:8765.
+ * Mochy or BitChord streams from 127.0.0.1:8765. Holds a 10-minute-timeout partial
+ * wake lock while requests are in flight.
  */
 class LocalServerService : Service() {
 
-    private lateinit var settings: SettingsStore
+    private lateinit var container: AppContainer
 
     @Volatile
     private var protocol: ProtocolService? = null
 
+    @Volatile
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    private val activeRequests = AtomicInteger(0)
+
     override fun onCreate() {
         super.onCreate()
-        settings = SettingsStore(applicationContext)
-        createChannel()
+        container = (application as QtideApplication).container
+        ensureChannel(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -50,31 +61,54 @@ class LocalServerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION_ID, buildNotification())
+        startForeground(NOTIFICATION_ID, buildNotification(ServerState.Starting))
         startServer()
         return START_NOT_STICKY
     }
 
     private fun startServer() {
-        if (protocol != null) return
+        val existing = protocol
+        if (existing != null && existing.isRunning) {
+            updateNotification()
+            return
+        }
         _state.value = ServerState.Starting
-        val port = settings.port
+        updateNotification()
+        val port = container.settings.port
+        val pathKey = container.settings.pathKey()
         val p = ProtocolService(
             context = applicationContext,
-            pathKey = settings.pathKey(),
+            pathKey = pathKey,
             port = port,
             registry = ServiceRegistry(),
+            requestLogger = { req, status, bytes, ms ->
+                val line = RequestLogMasker.format(
+                    method = req.method,
+                    path = req.path,
+                    query = req.query,
+                    pathKey = pathKey,
+                    status = status,
+                    bytes = bytes,
+                    ms = ms,
+                )
+                container.log.info("http", line)
+            },
+            onRequestStarted = { acquireWakeLock() },
+            onRequestFinished = { releaseWakeLock() },
         )
         try {
             p.start()
             protocol = p
             _state.value = ServerState.Running(port)
+            updateNotification()
         } catch (e: BindException) {
+            // Keep the foreground service alive with a "port busy" notification so the
+            // user can close the other app and press Başlat again from the UI.
             _state.value = ServerState.PortBusy(port)
-            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-            stopSelf()
+            updateNotification()
         } catch (e: Exception) {
             _state.value = ServerState.Error(e.javaClass.simpleName)
+            updateNotification()
             runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
             stopSelf()
         }
@@ -83,13 +117,15 @@ class LocalServerService : Service() {
     private fun stopServer() {
         protocol?.stop()
         protocol = null
+        releaseWakeLockNow()
         _state.value = ServerState.Stopped
     }
 
     override fun onDestroy() {
         protocol?.stop()
         protocol = null
-        val current = state.value
+        releaseWakeLockNow()
+        val current = _state.value
         if (current is ServerState.Running || current is ServerState.Starting) {
             _state.value = ServerState.Stopped
         }
@@ -98,18 +134,54 @@ class LocalServerService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun createChannel() {
-        val nm = getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.notification_channel_name),
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        channel.description = getString(R.string.notification_channel_desc)
-        nm.createNotificationChannel(channel)
+    // ---- wakelock skeleton --------------------------------------------------
+
+    private fun acquireWakeLock() {
+        val count = activeRequests.incrementAndGet()
+        if (count != 1) return
+        runCatching {
+            val lock = wakeLock ?: getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+                .apply { setReferenceCounted(false) }
+                .also { wakeLock = it }
+            lock.acquire(WAKE_LOCK_TIMEOUT_MS)
+        }
     }
 
-    private fun buildNotification(): Notification {
+    private fun releaseWakeLock() {
+        val remaining = activeRequests.decrementAndGet().coerceAtLeast(0)
+        if (remaining > 0) return
+        if (activeRequests.get() > 0) return
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+    }
+
+    private fun releaseWakeLockNow() {
+        activeRequests.set(0)
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+    }
+
+    // ---- notification -------------------------------------------------------
+
+    private fun updateNotification() {
+        runCatching {
+            getSystemService(NotificationManager::class.java)
+                .notify(NOTIFICATION_ID, buildNotification(_state.value))
+        }
+    }
+
+    private fun buildNotification(state: ServerState): Notification {
+        val text = when (state) {
+            is ServerState.Running -> getString(R.string.notification_text_running, state.port)
+            is ServerState.PortBusy -> getString(R.string.notification_text_port_busy, state.port)
+            ServerState.Stopped -> getString(R.string.notification_text_stopped)
+            ServerState.Starting -> getString(R.string.notification_text_running, container.settings.port)
+            is ServerState.Error -> getString(R.string.notification_text_stopped)
+        }
+        val title = if (state is ServerState.Stopped) {
+            getString(R.string.notification_title_stopped)
+        } else {
+            getString(R.string.notification_title)
+        }
         val openIntent = PendingIntent.getActivity(
             this,
             0,
@@ -124,8 +196,8 @@ class LocalServerService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(getString(R.string.notification_title))
-            .setContentText("127.0.0.1:${settings.port}")
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(openIntent)
             .addAction(0, getString(R.string.notification_stop), stopIntent)
             .setOngoing(true)
@@ -139,10 +211,25 @@ class LocalServerService : Service() {
         const val ACTION_STOP = "com.qtide.app.action.STOP"
         private const val CHANNEL_ID = "qtide_server"
         private const val NOTIFICATION_ID = 1001
+        private const val WAKE_LOCK_TAG = "qtide:server"
+        private const val WAKE_LOCK_TIMEOUT_MS = 10L * 60L * 1000L
 
         private val _state = MutableStateFlow<ServerState>(ServerState.Stopped)
 
         /** Observable server state shared by the service and the Compose UI. */
         val state: StateFlow<ServerState> = _state
+
+        /** Creates the LOW-importance `qtide_server` notification channel (idempotent). */
+        fun ensureChannel(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            channel.description = context.getString(R.string.notification_channel_desc)
+            nm.createNotificationChannel(channel)
+        }
     }
 }

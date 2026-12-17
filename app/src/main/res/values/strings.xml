@@ -1,8 +1,133 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Qtide</string>
+
+    <!-- Bildirim -->
     <string name="notification_channel_name">Qtide sunucusu</string>
     <string name="notification_channel_desc">Yerel medya sunucusu çalışırken görünür</string>
-    <string name="notification_title">Qtide çalışıyor · 127.0.0.1</string>
+    <string name="notification_title">Qtide çalışıyor</string>
+    <string name="notification_title_stopped">Qtide durduruldu</string>
+    <string name="notification_text_running">127.0.0.1:%1$d · Mochy ve BitChord\'a hizmet veriyor</string>
+    <string name="notification_text_stopped">Sunucu kapalı</string>
+    <string name="notification_text_port_busy">Port %1$d dolu</string>
     <string name="notification_stop">Durdur</string>
+
+    <!-- Ortak -->
+    <string name="back">Geri</string>
+    <string name="settings">Ayarlar</string>
+    <string name="copy">Kopyala</string>
+    <string name="copied">%1$s kopyalandı</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="start">Başlat</string>
+    <string name="stop">Durdur</string>
+    <string name="coming_soon_note">Bu servis henüz eklenmedi.</string>
+
+    <!-- Ana ekran -->
+    <string name="home_server_card_title">Sunucu</string>
+    <string name="server_state_stopped">Sunucu durduruldu</string>
+    <string name="server_state_starting">Başlatılıyor…</string>
+    <string name="server_state_running">Running · 127.0.0.1:%1$d</string>
+    <string name="server_state_port_busy">%1$d portu başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatın ve tekrar deneyin.</string>
+    <string name="server_state_error">Hata: %1$s</string>
+    <string name="server_state_port_busy_short">Port meşgul · %1$d</string>
+    <string name="home_health_test">Sağlığı test et</string>
+    <string name="home_server_bridge">Servisler Mochy ve BitChord için köprü: http://127.0.0.1:%1$d/***/...</string>
+    <string name="home_server_stopped_warning">Sunucu kapalı — link çalışmaz</string>
+    <string name="home_notifications_denied">Bildirim izni verilmedi; servis görünür bildirim olmadan çalışıyor.</string>
+    <string name="home_mochy_link">Mochy linki</string>
+    <string name="home_bitchord_link">BitChord linki</string>
+    <string name="home_share_code">Paylaşım kodu</string>
+    <string name="home_account_button">Hesap</string>
+    <string name="home_diagnostics_button">Tanılama</string>
+    <string name="home_remove_account">Hesabı kaldır</string>
+    <string name="account_signed_in">Bağlı</string>
+    <string name="account_signed_out">Giriş yapılmadı</string>
+    <string name="account_checking">Kontrol ediliyor…</string>
+    <string name="account_needs_reauth">Yeniden giriş gerekli</string>
+    <string name="account_error">Hata: %1$s</string>
+    <string name="account_remove_title">Hesabı kaldır</string>
+    <string name="account_remove_text">%1$s hesabı ve kayıtlı oturum bilgileri bu cihazdan silinsin mi?</string>
+
+    <!-- Servis detay -->
+    <string name="service_detail_account">Hesap</string>
+    <string name="service_detail_sign_in">Giriş yap</string>
+    <string name="service_detail_verify">Hesabı doğrula</string>
+    <string name="service_detail_sign_out">Çıkış yap / hesabı kaldır</string>
+    <string name="service_detail_quality_title">Kalite</string>
+    <string name="service_detail_quality_note">Kalite, parçayı isteyen uygulama tarafından seçilir (Mochy\'de kalite çipi, BitChord\'da addon kalite seçeneği). Sunucu istenen kaliteyi desteklediği en yüksek basamağa indirir. Uygulamada ayrı kalite ayarı yoktur.</string>
+    <string name="service_detail_access">Erişim</string>
+    <string name="service_detail_local_only">Bu adresler yalnızca bu telefonda çalışır.</string>
+    <string name="service_detail_setup_note">Mochy: Settings → Security &amp; privacy → Allow HTTP açık olmalı. BitChord: Settings → Sources → Add an addon.</string>
+    <string name="service_detail_activity">Son aktivite</string>
+    <string name="service_detail_no_activity">Henüz istek yok.</string>
+    <string name="service_detail_danger">Tehlikeli alan</string>
+    <string name="service_detail_plan">Plan: %1$s</string>
+    <string name="service_detail_country">Ülke: %1$s</string>
+    <string name="service_detail_quality_summary">Kalite: %1$s</string>
+    <string name="service_detail_verify_coming">Hesap doğrulama bu servis eklendiğinde aktifleşir.</string>
+    <string name="service_detail_manual">Manuel giriş (yedek)</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">Qtide\'a hoş geldiniz</string>
+    <string name="onboarding_welcome_body">Qtide, Deezer/Qobuz/Tidal hesaplarınızı telefonunuzda kendi local sunucusu (127.0.0.1:8765) üzerinden Mochy ve BitChord\'a sunar. Mochy değiştirilmez.</string>
+    <string name="onboarding_start">Başla</string>
+    <string name="onboarding_permissions_title">İzinler</string>
+    <string name="onboarding_notifications_perm">Bildirim izni (Android 13+): Sunucu çalışırken bildirimde görünmesi için.</string>
+    <string name="onboarding_notifications_button">Bildirim izni ver</string>
+    <string name="onboarding_notifications_granted">Bildirim izni verildi.</string>
+    <string name="onboarding_battery_perm">Pil optimizasyonu: Sunucunun arka planda kesilmemesi için Qtide\'yi pil optimizasyonundan muaf tutun.</string>
+    <string name="onboarding_battery_button">Pil ayarlarını aç</string>
+    <string name="onboarding_skip_perm">İzin vermeden devam edebilirsiniz.</string>
+    <string name="onboarding_usage_title">Kullanım özeti</string>
+    <string name="onboarding_usage_1">• Qtide\'yi açık tut (sunucu çalışsın).</string>
+    <string name="onboarding_usage_2">• Mochy\'de Settings → Security &amp; privacy → Allow HTTP açık olmalı.</string>
+    <string name="onboarding_usage_3">• Servis kartından Mochy linkini kopyala → Mochy → Settings → Modules → Add a module.</string>
+    <string name="onboarding_usage_4">• BitChord için BitChord linkini kopyala → Settings → Sources → Add an addon.</string>
+    <string name="onboarding_finish">Sunucuyu başlat ve devam et</string>
+    <string name="onboarding_next">İleri</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_server_section">Sunucu</string>
+    <string name="settings_autostart">Uygulama açılınca başlat</string>
+    <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
+    <string name="settings_port">Port: %1$d (değiştirilemez)</string>
+    <string name="settings_cache_section">Önbellek</string>
+    <string name="settings_cache_mb">Önbellek sınırı: %1$d MB</string>
+    <string name="settings_cache_files">Dosya sınırı: %1$d</string>
+    <string name="settings_cache_size">Kullanılan: %1$s</string>
+    <string name="settings_cache_clear">Önbelleği temizle</string>
+    <string name="settings_cache_cleared">Önbellek temizlendi (%1$d dosya)</string>
+    <string name="settings_diagnostics_section">Tanılama</string>
+    <string name="settings_log_file">Log dosyasına yaz</string>
+    <string name="settings_view_logs">Logları görüntüle</string>
+    <string name="settings_copy_logs">Logları panoya kopyala</string>
+    <string name="settings_advanced_section">Gelişmiş</string>
+    <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>
+    <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord istekleri imza doğrulaması ister (Faz 8).</string>
+    <string name="settings_onboarding_again">Onboarding\'i yeniden göster</string>
+    <string name="settings_about_section">Hakkında</string>
+    <string name="settings_about_version">Sürüm: %1$s</string>
+    <string name="settings_about_link">https://github.com/ggottes/qtide</string>
+
+    <!-- Loglar -->
+    <string name="logs_title">Loglar</string>
+    <string name="logs_empty">Henüz log yok.</string>
+    <string name="logs_copy">Logları kopyala</string>
+    <string name="logs_clear">Temizle</string>
+
+    <!-- Tanılama -->
+    <string name="diagnostics_title">Tanılama</string>
+    <string name="diagnostics_copy_report">Raporu kopyala</string>
+    <string name="diagnostics_links_title">Linkler (dokun → kopyala)</string>
+    <string name="diagnostics_mochy_hint">Mochy: Settings → Security &amp; privacy → Allow HTTP açık olmalı. Eski zip Qtide modüllerini kaldır.</string>
+    <string name="diagnostics_activity_title">Son log (50)</string>
+    <string name="diagnostics_report_copied">Rapor kopyalandı</string>
+
+    <!-- Giriş yer tutucu -->
+    <string name="signin_placeholder_title">Giriş</string>
+    <string name="signin_placeholder_deezer">Deezer girişi Faz 4\'te eklenecek.</string>
+    <string name="signin_placeholder_qobuz">Qobuz girişi Faz 6\'da eklenecek.</string>
+    <string name="signin_placeholder_tidal">Tidal girişi Faz 7\'de eklenecek.</string>
+    <string name="manual_placeholder">Manuel giriş yedeği ilgili fazda eklenecek.</string>
 </resources>

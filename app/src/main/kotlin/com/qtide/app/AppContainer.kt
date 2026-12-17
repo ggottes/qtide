@@ -1,0 +1,74 @@
+package com.qtide.app
+
+import android.content.Context
+import com.qtide.app.data.AppLog
+import com.qtide.app.data.SecretNames
+import com.qtide.app.data.SecretStore
+import com.qtide.app.data.SettingsStore
+import com.qtide.core.model.Service
+import java.io.File
+
+/**
+ * Manual dependency container created once by [QtideApplication]: settings, encrypted
+ * secrets, masked app log and cache helpers. Server clients are attached in later phases.
+ */
+class AppContainer(context: Context) {
+    private val app = context.applicationContext
+
+    val settings: SettingsStore = SettingsStore(app)
+    val secrets: SecretStore = SecretStore(app)
+    val log: AppLog = AppLog(
+        file = File(app.filesDir, "logs/qtide.log"),
+        fileEnabled = { settings.logToFile },
+    )
+    val audioCacheDir: File = File(app.cacheDir, "audio")
+
+    init {
+        // pathKey is never printed in logs/reports; register it as a literal secret.
+        log.addLiteralSecret(settings.pathKey())
+    }
+
+    /** Stores a secret and registers its value with the log masker. */
+    fun putSecret(name: String, value: String): Boolean {
+        val ok = secrets.put(name, value)
+        if (ok) log.addLiteralSecret(value)
+        return ok
+    }
+
+    /** Removes stored session secrets + cached account labels for one service. */
+    fun clearAccount(service: Service) {
+        when (service) {
+            Service.DEEZER -> {
+                secrets.remove(SecretNames.DEEZER_ARL)
+            }
+            Service.QOBUZ -> {
+                secrets.remove(SecretNames.QOBUZ_USER_TOKEN)
+                secrets.remove(SecretNames.QOBUZ_APP_PAIR)
+            }
+            Service.TIDAL -> {
+                secrets.remove(SecretNames.TIDAL_REFRESH_TOKEN)
+            }
+        }
+        settings.clearAccount(service)
+        log.info("account", "${service.slug}: hesap kaldırıldı")
+    }
+
+    fun audioCacheBytes(): Long {
+        val files = audioCacheDir.listFiles() ?: return 0L
+        return files.sumOf { if (it.isFile) it.length() else 0L }
+    }
+
+    /** Deletes every file under the audio cache directory; returns the deleted file count. */
+    fun clearAudioCache(): Int {
+        val files = audioCacheDir.listFiles() ?: return 0
+        var removed = 0
+        for (f in files) {
+            if (f.isFile && f.delete()) removed++
+        }
+        return removed
+    }
+
+    companion object {
+        fun from(context: Context): AppContainer = (context.applicationContext as QtideApplication).container
+    }
+}
