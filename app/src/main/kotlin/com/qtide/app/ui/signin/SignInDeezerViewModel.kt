@@ -12,6 +12,7 @@ import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.sources.deezer.DeezerAuth
 import com.qtide.core.sources.deezer.DeezerLoginResult
+import com.qtide.core.sources.deezer.DeezerLoginStage
 import com.qtide.core.util.AccountLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,16 +26,27 @@ import java.io.IOException
 
 sealed interface DeezerSignInState {
     data object Idle : DeezerSignInState
-    data object Working : DeezerSignInState
-    data class Failed(val message: String, val suggestArl: Boolean = false) : DeezerSignInState
+
+    /** [stage] is the connect.deezer.com call currently running (null while verifying an ARL). */
+    data class Working(val stage: DeezerLoginStage? = null) : DeezerSignInState
+
+    data class Failed(
+        val message: String,
+        val suggestArl: Boolean = false,
+        val stage: DeezerLoginStage? = null,
+        val code: String? = null,
+        val webFallbackSuggested: Boolean = false,
+    ) : DeezerSignInState
+
     data class Done(val label: String) : DeezerSignInState
 }
 
 /**
- * Deezer sign-in off the main thread: e-mail + password (`DeezerAuth.login`) or the ARL
- * fallback. Both paths validate the ARL with `getUserData` before it is stored in
- * [com.qtide.app.data.SecretStore]. The password never leaves the form, is never stored
- * and is never logged; every network step is cancelled after 20 seconds.
+ * Deezer sign-in off the main thread: e-mail + password (`DeezerAuth.login`), the ARL
+ * fallback or the WebView ARL. Every path validates the ARL with `getUserData` before it
+ * is stored in [com.qtide.app.data.SecretStore]. The password never leaves the form, is
+ * never stored and is never logged; every network attempt is cancelled after 45 seconds.
+ * Logs contain only stage/result/code/exception metadata.
  */
 class SignInDeezerViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as QtideApplication).container
@@ -53,56 +65,95 @@ class SignInDeezerViewModel(app: Application) : AndroidViewModel(app) {
             _state.value = DeezerSignInState.Failed("E-posta ve şifre gerekli.")
             return
         }
-        _state.value = DeezerSignInState.Working
+        _state.value = DeezerSignInState.Working(DeezerLoginStage.AUTH_PAGE)
         pending = viewModelScope.launch {
-            val login = withTimeoutOrNull(TIMEOUT_MS) {
+            var lastStage: DeezerLoginStage? = DeezerLoginStage.AUTH_PAGE
+            val login = withTimeoutOrNull(DeezerSignInSupport.TIMEOUT_MS) {
                 withContext(Dispatchers.IO) {
                     try {
-                        DeezerAuth.login(trimmedEmail, password, http)
+                        DeezerAuth.login(trimmedEmail, password, http) { stage ->
+                            lastStage = stage
+                            if (_state.value is DeezerSignInState.Working) {
+                                _state.value = DeezerSignInState.Working(stage)
+                            }
+                        }
                     } catch (e: IOException) {
-                        DeezerLoginResult.Failed(NETWORK_MESSAGE)
+                        DeezerLoginResult.Failed(
+                            message = NETWORK_MESSAGE,
+                            stage = lastStage ?: DeezerLoginStage.AUTH_PAGE,
+                            retryable = true,
+                            webFallbackSuggested = true,
+                            exception = exceptionName(e),
+                        )
                     } catch (e: Exception) {
-                        DeezerLoginResult.Failed("Deezer girişi tamamlanamadı.")
+                        DeezerLoginResult.Failed(
+                            message = "Deezer girişi tamamlanamadı.",
+                            stage = lastStage ?: DeezerLoginStage.AUTH_PAGE,
+                            retryable = true,
+                            webFallbackSuggested = true,
+                            exception = exceptionName(e),
+                        )
                     }
                 }
             }
             if (login == null) {
-                passwordFailures++
+                val stage = lastStage
+                container.log.warn("account", DeezerSignInSupport.timeoutLogLine(stage))
                 _state.value = DeezerSignInState.Failed(
-                    "Deezer'a ulaşılamadı (zaman aşımı). İnterneti kontrol edip tekrar dene.",
-                    suggestArl = passwordFailures >= ARL_SUGGEST_AFTER,
+                    message = DeezerSignInSupport.timeoutMessage(stage),
+                    suggestArl = passwordFailures >= DeezerSignInSupport.ARL_SUGGEST_AFTER,
+                    stage = stage,
+                    code = "timeout",
+                    webFallbackSuggested = true,
                 )
                 return@launch
             }
             when (login) {
                 is DeezerLoginResult.Failed -> {
-                    passwordFailures++
+                    if (DeezerSignInSupport.isCredentialRefusal(login)) passwordFailures++
+                    container.log.warn("account", DeezerSignInSupport.failureLogLine(login))
                     _state.value = DeezerSignInState.Failed(
-                        login.message,
-                        suggestArl = passwordFailures >= ARL_SUGGEST_AFTER,
+                        message = login.message,
+                        suggestArl = passwordFailures >= DeezerSignInSupport.ARL_SUGGEST_AFTER,
+                        stage = login.stage,
+                        code = login.code,
+                        webFallbackSuggested = login.webFallbackSuggested,
                     )
                 }
                 is DeezerLoginResult.Ok -> {
                     val finished = finish(login.arl)
-                    if (finished is DeezerSignInState.Failed) passwordFailures++
                     _state.value = finished.copyWithSuggestion()
                 }
             }
         }
     }
 
+    /** Advanced fallback: pasted ARL from a desktop browser. */
     fun submitArl(arl: String) {
+        verifyArl(arl, blankMessage = "ARL alanı boş.")
+    }
+
+    /** WebView fallback: ARL captured from the `www.deezer.com` login cookies. */
+    fun submitWebArl(arl: String) {
+        verifyArl(arl, blankMessage = "Giriş alınamadı. Deezer sayfasında tekrar dene.")
+    }
+
+    private fun verifyArl(arl: String, blankMessage: String) {
         if (_state.value is DeezerSignInState.Working || _state.value is DeezerSignInState.Done) return
         val trimmed = arl.trim()
         if (trimmed.isEmpty()) {
-            _state.value = DeezerSignInState.Failed("ARL alanı boş.")
+            _state.value = DeezerSignInState.Failed(blankMessage)
             return
         }
-        _state.value = DeezerSignInState.Working
+        _state.value = DeezerSignInState.Working(null)
         pending = viewModelScope.launch {
-            val finished = withTimeoutOrNull(TIMEOUT_MS) {
+            val finished = withTimeoutOrNull(DeezerSignInSupport.TIMEOUT_MS) {
                 withContext(Dispatchers.IO) { finish(trimmed) }
-            } ?: DeezerSignInState.Failed(NETWORK_MESSAGE)
+            } ?: DeezerSignInState.Failed(
+                message = DeezerSignInSupport.timeoutMessage(null),
+                code = "timeout",
+                webFallbackSuggested = true,
+            )
             _state.value = finished.copyWithSuggestion()
         }
     }
@@ -119,7 +170,7 @@ class SignInDeezerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun DeezerSignInState.copyWithSuggestion(): DeezerSignInState =
-        if (this is DeezerSignInState.Failed && passwordFailures >= ARL_SUGGEST_AFTER) {
+        if (this is DeezerSignInState.Failed && passwordFailures >= DeezerSignInSupport.ARL_SUGGEST_AFTER) {
             copy(suggestArl = true)
         } else {
             this
@@ -130,10 +181,19 @@ class SignInDeezerViewModel(app: Application) : AndroidViewModel(app) {
         val info = try {
             DeezerAuth.verify(candidate, http)
         } catch (e: IOException) {
-            return DeezerSignInState.Failed(NETWORK_MESSAGE)
+            container.log.warn("account", "deezer verify: result=failed exception=${exceptionName(e)}")
+            return DeezerSignInState.Failed(
+                message = NETWORK_MESSAGE,
+                stage = DeezerLoginStage.ARL_FETCH,
+                webFallbackSuggested = true,
+            )
         } catch (e: Exception) {
+            container.log.warn("account", "deezer verify: result=failed exception=${exceptionName(e)}")
             return DeezerSignInState.Failed(REJECTED_MESSAGE)
-        } ?: return DeezerSignInState.Failed(REJECTED_MESSAGE)
+        } ?: run {
+            container.log.warn("account", "deezer verify: result=failed")
+            return DeezerSignInState.Failed(REJECTED_MESSAGE)
+        }
 
         if (!container.putSecret(SecretNames.DEEZER_ARL, arl)) {
             container.log.warn("account", "deezer: oturum cihaza kaydedilemedi")
@@ -153,9 +213,10 @@ class SignInDeezerViewModel(app: Application) : AndroidViewModel(app) {
         return DeezerSignInState.Done(label)
     }
 
+    private fun exceptionName(e: Exception): String =
+        e.javaClass.simpleName.ifBlank { e.javaClass.name.substringAfterLast('.') }
+
     companion object {
-        private const val TIMEOUT_MS = 20_000L
-        private const val ARL_SUGGEST_AFTER = 3
         private val NETWORK_MESSAGE: String
             get() = "Deezer'a ulaşılamadı. İnterneti kontrol edip tekrar dene."
         private val REJECTED_MESSAGE: String

@@ -631,10 +631,18 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                     OutlinedButton(onClick = { results = emptyList() }) { Text("Sonuçları temizle") }
                     OutlinedButton(
                         onClick = {
-                            val report = LogMasker.mask(
-                                results.joinToString("\n"),
-                                listOf(pathKey),
-                            )
+                            val problems = logEntries.filter {
+                                it.level == com.qtide.app.data.LogLevel.WARN ||
+                                    it.level == com.qtide.app.data.LogLevel.ERROR
+                            }.takeLast(10)
+                            val body = buildString {
+                                append(results.joinToString("\n"))
+                                if (problems.isNotEmpty()) {
+                                    append("\nSon hatalar:\n")
+                                    append(problems.joinToString("\n") { it.format() })
+                                }
+                            }
+                            val report = LogMasker.mask(body, listOf(pathKey))
                             val cm = context.getSystemService(ClipboardManager::class.java)
                             cm.setPrimaryClip(ClipData.newPlainText("Qtide", report))
                             Toast.makeText(context, reportCopiedMsg, Toast.LENGTH_SHORT).show()
