@@ -21,8 +21,24 @@ class OkHttpHttpClient(
         client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
     }
 
+    // OkHttp 5 no longer exposes a per-request redirect switch; callers that handle
+    // redirects themselves (Deezer login cookie jar) use a client that never follows them.
+    private val noRedirectBufferClient: OkHttpClient by lazy {
+        bufferClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    }
+
     override fun get(url: String, headers: Map<String, String>, maxBytes: Long): HttpResult =
-        executeBuffered(buildRequest(url, "GET", headers), maxBytes)
+        get(url, headers, maxBytes, followRedirects = true)
+
+    override fun get(
+        url: String,
+        headers: Map<String, String>,
+        maxBytes: Long,
+        followRedirects: Boolean,
+    ): HttpResult {
+        val http = if (followRedirects) bufferClient else noRedirectBufferClient
+        return executeBuffered(buildRequest(url, "GET", headers), maxBytes, http)
+    }
 
     override fun post(
         url: String,
@@ -41,11 +57,15 @@ class OkHttpHttpClient(
         }
         if (!hasUa) builder.header("User-Agent", userAgent)
         builder.post(body.toRequestBody(mediaType))
-        return executeBuffered(builder.build(), maxBytes)
+        return executeBuffered(builder.build(), maxBytes, bufferClient)
     }
 
-    private fun executeBuffered(request: Request, maxBytes: Long): HttpResult {
-        bufferClient.newCall(request).execute().use { response ->
+    private fun executeBuffered(
+        request: Request,
+        maxBytes: Long,
+        http: OkHttpClient = bufferClient,
+    ): HttpResult {
+        http.newCall(request).execute().use { response ->
             val body = response.body
             if (body.contentLength() > maxBytes) throw IOException("upstream body too large")
             val out = java.io.ByteArrayOutputStream()
@@ -71,7 +91,11 @@ class OkHttpHttpClient(
         return OkStreamCall(call, response)
     }
 
-    private fun buildRequest(url: String, method: String, headers: Map<String, String>): Request {
+    private fun buildRequest(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+    ): Request {
         val builder = Request.Builder().url(url)
         var hasUa = false
         for ((name, value) in headers) {

@@ -7,6 +7,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class DeezerAuthTest {
 
@@ -63,44 +67,336 @@ class DeezerAuthTest {
     fun wrongPasswordFailsWithoutLeakingPasswordOrHash() {
         val http = FakeDeezerHttp()
         http.enqueue(200, "", mapOf("Set-Cookie" to "sid=abc123; Path=/"))
-        http.enqueueJson(200, """{"error":{"message":"Wrong email or password"}}""")
+        http.enqueueJson(
+            200,
+            """{"error":{"type":"Exception","message":"authenticate user failed","code":160}}""",
+        )
 
         val result = DeezerAuth.login(email, password, http)
 
         assertTrue(result is DeezerLoginResult.Failed)
-        val message = (result as DeezerLoginResult.Failed).message
-        assertTrue(message.contains("Wrong email or password"))
-        assertFalse(message.contains(password))
-        assertFalse(message.contains(Hash.md5Hex(password)))
+        val failed = result as DeezerLoginResult.Failed
+        assertEquals("E-posta veya şifre hatalı.", failed.message)
+        assertEquals(DeezerLoginStage.PASSWORD_CHECK, failed.stage)
+        assertEquals("160", failed.code)
+        assertFalse(failed.message.contains("authenticate user failed"))
+        assertFalse(failed.message.contains(password))
+        assertFalse(failed.message.contains(Hash.md5Hex(password)))
     }
 
     @Test
     fun missingSidCaptchaHttpFailuresAndBadArlBecomeUserSafeMessages() {
         val noSid = FakeDeezerHttp().apply { enqueue(200, "") }
-        assertTrue(DeezerAuth.login(email, password, noSid) is DeezerLoginResult.Failed)
+        val noSidResult = DeezerAuth.login(email, password, noSid) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, noSidResult.stage)
+        assertTrue(noSidResult.webFallbackSuggested)
         assertEquals(1, noSid.requests.size)
 
         val captcha = FakeDeezerHttp().apply {
             enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
             enqueueJson(200, """{"error":{"message":"Please complete the captcha"}}""")
         }
-        val captchaMsg = (DeezerAuth.login(email, password, captcha) as DeezerLoginResult.Failed).message
-        assertTrue(captchaMsg.contains("captcha"))
-        assertTrue(captchaMsg.contains("ARL"))
+        val captchaResult = DeezerAuth.login(email, password, captcha) as DeezerLoginResult.Failed
+        assertTrue(captchaResult.message.contains("captcha"))
+        assertTrue(captchaResult.message.contains("ARL"))
+        assertEquals(DeezerLoginStage.PASSWORD_CHECK, captchaResult.stage)
+        assertTrue(captchaResult.captcha)
+        assertTrue(captchaResult.webFallbackSuggested)
 
         val refused = FakeDeezerHttp().apply {
             enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
             enqueue(403, "forbidden")
         }
-        val refusedMsg = (DeezerAuth.login(email, password, refused) as DeezerLoginResult.Failed).message
-        assertFalse(refusedMsg.contains(password))
+        val refusedResult = DeezerAuth.login(email, password, refused) as DeezerLoginResult.Failed
+        assertEquals("E-posta veya şifre hatalı.", refusedResult.message)
+        assertEquals("403", refusedResult.code)
+        assertFalse(refusedResult.message.contains(password))
 
         val noArl = FakeDeezerHttp().apply {
             enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
             enqueueJson(200, """{"access_token":"t"}""")
             enqueueJson(200, """{"results":"too-short"}""")
         }
-        assertTrue(DeezerAuth.login(email, password, noArl) is DeezerLoginResult.Failed)
+        val noArlResult = DeezerAuth.login(email, password, noArl) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.ARL_FETCH, noArlResult.stage)
+        assertTrue(noArlResult.webFallbackSuggested)
+    }
+
+    @Test
+    fun loginReportsEachStageAndHardenedHeaders() {
+        val stages = ArrayList<DeezerLoginStage>()
+        val http = FakeDeezerHttp()
+        http.enqueue(200, "", mapOf("Set-Cookie" to "sid=abc123; Path=/"))
+        http.enqueueJson(200, """{"access_token":"access-tok"}""")
+        http.enqueueJson(200, """{"results":"$TEST_ARL"}""")
+
+        val result = DeezerAuth.login(email, password, http) { stages += it }
+
+        assertTrue(result is DeezerLoginResult.Ok)
+        assertEquals(
+            listOf(DeezerLoginStage.AUTH_PAGE, DeezerLoginStage.PASSWORD_CHECK, DeezerLoginStage.ARL_FETCH),
+            stages,
+        )
+        val auth = http.requests[0]
+        assertTrue(auth.headers["Accept"].orEmpty().contains("text/html"))
+        assertEquals("tr-TR,tr;q=0.9,en;q=0.8", auth.headers["Accept-Language"])
+        assertEquals("tr-TR,tr;q=0.9,en;q=0.8", http.requests[1].headers["Accept-Language"])
+        assertEquals("tr-TR,tr;q=0.9,en;q=0.8", http.requests[2].headers["Accept-Language"])
+    }
+
+    @Test
+    fun multipleCookiesAndUppercaseSidAreForwardedToLaterStages() {
+        val http = FakeDeezerHttp()
+        http.enqueue(
+            200, "", mapOf(
+                "Set-Cookie" to "SID=s-secret; Path=/; HttpOnly, dzr_uniq_id=uniq-1; Expires=Wed, 21 Oct 2026 07:28:00 GMT; Path=/, _abck=akamai-1; Domain=.deezer.com; Path=/, bm_sz=bm-1; Domain=.deezer.com; Path=/",
+            ),
+        )
+        http.enqueueJson(
+            200, """{"access_token":"access-tok"}""",
+            mapOf("Set-Cookie" to "sid2=extra-2; Path=/, dzr_uniq_id=uniq-updated; Path=/"),
+        )
+        http.enqueueJson(200, """{"results":"$TEST_ARL"}""")
+
+        val result = DeezerAuth.login(email, password, http)
+
+        assertTrue(result is DeezerLoginResult.Ok)
+        val secondCookie = http.requests[1].headers["Cookie"].orEmpty()
+        assertTrue(secondCookie.contains("sid=s-secret"))
+        assertTrue(secondCookie.contains("dzr_uniq_id=uniq-1"))
+        assertTrue(secondCookie.contains("_abck=akamai-1"))
+        assertTrue(secondCookie.contains("bm_sz=bm-1"))
+        assertFalse(secondCookie.contains("Path"))
+        assertFalse(secondCookie.contains("Expires"))
+        val thirdCookie = http.requests[2].headers["Cookie"].orEmpty()
+        assertTrue(thirdCookie.contains("sid=s-secret"))
+        assertTrue(thirdCookie.contains("dzr_uniq_id=uniq-updated"))
+        assertTrue(thirdCookie.contains("_abck=akamai-1"))
+        assertTrue(thirdCookie.contains("bm_sz=bm-1"))
+        assertTrue(thirdCookie.contains("sid2=extra-2"))
+        assertEquals("Bearer access-tok", http.requests[2].headers["Authorization"])
+    }
+
+    @Test
+    fun authPageChallengeAndRateLimitAreMapped() {
+        val challenge = FakeDeezerHttp().apply { enqueue(200, "<html><body>Verify you are human</body></html>") }
+        val challengeResult = DeezerAuth.login(email, password, challenge) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, challengeResult.stage)
+        assertTrue(challengeResult.captcha)
+        assertTrue(challengeResult.webFallbackSuggested)
+        assertTrue(challengeResult.message.contains("doğrulama"))
+        assertEquals(1, challenge.requests.size)
+
+        val limited = FakeDeezerHttp().apply { enqueue(429, "slow down") }
+        val limitedResult = DeezerAuth.login(email, password, limited) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, limitedResult.stage)
+        assertEquals("429", limitedResult.code)
+        assertTrue(limitedResult.retryable)
+        assertTrue(limitedResult.message.contains("çok fazla deneme"))
+    }
+
+    @Test
+    fun passwordErrorCodesAreMappedWithoutRawEnglish() {
+        val hashError = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueJson(200, """{"error":{"type":"Exception","message":"wrong hash !","code":150}}""")
+        }
+        val hashResult = DeezerAuth.login(email, password, hashError) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.PASSWORD_CHECK, hashResult.stage)
+        assertEquals("150", hashResult.code)
+        assertTrue(hashResult.webFallbackSuggested)
+        assertFalse(hashResult.message.contains("wrong hash"))
+
+        val unknownCode = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueJson(200, """{"error":{"message":"some internal failure text","code":199}}""")
+        }
+        val unknownResult = DeezerAuth.login(email, password, unknownCode) as DeezerLoginResult.Failed
+        assertEquals("199", unknownResult.code)
+        assertFalse(unknownResult.message.contains("some internal failure text"))
+
+        val captcha = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueJson(200, """{"error":{"message":"captcha required","code":4}}""")
+        }
+        val captchaResult = DeezerAuth.login(email, password, captcha) as DeezerLoginResult.Failed
+        assertTrue(captchaResult.captcha)
+        assertTrue(captchaResult.webFallbackSuggested)
+        assertEquals(DeezerLoginStage.PASSWORD_CHECK, captchaResult.stage)
+    }
+
+    @Test
+    fun stepThreeErrorOrBadShapeFailsAtArlFetch() {
+        val errorWithNullResults = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueJson(200, """{"access_token":"t"}""")
+            enqueueJson(200, """{"error":{"code":700,"message":"something"},"results":null}""")
+        }
+        val errorResult = DeezerAuth.login(email, password, errorWithNullResults) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.ARL_FETCH, errorResult.stage)
+        assertEquals("700", errorResult.code)
+        assertTrue(errorResult.webFallbackSuggested)
+        assertFalse(errorResult.message.contains("something"))
+
+        val errorWithResults = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueJson(200, """{"access_token":"t"}""")
+            enqueueJson(200, """{"error":{"code":700},"results":"$TEST_ARL"}""")
+        }
+        assertTrue(DeezerAuth.login(email, password, errorWithResults) is DeezerLoginResult.Failed)
+
+        val badShape = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueJson(200, """{"access_token":"t"}""")
+            enqueueJson(200, """{"results":"zzzz$TEST_ARL"}""")
+        }
+        val bad = DeezerAuth.login(email, password, badShape) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.ARL_FETCH, bad.stage)
+    }
+
+    @Test
+    fun redirectChainCollectsCookiesAndNeverForwardsAuthorizationCrossHost() {
+        val http = FakeDeezerHttp()
+        // Stage 1: relative hop to same host, then final 200 with all cookies.
+        http.enqueue(302, "", mapOf("Location" to "/oauth/auth-hop.php", "Set-Cookie" to "hop=1; Path=/"))
+        http.enqueue(302, "", mapOf("Location" to "https://connect.deezer.com/oauth/auth.php?x=1", "Set-Cookie" to "SID=s1; Path=/"))
+        http.enqueue(200, "", mapOf("Set-Cookie" to "_abck=abc; Domain=.deezer.com; Path=/"))
+        // Stage 2: success.
+        http.enqueueJson(200, """{"access_token":"access-tok"}""", mapOf("Set-Cookie" to "dzr_uniq_id=u1; Path=/"))
+        // Stage 3: redirect to another deezer host — Authorization must be dropped there.
+        http.enqueue(302, "", mapOf("Location" to "https://other.deezer.com/oauth/arl", "Set-Cookie" to "bm_sz=b1; Path=/"))
+        http.enqueueJson(200, """{"results":"$TEST_ARL"}""")
+
+        val result = DeezerAuth.login(email, password, http)
+
+        assertTrue(result is DeezerLoginResult.Ok)
+        assertEquals(6, http.requests.size)
+        val hop = http.requests[0]
+        assertEquals("https://connect.deezer.com/oauth/auth.php", hop.url)
+        assertEquals("https://connect.deezer.com/oauth/auth-hop.php", http.requests[1].url)
+        assertTrue(http.requests[2].url.startsWith("https://connect.deezer.com/oauth/auth.php?x=1"))
+        assertTrue(http.requests[3].headers["Cookie"].orEmpty().contains("hop=1"))
+        assertTrue(http.requests[3].headers["Cookie"].orEmpty().contains("sid=s1"))
+        assertTrue(http.requests[3].headers["Cookie"].orEmpty().contains("_abck=abc"))
+        val crossHost = http.requests[5]
+        assertEquals("https://other.deezer.com/oauth/arl", crossHost.url)
+        assertNull(crossHost.headers["Authorization"])
+        val crossCookie = crossHost.headers["Cookie"].orEmpty()
+        assertTrue(crossCookie.contains("sid=s1"))
+        assertTrue(crossCookie.contains("dzr_uniq_id=u1"))
+        assertTrue(crossCookie.contains("bm_sz=b1"))
+    }
+
+    @Test
+    fun redirectsAreLimitedToThreeHttpsDeezerHops() {
+        val tooMany = FakeDeezerHttp().apply {
+            repeat(4) { i ->
+                enqueue(302, "", mapOf("Location" to "/oauth/hop$i.php"))
+            }
+        }
+        val tooManyResult = DeezerAuth.login(email, password, tooMany) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, tooManyResult.stage)
+        assertEquals(4, tooMany.requests.size)
+
+        val foreign = FakeDeezerHttp().apply {
+            enqueue(302, "", mapOf("Location" to "https://evil.example/steal"))
+        }
+        val foreignResult = DeezerAuth.login(email, password, foreign) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, foreignResult.stage)
+        assertEquals(1, foreign.requests.size)
+
+        val plain = FakeDeezerHttp().apply {
+            enqueue(302, "", mapOf("Location" to "http://connect.deezer.com/oauth/auth.php"))
+        }
+        val plainResult = DeezerAuth.login(email, password, plain) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, plainResult.stage)
+        assertEquals(1, plain.requests.size)
+    }
+
+    @Test
+    fun ioFailuresMapToStagedSafeFailures() {
+        val dns = FakeDeezerHttp().apply { enqueueFailure(UnknownHostException("connect.deezer.com")) }
+        val dnsResult = DeezerAuth.login(email, password, dns) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.AUTH_PAGE, dnsResult.stage)
+        assertTrue(dnsResult.retryable)
+        assertTrue(dnsResult.webFallbackSuggested)
+        assertEquals("UnknownHostException", dnsResult.exception)
+        assertTrue(dnsResult.message.contains("connect.deezer.com"))
+        assertFalse(dnsResult.message.contains(password))
+
+        val timeout = FakeDeezerHttp().apply {
+            enqueue(200, "", mapOf("Set-Cookie" to "sid=s1"))
+            enqueueFailure(SocketTimeoutException("slow"))
+        }
+        val timeoutResult = DeezerAuth.login(email, password, timeout) as DeezerLoginResult.Failed
+        assertEquals(DeezerLoginStage.PASSWORD_CHECK, timeoutResult.stage)
+        assertTrue(timeoutResult.retryable)
+        assertEquals("SocketTimeoutException", timeoutResult.exception)
+        assertTrue(timeoutResult.message.contains("zaman aşımı"))
+
+        val connect = FakeDeezerHttp().apply { enqueueFailure(ConnectException("refused")) }
+        val connectResult = DeezerAuth.login(email, password, connect) as DeezerLoginResult.Failed
+        assertTrue(connectResult.retryable)
+        assertEquals("ConnectException", connectResult.exception)
+
+        val other = FakeDeezerHttp().apply { enqueueFailure(IOException("secret-detail")) }
+        val otherResult = DeezerAuth.login(email, password, other) as DeezerLoginResult.Failed
+        assertFalse(otherResult.message.contains("secret-detail"))
+        assertEquals("IOException", otherResult.exception)
+    }
+
+    @Test
+    fun failedMessagesNeverContainSecrets() {
+        val cases = listOf(
+            FakeDeezerHttp().apply { enqueue(200, "", mapOf("Set-Cookie" to "sid=s-secret")) ; enqueueJson(200, """{"error":{"message":"bad","code":160}}""") },
+            FakeDeezerHttp().apply { enqueue(200, "", mapOf("Set-Cookie" to "sid=s-secret")) ; enqueueJson(200, """{"access_token":"access-tok"}""") ; enqueueJson(200, """{"error":{"code":700},"results":"$TEST_ARL"}""") },
+            FakeDeezerHttp().apply { enqueue(200, "<html>challenge</html>") },
+        )
+        for (case in cases) {
+            val failed = DeezerAuth.login(email, password, case) as DeezerLoginResult.Failed
+            val message = failed.message
+            assertFalse(message.contains(password))
+            assertFalse(message.contains(Hash.md5Hex(password)))
+            assertFalse(message.contains(Hash.md5Hex(DeezerAuth.APP_ID + email + Hash.md5Hex(password) + DeezerAuth.APP_SALT)))
+            assertFalse(message.contains("access-tok"))
+            assertFalse(message.contains("s-secret"))
+            assertFalse(message.contains(TEST_ARL))
+            assertFalse(message.contains("sid="))
+        }
+        val http = FakeDeezerHttp()
+        http.enqueue(200, "", mapOf("Set-Cookie" to "sid=s-secret"))
+        http.enqueueJson(200, """{"access_token":"access-tok"}""")
+        http.enqueueJson(200, """{"results":"$TEST_ARL"}""")
+        DeezerAuth.login(email, password, http)
+        for (request in http.requests) {
+            assertFalse(request.url.contains(password))
+        }
+    }
+
+    @Test
+    fun cookieJarParsesAttributesAndCaseInsensitiveSid() {
+        val jar = DeezerCookieJar()
+        jar.absorbJoined(
+            "SID=abc123; Path=/; HttpOnly, dzr_uniq_id=u1; Expires=Wed, 21 Oct 2026 07:28:00 GMT; Path=/, _abck=a1; Domain=.deezer.com; SameSite=None; Secure, bm_sz=b1; Max-Age=3600",
+        )
+        assertEquals("abc123", jar.sid())
+        assertEquals(
+            "sid=abc123; dzr_uniq_id=u1; _abck=a1; bm_sz=b1",
+            jar.header(),
+        )
+        assertTrue(jar.names().none { it in setOf("path", "expires", "domain", "samesite", "secure", "max-age", "httponly") })
+        assertFalse(jar.header().contains("Expires"))
+
+        val empty = DeezerCookieJar()
+        assertNull(empty.sid())
+        assertEquals("", empty.header())
+
+        val noSid = DeezerCookieJar()
+        noSid.absorbJoined("dzr_uniq_id=u1; Path=/, _abck=a1")
+        assertNull(noSid.sid())
+        assertTrue(noSid.has("_abck"))
+        noSid.absorbJoined("sid=late; Path=/")
+        assertEquals("late", noSid.sid())
     }
 
     @Test

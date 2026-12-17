@@ -30,10 +30,31 @@ internal sealed interface DeezerOpen {
     ) : DeezerOpen
 }
 
+/** Stage of the three-call connect.deezer.com email + password sign-in flow. */
+enum class DeezerLoginStage {
+    AUTH_PAGE,
+    PASSWORD_CHECK,
+    ARL_FETCH,
+}
+
 /** Outcome of the email + password sign-in flow. Never carries the password or its hash. */
 sealed interface DeezerLoginResult {
     data class Ok(val arl: String) : DeezerLoginResult
-    data class Failed(val message: String) : DeezerLoginResult
+
+    /**
+     * Safe refusal: [message] is a fixed Turkish text, [code] is only a Deezer error code or
+     * an HTTP status, and [exception] is only an exception class name. URLs, bodies and
+     * account values never appear here.
+     */
+    data class Failed(
+        val message: String,
+        val stage: DeezerLoginStage = DeezerLoginStage.PASSWORD_CHECK,
+        val code: String? = null,
+        val retryable: Boolean = false,
+        val captcha: Boolean = false,
+        val webFallbackSuggested: Boolean = false,
+        val exception: String? = null,
+    ) : DeezerLoginResult
 }
 
 /** Raw answer of one `gw-light.php` call. [errors] is the joined non-empty `error` map. */

@@ -34,6 +34,19 @@ interface HttpClient {
     fun get(url: String, headers: Map<String, String> = emptyMap(), maxBytes: Long = DEFAULT_MAX_BYTES): HttpResult
 
     /**
+     * Buffered GET with explicit redirect control. [followRedirects] = false returns the 3xx
+     * answer itself so the caller can keep intermediate `Set-Cookie` headers and decide
+     * which hosts may be followed. Clients without redirect support may ignore the flag.
+     */
+    @Throws(IOException::class)
+    fun get(
+        url: String,
+        headers: Map<String, String>,
+        maxBytes: Long,
+        followRedirects: Boolean,
+    ): HttpResult = get(url, headers, maxBytes)
+
+    /**
      * Buffered POST with a raw body (form or JSON; set `Content-Type` in [headers]).
      * Same size cap and timeout as [get].
      */
