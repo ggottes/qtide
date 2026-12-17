@@ -114,11 +114,18 @@ private fun runOne(out: MutableList<String>, k: DiagTest, base: String) {
                 }
             }
             DiagTest.SEARCH -> {
-                val s = fetch("$base/deezer/search?q=Daft%20Punk%20Harder&quality=lossless&atmos=auto")
+                // Mochy sends "<artist> <title>"; the dummy backend echoes every split and the exact one must be there.
+                val s = fetch("$base/deezer/search?q=Daft%20Punk%20Harder%20Better%20Faster%20Stronger&quality=lossless&atmos=auto")
                 if (s.code == 200) {
                     val arr = JSONObject(s.bodyText).optJSONArray("tracks")
-                    val first = arr?.optJSONObject(0)
-                    out += "Arama: ${s.code} · ${arr?.length() ?: 0} parça · ilk=${first?.optString("id")} ${first?.optString("title")}"
+                    val n = arr?.length() ?: 0
+                    val match = (0 until n).mapNotNull { arr?.optJSONObject(it) }
+                        .firstOrNull { it.optString("artist") == "Daft Punk" && it.optString("title") == "Harder Better Faster Stronger" }
+                    out += if (match != null) {
+                        "Arama: ${s.code} · $n parça · Mochy eşleşmesi: ${match.optString("title")} — ${match.optString("artist")} (${match.optString("id")})"
+                    } else {
+                        "Arama: ${s.code} · $n parça · eşleşen satır YOK"
+                    }
                 } else {
                     out += "Arama: ${s.code} ${s.bodyText.take(120)}"
                 }

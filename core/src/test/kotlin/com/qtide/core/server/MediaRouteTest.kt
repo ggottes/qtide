@@ -99,17 +99,31 @@ class MediaRouteTest {
             val search = h.get("/$pathKey/deezer/search?q=Daft+Punk%20Harder&quality=lossless&atmos=auto")
             assertEquals(200, search.status)
             val tracks = json(search)["tracks"]!!.jsonArray
-            assertEquals(3, tracks.size)
-            val first = tracks[0].jsonObject
+            // Mochy sends "<artist> <title>": every split is echoed, then the 3 fixed demo rows.
+            assertEquals(5, tracks.size)
+            val echo1 = tracks[0].jsonObject
+            assertEquals("Daft", echo1["artist"]!!.jsonPrimitive.content)
+            assertEquals("Punk Harder", echo1["title"]!!.jsonPrimitive.content)
+            val echo2 = tracks[1].jsonObject
+            assertEquals("Daft Punk", echo2["artist"]!!.jsonPrimitive.content)
+            assertEquals("Harder", echo2["title"]!!.jsonPrimitive.content)
+            assertTrue(echo2["id"]!!.jsonPrimitive.content.startsWith("echo-"))
+            assertTrue(echo2["id"]!!.jsonPrimitive.content.length <= 64)
+            assertEquals(12.0, echo2["duration"]!!.jsonPrimitive.content.toDouble(), 0.001)
+            assertEquals("mp3", echo2["format"]!!.jsonPrimitive.content)
+            assertEquals("HIGH", echo2["audioQuality"]!!.jsonPrimitive.content)
+            val first = tracks[2].jsonObject
             assertEquals("dummy-1", first["id"]!!.jsonPrimitive.content)
             assertEquals("Qtide Test Tone", first["title"]!!.jsonPrimitive.content)
+            assertEquals("Qtide", first["artist"]!!.jsonPrimitive.content)
             assertEquals(12.0, first["duration"]!!.jsonPrimitive.content.toDouble(), 0.001)
             assertEquals("mp3", first["format"]!!.jsonPrimitive.content)
             assertEquals("HIGH", first["audioQuality"]!!.jsonPrimitive.content)
 
             val bcSearch = h.get("/$pathKey/bc/deezer/search?q=test&quality=HIGH&atmos=auto")
             assertEquals(200, bcSearch.status)
-            assertEquals(3, json(bcSearch)["tracks"]!!.jsonArray.size)
+            // Single token: one echo candidate plus the 3 fixed rows.
+            assertEquals(4, json(bcSearch)["tracks"]!!.jsonArray.size)
 
             val empty = h.get("/$pathKey/deezer/search?q=")
             assertEquals(200, empty.status)
