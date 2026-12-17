@@ -1,0 +1,95 @@
+package com.qtide.core.net
+
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.TimeUnit
+
+/** OkHttp-backed [HttpClient]. One shared connection pool, sane timeouts, HTTPS only for upstream. */
+class OkHttpHttpClient(
+    private val client: OkHttpClient = defaultClient(),
+    private val userAgent: String = "Qtide/0.1.0 (Android)",
+) : HttpClient {
+
+    private val bufferClient: OkHttpClient by lazy {
+        client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
+    }
+
+    override fun get(url: String, headers: Map<String, String>, maxBytes: Long): HttpResult {
+        val request = buildRequest(url, "GET", headers)
+        bufferClient.newCall(request).execute().use { response ->
+            val body = response.body
+            if (body.contentLength() > maxBytes) throw IOException("upstream body too large")
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            var total = 0L
+            body.byteStream().use { input ->
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    if (total > maxBytes) throw IOException("upstream body too large")
+                    out.write(buffer, 0, n)
+                }
+            }
+            return HttpResult(response.code, lowerHeaders(response), out.toByteArray())
+        }
+    }
+
+    override fun openStream(url: String, method: String, headers: Map<String, String>): StreamCall {
+        val request = buildRequest(url, method, headers)
+        val call = client.newCall(request)
+        val response = call.execute()
+        return OkStreamCall(call, response)
+    }
+
+    private fun buildRequest(url: String, method: String, headers: Map<String, String>): Request {
+        val builder = Request.Builder().url(url)
+        var hasUa = false
+        for ((name, value) in headers) {
+            if (name.equals("User-Agent", ignoreCase = true)) hasUa = true
+            builder.header(name, value)
+        }
+        if (!hasUa) builder.header("User-Agent", userAgent)
+        if (method == "HEAD") builder.head() else builder.get()
+        return builder.build()
+    }
+
+    private fun lowerHeaders(response: Response): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (i in 0 until response.headers.size) {
+            out[response.headers.name(i).lowercase()] = response.headers.value(i)
+        }
+        return out
+    }
+
+    private class OkStreamCall(private val call: Call, private val response: Response) : StreamCall {
+        override val status: Int = response.code
+        override val headers: Map<String, String> = buildMap {
+            for (i in 0 until response.headers.size) put(response.headers.name(i).lowercase(), response.headers.value(i))
+        }
+        override val body: InputStream = response.body.byteStream()
+
+        override fun cancel() {
+            call.cancel()
+            runCatching { response.close() }
+        }
+
+        override fun close() {
+            runCatching { response.close() }
+        }
+    }
+
+    companion object {
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+}

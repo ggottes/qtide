@@ -1,0 +1,57 @@
+package com.qtide.core.protocol
+
+import com.qtide.core.model.StreamMeta
+import com.qtide.core.model.TrackCandidate
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Builders for the shared Mochy + BitChord JSON documents. Built as [JsonObject]s
+ * so field order is stable and null/unknown fields are simply omitted.
+ */
+object CombinedJson {
+
+    fun searchResponse(tracks: List<TrackCandidate>): JsonObject = buildJsonObject {
+        put("tracks", buildJsonArray {
+            for (t in tracks) add(track(t))
+        })
+    }
+
+    fun track(t: TrackCandidate): JsonObject = buildJsonObject {
+        put("id", t.id)
+        put("title", t.title)
+        t.artist?.let { put("artist", it) }
+        t.album?.let { put("album", it) }
+        t.durationSec?.let { put("duration", JsonPrimitive(it)) }
+        t.isrc?.let { put("isrc", it) }
+        t.artworkUrl?.let { put("artworkURL", it) }
+        t.format?.let { put("format", it) }
+        t.audioQuality?.let { put("audioQuality", it) }
+    }
+
+    fun streamResponse(url: String, meta: StreamMeta): JsonObject = buildJsonObject {
+        put("url", url)
+        put("format", meta.format)
+        put("codec", meta.codec)
+        put("container", meta.container)
+        put("manifest", meta.manifest)
+        meta.quality?.let { put("quality", it) }
+        meta.sampleRate?.let { put("sampleRate", JsonPrimitive(it)) }
+        meta.bitDepth?.let { put("bitDepth", JsonPrimitive(it)) }
+        meta.bitrate?.let { put("bitrate", JsonPrimitive(it)) }
+        put("encrypted", JsonPrimitive(false))
+    }
+
+    fun healthResponse(version: String): JsonObject = buildJsonObject {
+        put("status", "ok")
+        put("app", "qtide")
+        put("version", version)
+    }
+
+    @Suppress("unused")
+    private fun emptyArray(): JsonArray = JsonArray(emptyList())
+}

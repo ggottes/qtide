@@ -1,0 +1,251 @@
+package com.qtide.core.server
+
+import com.qtide.core.model.Quality
+import com.qtide.core.model.Service
+import com.qtide.core.util.Hash
+import com.qtide.core.util.QtideJson
+import kotlinx.serialization.Serializable
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+
+@Serializable
+data class AudioMeta(
+    val key: String,
+    val service: String,
+    val trackId: String,
+    val quality: String,
+    val codec: String? = null,
+    val sampleRate: Int? = null,
+    val bitDepth: Int? = null,
+    val bitrate: Int? = null,
+    val sizeBytes: Long = 0,
+    val mime: String = "application/octet-stream",
+    val createdAt: Long = 0,
+    val lastAccessAt: Long = 0,
+    val filename: String = "",
+    val label: String? = null,
+)
+
+/**
+ * On-disk LRU cache for decrypted audio files (`<sha256>.flac`, `<sha256>.json`).
+ * Writes are atomic (`.part` → rename). Files accessed within [protectRecentMs]
+ * are never evicted (protects in-flight playback); eviction retries on later stores.
+ */
+class AudioCache(
+    val dir: File,
+    private val maxBytes: Long = DEFAULT_MAX_BYTES,
+    private val maxFiles: Int = DEFAULT_MAX_FILES,
+    private val protectRecentMs: Long = 2 * 60 * 1000L,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    init {
+        if (!dir.exists()) dir.mkdirs()
+        purge()
+    }
+
+    private fun metaFile(key: String) = File(dir, "$key.json")
+
+    fun file(meta: AudioMeta): File = File(dir, meta.filename)
+
+    /** Returns cache metadata (and slides `lastAccessAt`) or null when not cached. */
+    @Synchronized
+    fun get(key: String): AudioMeta? {
+        val mf = metaFile(key)
+        if (!mf.isFile) return null
+        val parsed = readMeta(mf) ?: run {
+            deleteEntry(key, null)
+            return null
+        }
+        val data = file(parsed)
+        if (!data.isFile || data.length() != parsed.sizeBytes) {
+            deleteEntry(key, parsed.filename)
+            return null
+        }
+        val now = clock()
+        val updated = parsed.copy(lastAccessAt = now)
+        runCatching { writeMetaAtomic(updated) }
+        return updated
+    }
+
+    /**
+     * Stores [bytes] under [key] atomically unless a valid entry already exists.
+     * Returns the final metadata.
+     */
+    @Synchronized
+    @Throws(IOException::class)
+    fun store(
+        key: String,
+        service: Service,
+        trackId: String,
+        quality: Quality,
+        bytes: ByteArray,
+        mime: String,
+        codec: String?,
+        sampleRate: Int?,
+        bitDepth: Int?,
+        bitrate: Int?,
+        label: String?,
+    ): AudioMeta {
+        val existing = get(key)
+        if (existing != null) return existing
+        val now = clock()
+        val ext = extensionFor(codec, mime)
+        val filename = "$key.$ext"
+        val dataFile = File(dir, filename)
+        val partFile = File(dir, "$key.part")
+        try {
+            FileOutputStream(partFile).use { out ->
+                out.write(bytes)
+                out.flush()
+                runCatching { out.fd.sync() }
+            }
+            replaceFile(partFile, dataFile)
+        } catch (e: IOException) {
+            runCatching { partFile.delete() }
+            runCatching { dataFile.delete() }
+            throw e
+        }
+        val meta = AudioMeta(
+            key = key,
+            service = service.slug,
+            trackId = trackId,
+            quality = quality.value,
+            codec = codec,
+            sampleRate = sampleRate,
+            bitDepth = bitDepth,
+            bitrate = bitrate,
+            sizeBytes = bytes.size.toLong(),
+            mime = mime,
+            createdAt = now,
+            lastAccessAt = now,
+            filename = filename,
+            label = label,
+        )
+        try {
+            writeMetaAtomic(meta)
+        } catch (e: IOException) {
+            runCatching { dataFile.delete() }
+            throw e
+        }
+        evict(keepKey = key)
+        return meta
+    }
+
+    @Synchronized
+    fun totalBytes(): Long = allMetas().sumOf { it.sizeBytes }
+
+    @Synchronized
+    fun count(): Int = allMetas().size
+
+    /** Deletes leftover `.part` files and orphan/corrupt entries on open. */
+    @Synchronized
+    fun purge() {
+        val files = dir.listFiles() ?: return
+        for (f in files) {
+            if (f.isFile && f.name.endsWith(".part")) f.delete()
+        }
+        val referenced = HashSet<String>()
+        for (f in dir.listFiles() ?: return) {
+            if (!f.isFile || !f.name.endsWith(".json")) continue
+            val key = f.name.removeSuffix(".json")
+            val meta = readMeta(f)
+            if (meta == null || meta.key != key || meta.filename.isBlank()) {
+                f.delete()
+                continue
+            }
+            val data = file(meta)
+            if (!data.isFile || data.length() != meta.sizeBytes) {
+                f.delete()
+                data.delete()
+                continue
+            }
+            referenced.add(meta.filename)
+        }
+        for (f in dir.listFiles() ?: return) {
+            if (!f.isFile) continue
+            if (f.name.endsWith(".json") || f.name.endsWith(".part")) continue
+            if (f.name !in referenced) f.delete()
+        }
+    }
+
+    private fun evict(keepKey: String) {
+        var metas = allMetas().toMutableList()
+        var total = metas.sumOf { it.sizeBytes }
+        fun over(): Boolean = total > maxBytes || metas.size > maxFiles
+        if (!over()) return
+        val now = clock()
+        val candidates = metas
+            .filter { it.key != keepKey && (now - it.lastAccessAt) >= protectRecentMs }
+            .sortedBy { it.lastAccessAt }
+        for (c in candidates) {
+            if (!over()) break
+            deleteEntry(c.key, c.filename)
+            metas = metas.filter { it.key != c.key }.toMutableList()
+            total = metas.sumOf { it.sizeBytes }
+        }
+    }
+
+    private fun allMetas(): List<AudioMeta> {
+        val out = ArrayList<AudioMeta>()
+        for (f in dir.listFiles() ?: return out) {
+            if (!f.isFile || !f.name.endsWith(".json")) continue
+            readMeta(f)?.let { out.add(it) }
+        }
+        return out
+    }
+
+    private fun readMeta(f: File): AudioMeta? = try {
+        QtideJson.decodeFromString(AudioMeta.serializer(), f.readText(Charsets.UTF_8))
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun writeMetaAtomic(meta: AudioMeta) {
+        val target = metaFile(meta.key)
+        val part = File(dir, "${meta.key}.json.part")
+        FileOutputStream(part).use { out ->
+            out.write(QtideJson.encodeToString(AudioMeta.serializer(), meta).toByteArray(Charsets.UTF_8))
+            out.flush()
+        }
+        replaceFile(part, target)
+    }
+
+    private fun replaceFile(src: File, dst: File) {
+        if (dst.exists() && !dst.delete()) {
+            // Fall back to copy if rename-over fails.
+        }
+        if (!src.renameTo(dst)) {
+            src.copyTo(dst, overwrite = true)
+            src.delete()
+        }
+    }
+
+    private fun deleteEntry(key: String, filename: String?) {
+        val name = filename ?: runCatching { readMeta(metaFile(key))?.filename }.getOrNull()
+        metaFile(key).delete()
+        if (!name.isNullOrBlank()) File(dir, name).delete()
+    }
+
+    private fun extensionFor(codec: String?, mime: String): String = when {
+        codec.equals("flac", true) || mime.contains("flac", true) -> "flac"
+        codec.equals("mp3", true) || mime.contains("mpeg", true) -> "mp3"
+        codec.equals("aac", true) || codec.equals("mp4", true) -> "m4a"
+        else -> "bin"
+    }
+
+    companion object {
+        const val DEFAULT_MAX_BYTES: Long = 500L * 1024 * 1024
+        const val DEFAULT_MAX_FILES: Int = 10
+
+        fun keyFor(service: Service, trackId: String, quality: Quality): String =
+            Hash.sha256Hex("${service.slug}|$trackId|${quality.value}")
+
+        fun mimeFor(formatOrCodec: String?): String = when (formatOrCodec?.lowercase()) {
+            "flac" -> "audio/flac"
+            "mp3" -> "audio/mpeg"
+            "aac", "mp4", "m4a" -> "audio/mp4"
+            else -> "application/octet-stream"
+        }
+    }
+}

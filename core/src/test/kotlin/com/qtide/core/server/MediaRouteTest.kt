@@ -1,0 +1,379 @@
+package com.qtide.core.server
+
+import com.qtide.core.dummy.DummyAssets
+import com.qtide.core.dummy.DummyBackend
+import com.qtide.core.model.Quality
+import com.qtide.core.model.ResolvedStream
+import com.qtide.core.model.Service
+import com.qtide.core.model.ServiceBackend
+import com.qtide.core.model.StreamMeta
+import com.qtide.core.model.TrackCandidate
+import com.qtide.core.util.QtideJson
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicLong
+
+class MediaRouteTest {
+
+    private val pathKey = "0123456789abcdef0123456789abcdef"
+    private val tone: ByteArray = DummyAssets.TONE_BYTES
+    private val now = AtomicLong(1_700_000_000_000L)
+
+    private inner class Harness(
+        backends: Map<Service, ServiceBackend>,
+        jobAwaitMs: Long = 5000,
+    ) {
+        val dir: File = Files.createTempDirectory("qtide-media-test").toFile()
+        val cache = AudioCache(dir, maxBytes = 50L * 1024 * 1024, maxFiles = 10, protectRecentMs = 0, clock = { now.get() })
+        val tokens = TokenManager(clock = { now.get() })
+        val jobs = DownloadJobs()
+        private val server: LoopbackHttpServer
+        val port: Int
+
+        init {
+            lateinit var routerRef: Router
+            server = LoopbackHttpServer(port = 0, handler = { req -> routerRef.handle(req) })
+            server.start()
+            port = server.actualPort
+            routerRef = Router(
+                pathKey = pathKey,
+                port = port,
+                backends = { backends[it] },
+                tokens = tokens,
+                cache = cache,
+                jobs = jobs,
+                jobAwaitMs = jobAwaitMs,
+                version = "0.1.0",
+            )
+        }
+
+        fun get(target: String, headers: Map<String, String> = emptyMap()) = TestHttp.request(port, "GET", target, headers)
+        fun head(target: String, headers: Map<String, String> = emptyMap()) = TestHttp.request(port, "HEAD", target, headers)
+
+        fun close() {
+            server.stop()
+            jobs.shutdownNow()
+        }
+    }
+
+    private fun dummyHarness() = Harness(Service.entries.associateWith { DummyBackend(it) })
+
+    private fun json(r: RawResponse): JsonObject = QtideJson.parseToJsonElement(r.text()).jsonObject
+
+    private fun tokenFromUrl(url: String): String = Regex("/audio/([A-Za-z0-9_-]{22,43})").find(url)!!.groupValues[1]
+
+    @Test
+    fun manifestsAndSearch() {
+        val h = dummyHarness()
+        try {
+            val mochy = h.get("/$pathKey/deezer/manifest.json")
+            assertEquals(200, mochy.status)
+            assertTrue(mochy.header("content-type")!!.startsWith("application/json"))
+            assertEquals("no-store", mochy.header("cache-control"))
+            val mj = json(mochy)
+            assertEquals("qtide-deezer", mj["id"]!!.jsonPrimitive.content)
+            assertEquals("Qtide Deezer", mj["name"]!!.jsonPrimitive.content)
+            assertNull(mj["allowDownloads"])
+            assertNull(mj["bitchordAuth"])
+
+            val bc = json(h.get("/$pathKey/bc/deezer/manifest.json"))
+            assertEquals(1, bc["allowDownloads"]!!.jsonPrimitive.int)
+            assertEquals(0, bc["checkValidLossless"]!!.jsonPrimitive.int)
+            assertFalse(bc["bitchordAuth"]!!.jsonPrimitive.boolean)
+            assertEquals("Qtide Deezer", bc["name"]!!.jsonPrimitive.content)
+
+            val search = h.get("/$pathKey/deezer/search?q=Daft+Punk%20Harder&quality=lossless&atmos=auto")
+            assertEquals(200, search.status)
+            val tracks = json(search)["tracks"]!!.jsonArray
+            assertEquals(3, tracks.size)
+            val first = tracks[0].jsonObject
+            assertEquals("dummy-1", first["id"]!!.jsonPrimitive.content)
+            assertEquals("Qtide Test Tone", first["title"]!!.jsonPrimitive.content)
+            assertEquals(12.0, first["duration"]!!.jsonPrimitive.content.toDouble(), 0.001)
+            assertEquals("mp3", first["format"]!!.jsonPrimitive.content)
+            assertEquals("HIGH", first["audioQuality"]!!.jsonPrimitive.content)
+
+            val bcSearch = h.get("/$pathKey/bc/deezer/search?q=test&quality=HIGH&atmos=auto")
+            assertEquals(200, bcSearch.status)
+            assertEquals(3, json(bcSearch)["tracks"]!!.jsonArray.size)
+
+            val empty = h.get("/$pathKey/deezer/search?q=")
+            assertEquals(200, empty.status)
+            assertEquals(0, json(empty)["tracks"]!!.jsonArray.size)
+
+            val tooLong = h.get("/$pathKey/deezer/search?q=" + "a".repeat(257))
+            assertEquals(400, tooLong.status)
+            assertTrue(tooLong.text().contains("bad_request"))
+
+            assertEquals(404, h.get("/$pathKey/spotify/search?q=x").status)
+            assertEquals(404, h.get("/$pathKey/deezer/unknown").status)
+            assertEquals(404, h.get("/deezer/manifest.json").status)
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun cachedMediaFullFlow() {
+        val h = dummyHarness()
+        try {
+            val stream = h.get("/$pathKey/deezer/stream/dummy-1?quality=lossless")
+            assertEquals(200, stream.status)
+            val sj = json(stream)
+            val url = sj["url"]!!.jsonPrimitive.content
+            assertTrue(url.matches(Regex("http://127\\.0\\.0\\.1:${h.port}/$pathKey/audio/[A-Za-z0-9_-]{22,43}")))
+            assertEquals("mp3", sj["format"]!!.jsonPrimitive.content)
+            assertEquals("mp3", sj["codec"]!!.jsonPrimitive.content)
+            assertEquals("mp3", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("none", sj["manifest"]!!.jsonPrimitive.content)
+            assertFalse(sj["encrypted"]!!.jsonPrimitive.boolean)
+            val token = tokenFromUrl(url)
+            assertEquals(32, token.length)
+
+            // Unknown / malformed ids.
+            assertEquals(404, h.get("/$pathKey/deezer/stream/does-not-exist?quality=lossless").status)
+            assertEquals(400, h.get("/$pathKey/deezer/stream/a%2Fb").status)
+            assertEquals(400, h.get("/$pathKey/deezer/stream/" + "x".repeat(65)).status)
+
+            // First audio request triggers the background job and waits for it.
+            val full = h.get("/$pathKey/audio/$token")
+            assertEquals(200, full.status)
+            assertEquals("audio/mpeg", full.header("content-type"))
+            assertEquals(tone.size.toString(), full.header("content-length"))
+            assertEquals("bytes", full.header("accept-ranges"))
+            assertEquals("close", full.header("connection"))
+            assertArrayEquals(tone, full.body)
+
+            val key = com.qtide.core.server.AudioCache.keyFor(Service.DEEZER, "dummy-1", Quality.LOSSLESS)
+            val meta = h.cache.get(key)
+            assertNotNull(meta)
+            assertEquals("mp3", meta!!.codec)
+            assertTrue(meta.mime == "audio/mpeg")
+            assertFalse(File(h.dir, "${key}.part").exists())
+
+            // Range 0-99
+            val range = h.get("/$pathKey/audio/$token", mapOf("Range" to "bytes=0-99"))
+            assertEquals(206, range.status)
+            assertEquals("bytes 0-99/${tone.size}", range.header("content-range"))
+            assertEquals("100", range.header("content-length"))
+            assertEquals("bytes", range.header("accept-ranges"))
+            assertArrayEquals(tone.copyOfRange(0, 100), range.body)
+
+            // Suffix range
+            val suffix = h.get("/$pathKey/audio/$token", mapOf("Range" to "bytes=-100"))
+            assertEquals(206, suffix.status)
+            assertEquals("bytes ${tone.size - 100}-${tone.size - 1}/${tone.size}", suffix.header("content-range"))
+            assertArrayEquals(tone.copyOfRange(tone.size - 100, tone.size), suffix.body)
+
+            // Unsatisfiable
+            val bad = h.get("/$pathKey/audio/$token", mapOf("Range" to "bytes=999999999-"))
+            assertEquals(416, bad.status)
+            assertEquals("bytes */${tone.size}", bad.header("content-range"))
+            assertTrue(bad.text().contains("range_not_satisfiable"))
+
+            // HEAD
+            val head = h.head("/$pathKey/audio/$token")
+            assertEquals(200, head.status)
+            assertEquals(tone.size.toString(), head.header("content-length"))
+            assertEquals("bytes", head.header("accept-ranges"))
+            assertEquals("audio/mpeg", head.header("content-type"))
+            assertEquals(0, head.body.size)
+
+            val headRange = h.head("/$pathKey/audio/$token", mapOf("Range" to "bytes=0-1023"))
+            assertEquals(206, headRange.status)
+            assertEquals("1024", headRange.header("content-length"))
+            assertEquals(0, headRange.body.size)
+
+            // Unknown / bad tokens
+            val unknown = h.get("/$pathKey/audio/" + "A".repeat(32))
+            assertEquals(404, unknown.status)
+            assertTrue(unknown.text().contains("unknown_token"))
+            assertEquals(404, h.get("/$pathKey/audio/short").status)
+
+            // Missing cache file -> next /stream token re-runs the job.
+            val metaFile = File(h.dir, "$key.json")
+            val dataFile = File(h.dir, "${key}.mp3")
+            assertTrue(metaFile.delete())
+            assertTrue(dataFile.delete())
+            val stream2 = h.get("/$pathKey/deezer/stream/dummy-1?quality=low")
+            val url2 = json(stream2)["url"]!!.jsonPrimitive.content
+            val refetch = h.get("/$pathKey/audio/${tokenFromUrl(url2)}")
+            assertEquals(200, refetch.status)
+            assertArrayEquals(tone, refetch.body)
+            assertNotNull(h.cache.get(com.qtide.core.server.AudioCache.keyFor(Service.DEEZER, "dummy-1", Quality.LOW)))
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun expiredTokenReturns410() {
+        val h = dummyHarness()
+        try {
+            val url = json(h.get("/$pathKey/deezer/stream/dummy-1?quality=lossless"))["url"]!!.jsonPrimitive.content
+            val token = tokenFromUrl(url)
+            assertEquals(200, h.get("/$pathKey/audio/$token").status)
+            now.addAndGet(3 * 3600_000L)
+            val expired = h.get("/$pathKey/audio/$token")
+            assertEquals(410, expired.status)
+            assertTrue(expired.text().contains("token_expired"))
+        } finally {
+            h.close()
+        }
+    }
+
+    private class DashBackend(private val xml: String) : ServiceBackend {
+        override val service = Service.QOBUZ
+        override fun search(query: String, quality: Quality): List<TrackCandidate> = emptyList()
+        override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? =
+            if (trackId == "d1") {
+                ResolvedStream.Dash(
+                    xml.toByteArray(Charsets.UTF_8),
+                    StreamMeta("dash", "flac", "dash", "dash", "24-bit · 96 kHz · FLAC", 96000, 24, contentType = "application/dash+xml"),
+                )
+            } else null
+    }
+
+    @Test
+    fun dashManifestIsServedLocally() {
+        val xml = "<?xml version=\"1.0\"?><MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\" type=\"static\"></MPD>"
+        val h = Harness(mapOf(Service.QOBUZ to DashBackend(xml)), jobAwaitMs = 100)
+        try {
+            val stream = h.get("/$pathKey/qobuz/stream/d1?quality=hires")
+            assertEquals(200, stream.status)
+            val sj = json(stream)
+            val url = sj["url"]!!.jsonPrimitive.content
+            assertTrue(url.endsWith(".mpd"))
+            assertTrue(url.startsWith("http://127.0.0.1:${h.port}/$pathKey/audio/"))
+            assertEquals("dash", sj["format"]!!.jsonPrimitive.content)
+            assertEquals("dash", sj["manifest"]!!.jsonPrimitive.content)
+            assertEquals("dash", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("flac", sj["codec"]!!.jsonPrimitive.content)
+            assertEquals(96000, sj["sampleRate"]!!.jsonPrimitive.int)
+            assertEquals(24, sj["bitDepth"]!!.jsonPrimitive.int)
+            assertFalse(sj["encrypted"]!!.jsonPrimitive.boolean)
+
+            val mpd = h.get(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(200, mpd.status)
+            assertEquals("application/dash+xml", mpd.header("content-type"))
+            assertEquals("no-store", mpd.header("cache-control"))
+            assertEquals(xml, mpd.text())
+
+            val head = h.head(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(200, head.status)
+            assertEquals(xml.toByteArray().size.toString(), head.header("content-length"))
+            assertEquals(0, head.body.size)
+
+            val token = Regex("/audio/([A-Za-z0-9_-]{22,43})\\.mpd").find(url)!!.groupValues[1]
+            // Same token without .mpd does not expose the manifest.
+            assertEquals(404, h.get("/$pathKey/audio/$token").status)
+            // Unknown / non-dash tokens on .mpd
+            assertEquals(404, h.get("/$pathKey/audio/" + "A".repeat(32) + ".mpd").status)
+            assertEquals(404, h.get("/$pathKey/qobuz/stream/unknown").status)
+        } finally {
+            h.close()
+        }
+    }
+
+    private class ProxyBackend(private val baseUrl: String) : ServiceBackend {
+        override val service = Service.TIDAL
+        override fun search(query: String, quality: Quality): List<TrackCandidate> = emptyList()
+        override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? = when (trackId) {
+            "p1" -> ResolvedStream.Proxy(
+                "$baseUrl/media",
+                emptyMap(),
+                StreamMeta("flac", "flac", "flac", "none", "FLAC 16-bit 44.1 kHz", 44100, 16, contentType = "audio/flac"),
+            )
+            "err" -> ResolvedStream.Proxy(
+                "$baseUrl/err",
+                emptyMap(),
+                StreamMeta("flac", "flac", "flac", "none", "FLAC", 44100, 16, contentType = "audio/flac"),
+            )
+            else -> null
+        }
+    }
+
+    private class FailingBackend : ServiceBackend {
+        override val service = Service.TIDAL
+        override fun search(query: String, quality: Quality): List<TrackCandidate> = emptyList()
+        override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? =
+            if (trackId == "f1") ResolvedStream.Cached("missing-key", StreamMeta("mp3", "mp3", "mp3", "none", "MP3", 44100, contentType = "audio/mpeg"))
+            else null
+        override fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
+    }
+
+    @Test
+    fun proxyPassthroughBasicAndFailure() {
+        val media = ByteArray(3000) { (it * 7 % 256).toByte() }
+        val upDir = Files.createTempDirectory("qtide-upstream-test").toFile()
+        val upFile = File(upDir, "media.bin").apply { writeBytes(media) }
+        val upstream = LoopbackHttpServer(port = 0, handler = { req ->
+            when (req.path) {
+                "/media" -> {
+                    val size = upFile.length()
+                    if (req.isHead) {
+                        HttpResponse(200, linkedMapOf("Content-Type" to "audio/flac", "Content-Length" to size.toString(), "Accept-Ranges" to "bytes"), HttpResponse.Body.Empty)
+                    } else RangeResponder.respond(req, upFile, size, "audio/flac")
+                }
+                else -> HttpResponse.error(500, "upstream_error")
+            }
+        })
+        upstream.start()
+        val h = Harness(mapOf(Service.TIDAL to ProxyBackend("http://127.0.0.1:${upstream.actualPort}")))
+        try {
+            val sj = json(h.get("/$pathKey/tidal/stream/p1?quality=high"))
+            val url = sj["url"]!!.jsonPrimitive.content
+            val path = url.removePrefix("http://127.0.0.1:${h.port}")
+            assertTrue(path.startsWith("/$pathKey/audio/"))
+            val full = h.get(path)
+            assertEquals(200, full.status)
+            assertEquals("audio/flac", full.header("content-type"))
+            assertEquals("3000", full.header("content-length"))
+            assertArrayEquals(media, full.body)
+            val slice = h.get(path, mapOf("Range" to "bytes=100-199"))
+            assertEquals(206, slice.status)
+            assertEquals("bytes 100-199/3000", slice.header("content-range"))
+            assertEquals("100", slice.header("content-length"))
+            assertArrayEquals(media.copyOfRange(100, 200), slice.body)
+            val head = h.head(path)
+            assertEquals(200, head.status)
+            assertEquals("3000", head.header("content-length"))
+            assertEquals(0, head.body.size)
+
+            val errUrl = json(h.get("/$pathKey/tidal/stream/err"))["url"]!!.jsonPrimitive.content
+            val err = h.get(errUrl.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(502, err.status)
+            assertTrue(err.text().contains("upstream_error"))
+        } finally {
+            h.close()
+            upstream.stop()
+        }
+    }
+
+    @Test
+    fun failedDownloadJobReturns502() {
+        val h = Harness(mapOf(Service.TIDAL to FailingBackend()))
+        try {
+            val url = json(h.get("/$pathKey/tidal/stream/f1"))["url"]!!.jsonPrimitive.content
+            val r = h.get(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(502, r.status)
+            assertTrue(r.text().contains("audio_unavailable"))
+        } finally {
+            h.close()
+        }
+    }
+}

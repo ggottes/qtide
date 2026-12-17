@@ -1,0 +1,291 @@
+package com.qtide.app.ui.diagnostics
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qtide.app.data.SettingsStore
+import com.qtide.app.service.ServerController
+import com.qtide.app.service.ServerState
+import com.qtide.core.model.Service
+import com.qtide.core.util.QtideVersion
+import com.qtide.core.util.UrlCodec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+private enum class DiagTest(val label: String) {
+    MANIFEST("Manifest"),
+    SEARCH("Ara"),
+    STREAM("Stream"),
+    RANGE("Range 0-1023"),
+    HEAD("HEAD"),
+    ALL("Hepsi"),
+}
+
+private data class HttpResp(
+    val code: Int,
+    val headers: Map<String, String>,
+    val bytesRead: Int,
+    val bodyText: String,
+)
+
+private val diagClient: OkHttpClient = OkHttpClient.Builder()
+    .connectTimeout(3, TimeUnit.SECONDS)
+    .readTimeout(15, TimeUnit.SECONDS)
+    .build()
+
+private fun fetch(
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+    method: String = "GET",
+): HttpResp {
+    val builder = Request.Builder().url(url)
+    for ((k, v) in headers) builder.header(k, v)
+    if (method == "HEAD") builder.head()
+    diagClient.newCall(builder.build()).execute().use { r ->
+        val bytes = if (method == "HEAD") ByteArray(0) else r.body.bytes()
+        val h = LinkedHashMap<String, String>()
+        for (i in 0 until r.headers.size) h[r.headers.name(i).lowercase()] = r.headers.value(i)
+        val text = if (method == "HEAD") "" else String(bytes, Charsets.UTF_8).take(4096)
+        return HttpResp(r.code, h, bytes.size, text)
+    }
+}
+
+private fun streamUrl(base: String): String? {
+    val s = fetch("$base/deezer/stream/dummy-1?quality=lossless")
+    if (s.code != 200) return null
+    return JSONObject(s.bodyText).optString("url").takeIf { it.startsWith("http://127.0.0.1:") }
+}
+
+private fun runOne(out: MutableList<String>, k: DiagTest, base: String) {
+    try {
+        when (k) {
+            DiagTest.MANIFEST -> {
+                val m = fetch("$base/deezer/manifest.json")
+                if (m.code == 200) {
+                    val j = JSONObject(m.bodyText)
+                    val arr = j.optJSONArray("resources")
+                    val res = if (arr != null) (0 until arr.length()).joinToString(",") { arr.optString(it) } else ""
+                    out += "Mochy manifest: ${m.code} · id=${j.optString("id")} · resources=[$res]"
+                } else {
+                    out += "Mochy manifest: ${m.code} ${m.bodyText.take(120)}"
+                }
+                val bc = fetch("$base/bc/deezer/manifest.json")
+                if (bc.code == 200) {
+                    val j = JSONObject(bc.bodyText)
+                    out += "BitChord manifest: ${bc.code} · allowDownloads=${j.optInt("allowDownloads")} · checkValidLossless=${j.optInt("checkValidLossless")} · bitchordAuth=${j.optBoolean("bitchordAuth")}"
+                } else {
+                    out += "BitChord manifest: ${bc.code} ${bc.bodyText.take(120)}"
+                }
+            }
+            DiagTest.SEARCH -> {
+                val s = fetch("$base/deezer/search?q=Daft%20Punk%20Harder&quality=lossless&atmos=auto")
+                if (s.code == 200) {
+                    val arr = JSONObject(s.bodyText).optJSONArray("tracks")
+                    val first = arr?.optJSONObject(0)
+                    out += "Arama: ${s.code} · ${arr?.length() ?: 0} parça · ilk=${first?.optString("id")} ${first?.optString("title")}"
+                } else {
+                    out += "Arama: ${s.code} ${s.bodyText.take(120)}"
+                }
+            }
+            DiagTest.STREAM -> {
+                val s = fetch("$base/deezer/stream/dummy-1?quality=lossless")
+                if (s.code == 200) {
+                    val j = JSONObject(s.bodyText)
+                    val url = j.optString("url")
+                    val token = Regex("/audio/([A-Za-z0-9_-]{22,43})").find(url)?.groupValues?.get(1) ?: "?"
+                    out += "Stream: ${s.code} · url=http://127.0.0.1…/audio/${token.take(6)}…(32) · format=${j.optString("format")} · codec=${j.optString("codec")} · encrypted=${j.optBoolean("encrypted")}"
+                } else {
+                    out += "Stream: ${s.code} ${s.bodyText.take(120)}"
+                }
+            }
+            DiagTest.RANGE -> {
+                val url = streamUrl(base)
+                if (url == null) {
+                    out += "Range: stream URL alınamadı"
+                } else {
+                    val r = fetch(url, mapOf("Range" to "bytes=0-1023"))
+                    out += "Range 0-1023: ${r.code} · Content-Range=${r.headers["content-range"]} · ${r.bytesRead} byte"
+                    val bad = fetch(url, mapOf("Range" to "bytes=999999999-"))
+                    out += "Range 999999999-: ${bad.code} · Content-Range=${bad.headers["content-range"]}"
+                }
+            }
+            DiagTest.HEAD -> {
+                val url = streamUrl(base)
+                if (url == null) {
+                    out += "HEAD: stream URL alınamadı"
+                } else {
+                    val r = fetch(url, method = "HEAD")
+                    out += "HEAD: ${r.code} · Accept-Ranges=${r.headers["accept-ranges"]} · Content-Length=${r.headers["content-length"]} · Content-Type=${r.headers["content-type"]}"
+                }
+            }
+            DiagTest.ALL -> {
+                for (k2 in listOf(DiagTest.MANIFEST, DiagTest.SEARCH, DiagTest.STREAM, DiagTest.RANGE, DiagTest.HEAD)) {
+                    runOne(out, k2, base)
+                }
+            }
+        }
+    } catch (e: Exception) {
+        out += "${k.label}: HATA ${e.javaClass.simpleName}: ${e.message?.take(120) ?: ""}"
+    }
+}
+
+private suspend fun executeDiag(kind: DiagTest, base: String): List<String> = withContext(Dispatchers.IO) {
+    val out = ArrayList<String>()
+    runOne(out, kind, base)
+    out
+}
+
+private fun stateLabel(s: ServerState): String = when (s) {
+    ServerState.Stopped -> "Stopped"
+    ServerState.Starting -> "Starting…"
+    is ServerState.Running -> "Running · 127.0.0.1:${s.port}"
+    is ServerState.PortBusy -> "Port busy · ${s.port}"
+    is ServerState.Error -> "Error · ${s.message}"
+}
+
+@Composable
+fun DiagnosticsScreen() {
+    val context = LocalContext.current
+    val store = remember { SettingsStore(context.applicationContext) }
+    val pathKey = remember { store.pathKey() }
+    val port = store.port
+    val state by ServerController.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var results by remember { mutableStateOf(emptyList<String>()) }
+    var busy by remember { mutableStateOf(false) }
+    val base = "http://127.0.0.1:$port/$pathKey"
+    val running = state is ServerState.Running
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Text("Qtide", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Local media server · ${QtideVersion.MANIFEST}",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(stateLabel(state), fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { ServerController.start(context) },
+                        enabled = !running && state !is ServerState.Starting,
+                    ) { Text("Sunucu Başlat") }
+                    OutlinedButton(
+                        onClick = { ServerController.stop(context) },
+                        enabled = running,
+                    ) { Text("Durdur") }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Text("Linkler (dokun → kopyala)", fontWeight = FontWeight.SemiBold)
+        Text(
+            "Mochy: Settings → Security & privacy → Allow HTTP açık olmalı. Eski zip Qtide modüllerini kaldır.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        for (svc in Service.entries) {
+            CopyRow("Mochy linki · ${svc.slug}", "$base/${svc.slug}", context)
+            CopyRow("BitChord linki · ${svc.slug}", "$base/bc/${svc.slug}", context)
+            CopyRow("BitChord paylaşım kodu · ${svc.slug}", UrlCodec.shareCode("$base/bc/${svc.slug}"), context)
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Text("Tanılama", fontWeight = FontWeight.SemiBold)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            for (t in DiagTest.entries) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val lines = executeDiag(t, base)
+                            results = results + lines
+                            busy = false
+                        }
+                    },
+                    enabled = running && !busy,
+                ) { Text(t.label, fontSize = 12.sp) }
+            }
+        }
+        if (results.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { results = emptyList() }) { Text("Sonuçları temizle") }
+            Spacer(Modifier.height(4.dp))
+            for (line in results) {
+                Text(
+                    text = line,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun CopyRow(label: String, value: String, context: Context) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                val cm = context.getSystemService(ClipboardManager::class.java)
+                cm.setPrimaryClip(ClipData.newPlainText("Qtide", value))
+                Toast.makeText(context, "$label kopyalandı", Toast.LENGTH_SHORT).show()
+            }
+            .padding(vertical = 6.dp),
+    ) {
+        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+        Text(value, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+    }
+}

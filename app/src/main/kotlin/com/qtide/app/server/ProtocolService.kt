@@ -1,0 +1,59 @@
+package com.qtide.app.server
+
+import android.content.Context
+import com.qtide.core.net.HttpClient
+import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.server.AudioCache
+import com.qtide.core.server.DownloadJobs
+import com.qtide.core.server.LoopbackHttpServer
+import com.qtide.core.server.Router
+import com.qtide.core.server.TokenManager
+import java.io.File
+import java.io.IOException
+
+/**
+ * Owns the core server objects for one service lifetime: token manager, audio cache,
+ * download jobs, router and the loopback socket server.
+ */
+class ProtocolService(
+    context: Context,
+    val pathKey: String,
+    val port: Int,
+    private val registry: ServiceRegistry = ServiceRegistry(),
+    val tokens: TokenManager = TokenManager(),
+    val cache: AudioCache = AudioCache(File(context.applicationContext.cacheDir, "audio")),
+    val jobs: DownloadJobs = DownloadJobs(),
+    httpClient: HttpClient = OkHttpHttpClient(),
+) {
+    private val router = Router(
+        pathKey = pathKey,
+        port = port,
+        backends = { registry.backend(it) },
+        tokens = tokens,
+        cache = cache,
+        jobs = jobs,
+        httpClient = httpClient,
+    )
+
+    @Volatile
+    private var server: LoopbackHttpServer? = null
+
+    val isRunning: Boolean get() = server?.isRunning == true
+
+    /** Binds 127.0.0.1:[port] and starts accepting; throws BindException when the port is taken. */
+    @Throws(IOException::class)
+    @Synchronized
+    fun start() {
+        if (server != null) return
+        val s = LoopbackHttpServer(host = "127.0.0.1", port = port, handler = { router.handle(it) })
+        s.start()
+        server = s
+    }
+
+    @Synchronized
+    fun stop() {
+        server?.stop()
+        server = null
+        jobs.shutdownNow()
+    }
+}

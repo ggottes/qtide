@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Qtide</string>
+    <string name="notification_channel_name">Qtide sunucusu</string>
+    <string name="notification_channel_desc">Yerel medya sunucusu çalışırken görünür</string>
+    <string name="notification_title">Qtide çalışıyor · 127.0.0.1</string>
+    <string name="notification_stop">Durdur</string>
 </resources>
