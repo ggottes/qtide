@@ -24,6 +24,12 @@ object ServerController {
         app.startService(intent)
     }
 
+    /** Queues STOP then START so the server rebinds with the current settings/cache limits. */
+    fun restart(context: Context) {
+        stop(context)
+        start(context)
+    }
+
     /**
      * Starts the server when the UI opens, only if the autostart setting is on (default)
      * and onboarding has been completed. No-op while already running/starting.

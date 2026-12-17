@@ -92,6 +92,30 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         set(value) = edited { it.putBoolean(KEY_DYNAMIC_COLOR, value) }
 
+    /** Selected target app checkboxes (Mochy / BitChord); both may be on. */
+    var targetMochy: Boolean
+        get() = prefs.getBoolean(KEY_TARGET_MOCHY, false)
+        set(value) = edited { it.putBoolean(KEY_TARGET_MOCHY, value) }
+
+    var targetBitchord: Boolean
+        get() = prefs.getBoolean(KEY_TARGET_BITCHORD, false)
+        set(value) = edited { it.putBoolean(KEY_TARGET_BITCHORD, value) }
+
+    /** Service slugs picked in onboarding (non-secret). */
+    var servicesWanted: Set<String>
+        get() = prefs.getStringSet(KEY_SERVICES_WANTED, emptySet())?.toSet() ?: emptySet()
+        set(value) = edited { it.putStringSet(KEY_SERVICES_WANTED, HashSet(value)) }
+
+    /** True once the target-app step has been completed in onboarding. */
+    var onboardingTargetsDone: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING_TARGETS_DONE, false)
+        set(value) = edited { it.putBoolean(KEY_ONBOARDING_TARGETS_DONE, value) }
+
+    /** True after the user copied a link in Connections or hid the Home setup card. */
+    var connectionsOnboarded: Boolean
+        get() = prefs.getBoolean(KEY_CONNECTIONS_ONBOARDED, false)
+        set(value) = edited { it.putBoolean(KEY_CONNECTIONS_ONBOARDED, value) }
+
     fun storedAccount(service: Service): StoredAccount? {
         val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
         return StoredAccount(
@@ -173,6 +197,11 @@ class SettingsStore(context: Context) {
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        private const val KEY_TARGET_MOCHY = "target_mochy"
+        private const val KEY_TARGET_BITCHORD = "target_bitchord"
+        private const val KEY_SERVICES_WANTED = "services_wanted"
+        private const val KEY_ONBOARDING_TARGETS_DONE = "onboarding_targets_done"
+        private const val KEY_CONNECTIONS_ONBOARDED = "connections_onboarded"
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"

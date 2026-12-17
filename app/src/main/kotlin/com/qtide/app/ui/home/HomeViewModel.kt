@@ -63,12 +63,37 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 AccountUiState.SignedOut
             }
         }
+        val targets = selectedTargets()
         return AppState(
             server = ServerController.state.value,
             pathKey = settings.pathKey(),
             accounts = accounts,
             onboardingDone = settings.onboardingDone,
             notificationsAllowed = NotificationManagerCompat.from(getApplication()).areNotificationsEnabled(),
+            selectedTargets = targets,
+            connectionsOnboarded = settings.connectionsOnboarded,
         )
+    }
+
+    private fun selectedTargets(): Set<com.qtide.app.data.TargetApp> = buildSet {
+        if (settings.targetMochy) add(com.qtide.app.data.TargetApp.MOCHY)
+        if (settings.targetBitchord) add(com.qtide.app.data.TargetApp.BITCHORD)
+    }
+
+    /** Starts the server (also used by the Home hero retry action). */
+    fun startServer() {
+        ServerController.start(getApplication())
+    }
+
+    fun stopServer() {
+        ServerController.stop(getApplication())
+    }
+
+    fun restartServer() {
+        ServerController.restart(getApplication())
+    }
+
+    fun hideSetupCard() {
+        settings.connectionsOnboarded = true
     }
 }

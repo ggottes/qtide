@@ -52,12 +52,18 @@ class ConnectionsViewModel(app: Application) : AndroidViewModel(app) {
                 AccountUiState.SignedOut
             }
         }
+        val targets = buildSet {
+            if (settings.targetMochy) add(com.qtide.app.data.TargetApp.MOCHY)
+            if (settings.targetBitchord) add(com.qtide.app.data.TargetApp.BITCHORD)
+        }
         return AppState(
             server = ServerController.state.value,
             pathKey = settings.pathKey(),
             accounts = accounts,
             onboardingDone = settings.onboardingDone,
             notificationsAllowed = NotificationManagerCompat.from(getApplication()).areNotificationsEnabled(),
+            selectedTargets = targets,
+            connectionsOnboarded = settings.connectionsOnboarded,
         )
     }
 }

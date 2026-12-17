@@ -1,5 +1,6 @@
 package com.qtide.app.ui
 
+import com.qtide.app.data.TargetApp
 import com.qtide.app.service.ServerState
 import com.qtide.core.model.Service
 
@@ -22,4 +23,6 @@ data class AppState(
     val accounts: Map<Service, AccountUiState>,
     val onboardingDone: Boolean,
     val notificationsAllowed: Boolean,
+    val selectedTargets: Set<TargetApp> = emptySet(),
+    val connectionsOnboarded: Boolean = false,
 )

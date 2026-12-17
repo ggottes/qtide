@@ -162,6 +162,7 @@ fun ConnectionsScreen(
                     account = state.accounts[service] ?: AccountUiState.SignedOut,
                     links = LinkFactory.serviceLinks(state.pathKey, service),
                     copyAction = copyAction,
+                    onCopied = { viewModel.settings.connectionsOnboarded = true },
                 )
             }
 
@@ -258,6 +259,7 @@ private fun ServiceLinkCard(
     account: AccountUiState,
     links: com.qtide.app.util.ServiceLinks,
     copyAction: com.qtide.app.ui.components.CopyAction,
+    onCopied: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -293,17 +295,20 @@ private fun ServiceLinkCard(
                     label = stringResource(R.string.home_mochy_link),
                     value = links.mochy,
                     copyAction = copyAction,
+                    onCopied = onCopied,
                 )
             } else {
                 LinkCopyBlock(
                     label = stringResource(R.string.home_bitchord_link),
                     value = links.bitchord,
                     copyAction = copyAction,
+                    onCopied = onCopied,
                 )
                 LinkCopyBlock(
                     label = stringResource(R.string.home_share_code),
                     value = links.shareCode,
                     copyAction = copyAction,
+                    onCopied = onCopied,
                 )
             }
         }
@@ -315,6 +320,7 @@ private fun LinkCopyBlock(
     label: String,
     value: String,
     copyAction: com.qtide.app.ui.components.CopyAction,
+    onCopied: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -335,7 +341,12 @@ private fun LinkCopyBlock(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Button(onClick = { copyAction.copy(label, value) }) {
+            Button(
+                onClick = {
+                    copyAction.copy(label, value)
+                    onCopied()
+                },
+            ) {
                 Text(stringResource(R.string.copy))
             }
         }
