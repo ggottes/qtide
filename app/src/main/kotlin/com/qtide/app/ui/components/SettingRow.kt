@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 
-/** List row with an optional icon, supporting text and a short trailing value. */
+/** List row with an optional icon, supporting text and a short trailing value or chevron. */
 @Composable
 fun SettingRow(
     title: String,
@@ -20,8 +20,30 @@ fun SettingRow(
     supporting: String? = null,
     icon: ImageVector? = null,
     trailingText: String? = null,
+    trailingIcon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val trailing: (@Composable () -> Unit)? = when {
+        trailingIcon != null -> {
+            {
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        trailingText != null -> {
+            {
+                Text(
+                    text = trailingText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        else -> null
+    }
     ListItem(
         headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
         modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
@@ -37,15 +59,7 @@ fun SettingRow(
         leadingContent = icon?.let { image ->
             { Icon(imageVector = image, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
         },
-        trailingContent = trailingText?.let { value ->
-            {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
+        trailingContent = trailing,
     )
 }
 

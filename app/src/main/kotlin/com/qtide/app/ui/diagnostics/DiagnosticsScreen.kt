@@ -1,8 +1,11 @@
 package com.qtide.app.ui.diagnostics
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -10,37 +13,53 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtide.app.AppContainer
 import com.qtide.app.R
+import com.qtide.app.data.LogLevel
 import com.qtide.app.data.LogMasker
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.CopyRow
+import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
-import com.qtide.app.ui.components.QtideTopBar
+import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
@@ -391,6 +410,7 @@ private fun stateLabel(s: ServerState): String = when (s) {
     is ServerState.Error -> "Error · ${s.message}"
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -402,21 +422,48 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val reportCopiedMsg = stringResource(R.string.diagnostics_report_copied)
     var results by remember { mutableStateOf(emptyList<String>()) }
-    var busy by remember { mutableStateOf(false) }
+    var runningKey by remember { mutableStateOf<String?>(null) }
     var qobuzTrackId by remember { mutableStateOf<String?>(null) }
     var qobuzStreamUrl by remember { mutableStateOf<String?>(null) }
     var deezerTrackId by remember { mutableStateOf<String?>(null) }
     var tidalTrackId by remember { mutableStateOf<String?>(null) }
+    var linksExpanded by rememberSaveable { mutableStateOf(false) }
+    var mochyExpanded by rememberSaveable { mutableStateOf(true) }
+    var qobuzExpanded by rememberSaveable { mutableStateOf(false) }
+    var deezerExpanded by rememberSaveable { mutableStateOf(false) }
+    var tidalExpanded by rememberSaveable { mutableStateOf(false) }
+    var bitchordExpanded by rememberSaveable { mutableStateOf(false) }
+    var errorsExpanded by rememberSaveable { mutableStateOf(false) }
+    var activityExpanded by rememberSaveable { mutableStateOf(false) }
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
+    val busy = runningKey != null
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
+    val scrollState = rememberScrollState()
+    val topBarState = rememberTopAppBarState()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
+    val monospaceStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+
+    fun launchTest(key: String, block: suspend () -> Unit) {
+        if (runningKey != null) return
+        runningKey = key
+        scope.launch {
+            try {
+                block()
+            } finally {
+                runningKey = null
+            }
+        }
+    }
 
     QtideScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            QtideTopBar(
+            ExpressiveTopBar(
                 title = stringResource(R.string.diagnostics_title),
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
@@ -426,22 +473,29 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp),
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                "Qtide · Local media server · ${QtideVersion.MANIFEST}",
-                fontSize = 12.sp,
+                text = "Qtide · Local media server · ${QtideVersion.MANIFEST}",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(stateLabel(state), fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    StatusPill(
+                        text = stateLabel(state),
+                        containerColor = serverPillContainer(state),
+                        contentColor = serverPillContent(state),
+                        dotColor = serverPillDot(state),
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        FilledTonalButton(
                             onClick = { ServerController.start(context) },
                             enabled = !running && state !is ServerState.Starting,
                         ) { Text(stringResource(R.string.start)) }
@@ -453,263 +507,370 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.diagnostics_links_title), fontWeight = FontWeight.SemiBold)
-            Text(
-                stringResource(R.string.diagnostics_mochy_hint),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            for (svc in Service.entries) {
-                val links = LinkFactory.serviceLinks(pathKey, svc, port)
-                CopyRow("${stringResource(R.string.home_mochy_link)} · ${svc.slug}", links.mochy, copyAction)
-                CopyRow("${stringResource(R.string.home_bitchord_link)} · ${svc.slug}", links.bitchord, copyAction)
-                CopyRow("${stringResource(R.string.home_share_code)} · ${svc.slug}", links.shareCode, copyAction)
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Text("Tanılama", fontWeight = FontWeight.SemiBold)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            DiagSection(
+                title = stringResource(R.string.diagnostics_links_title),
+                expanded = linksExpanded,
+                onToggle = { linksExpanded = !linksExpanded },
             ) {
-                for (t in DiagTest.entries) {
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                val lines = executeDiag(t, base)
-                                results = results + lines
-                                busy = false
-                            }
-                        },
-                        enabled = running && !busy,
-                    ) { Text(t.label, fontSize = 12.sp) }
+                Text(
+                    text = stringResource(R.string.diagnostics_mochy_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                for (svc in Service.entries) {
+                    val links = LinkFactory.serviceLinks(pathKey, svc, port)
+                    CopyRow("${stringResource(R.string.home_mochy_link)} · ${svc.slug}", links.mochy, copyAction)
+                    CopyRow("${stringResource(R.string.home_bitchord_link)} · ${svc.slug}", links.bitchord, copyAction)
+                    CopyRow("${stringResource(R.string.home_share_code)} · ${svc.slug}", links.shareCode, copyAction)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("Qobuz", fontWeight = FontWeight.SemiBold)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+
+            DiagSection(
+                title = "Mochy testleri",
+                expanded = mochyExpanded,
+                onToggle = { mochyExpanded = !mochyExpanded },
             ) {
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val (lines, id) = executeQobuzSearch(base)
-                            results = results + lines
-                            if (id != null) {
-                                qobuzTrackId = id
-                                qobuzStreamUrl = null
-                            }
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Qobuz Ara", fontSize = 12.sp) }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val id = qobuzTrackId
-                            if (id == null) {
-                                results = results + "Qobuz stream: önce Qobuz Ara"
-                            } else {
-                                val (lines, url) = executeQobuzStream(base, id)
-                                results = results + lines
-                                if (url != null) qobuzStreamUrl = url
-                            }
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Qobuz Stream", fontSize = 12.sp) }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            var url = qobuzStreamUrl
-                            val id = qobuzTrackId
-                            if (url == null && id != null) {
-                                val (lines, fresh) = executeQobuzStream(base, id)
-                                results = results + lines
-                                url = fresh
-                                if (fresh != null) qobuzStreamUrl = fresh
-                            }
-                            if (url == null) {
-                                results = results + "Qobuz Range: önce Qobuz Ara/Stream"
-                            } else {
-                                results = results + executeQobuzRange(url)
-                            }
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Qobuz Range 0-1023", fontSize = 12.sp) }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (t in DiagTest.entries) {
+                        val key = "diag:${t.name}"
+                        DiagActionButton(
+                            label = t.label,
+                            running = runningKey == key,
+                            enabled = running && !busy,
+                            onClick = {
+                                launchTest(key) {
+                                    results = results + executeDiag(t, base)
+                                }
+                            },
+                        )
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("Deezer", fontWeight = FontWeight.SemiBold)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+
+            DiagSection(
+                title = "Qobuz",
+                expanded = qobuzExpanded,
+                onToggle = { qobuzExpanded = !qobuzExpanded },
             ) {
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val (lines, id) = executeDeezerSearch(base)
-                            results = results + lines
-                            if (id != null) deezerTrackId = id
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Deezer Ara", fontSize = 12.sp) }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val id = deezerTrackId
-                            if (id == null) {
-                                results = results + "Deezer stream: önce Deezer Ara"
-                            } else {
-                                val (lines, _) = executeDeezerStream(base, id)
-                                results = results + lines
-                            }
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Deezer Stream (tam dosya)", fontSize = 12.sp) }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("Tidal", fontWeight = FontWeight.SemiBold)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val (lines, id) = executeTidalSearch(base)
-                            results = results + lines
-                            if (id != null) tidalTrackId = id
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Tidal Ara", fontSize = 12.sp) }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            val id = tidalTrackId
-                            if (id == null) {
-                                results = results + "Tidal stream: önce Tidal Ara"
-                            } else {
-                                val (lines, _) = executeTidalStream(base, id)
-                                results = results + lines
-                            }
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("Tidal Stream (.mpd)", fontSize = 12.sp) }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("BitChord auth", fontWeight = FontWeight.SemiBold)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            results = results + executeBitChordAuth(base)
-                            busy = false
-                        }
-                    },
-                    enabled = running && !busy,
-                ) { Text("BitChord auth testi", fontSize = 12.sp) }
-            }
-            if (results.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { results = emptyList() }) { Text("Sonuçları temizle") }
-                    OutlinedButton(
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    DiagActionButton(
+                        label = "Qobuz Ara",
+                        running = runningKey == "qobuz:search",
+                        enabled = running && !busy,
                         onClick = {
-                            val problems = logEntries.filter {
-                                it.level == com.qtide.app.data.LogLevel.WARN ||
-                                    it.level == com.qtide.app.data.LogLevel.ERROR
-                            }.takeLast(10)
-                            val body = buildString {
-                                append(results.joinToString("\n"))
-                                if (problems.isNotEmpty()) {
-                                    append("\nSon hatalar:\n")
-                                    append(problems.joinToString("\n") { it.format() })
+                            launchTest("qobuz:search") {
+                                val (lines, id) = executeQobuzSearch(base)
+                                results = results + lines
+                                if (id != null) {
+                                    qobuzTrackId = id
+                                    qobuzStreamUrl = null
                                 }
                             }
-                            val report = LogMasker.mask(body, listOf(pathKey))
-                            copyAction.copyWithMessage(report, reportCopiedMsg)
                         },
-                    ) { Text(stringResource(R.string.diagnostics_copy_report)) }
-                }
-                Spacer(Modifier.height(4.dp))
-                for (line in results) {
-                    Text(
-                        text = LogMasker.mask(line, listOf(pathKey)),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                    DiagActionButton(
+                        label = "Qobuz Stream",
+                        running = runningKey == "qobuz:stream",
+                        enabled = running && !busy,
+                        onClick = {
+                            launchTest("qobuz:stream") {
+                                val id = qobuzTrackId
+                                if (id == null) {
+                                    results = results + "Qobuz stream: önce Qobuz Ara"
+                                } else {
+                                    val (lines, url) = executeQobuzStream(base, id)
+                                    results = results + lines
+                                    if (url != null) qobuzStreamUrl = url
+                                }
+                            }
+                        },
+                    )
+                    DiagActionButton(
+                        label = "Qobuz Range 0-1023",
+                        running = runningKey == "qobuz:range",
+                        enabled = running && !busy,
+                        onClick = {
+                            launchTest("qobuz:range") {
+                                var url = qobuzStreamUrl
+                                val id = qobuzTrackId
+                                if (url == null && id != null) {
+                                    val (lines, fresh) = executeQobuzStream(base, id)
+                                    results = results + lines
+                                    url = fresh
+                                    if (fresh != null) qobuzStreamUrl = fresh
+                                }
+                                if (url == null) {
+                                    results = results + "Qobuz Range: önce Qobuz Ara/Stream"
+                                } else {
+                                    results = results + executeQobuzRange(url)
+                                }
+                            }
+                        },
                     )
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.diagnostics_errors_title), fontWeight = FontWeight.SemiBold)
+            DiagSection(
+                title = "Deezer",
+                expanded = deezerExpanded,
+                onToggle = { deezerExpanded = !deezerExpanded },
+            ) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    DiagActionButton(
+                        label = "Deezer Ara",
+                        running = runningKey == "deezer:search",
+                        enabled = running && !busy,
+                        onClick = {
+                            launchTest("deezer:search") {
+                                val (lines, id) = executeDeezerSearch(base)
+                                results = results + lines
+                                if (id != null) deezerTrackId = id
+                            }
+                        },
+                    )
+                    DiagActionButton(
+                        label = "Deezer Stream (tam dosya)",
+                        running = runningKey == "deezer:stream",
+                        enabled = running && !busy,
+                        onClick = {
+                            launchTest("deezer:stream") {
+                                val id = deezerTrackId
+                                if (id == null) {
+                                    results = results + "Deezer stream: önce Deezer Ara"
+                                } else {
+                                    val (lines, _) = executeDeezerStream(base, id)
+                                    results = results + lines
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+
+            DiagSection(
+                title = "Tidal",
+                expanded = tidalExpanded,
+                onToggle = { tidalExpanded = !tidalExpanded },
+            ) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    DiagActionButton(
+                        label = "Tidal Ara",
+                        running = runningKey == "tidal:search",
+                        enabled = running && !busy,
+                        onClick = {
+                            launchTest("tidal:search") {
+                                val (lines, id) = executeTidalSearch(base)
+                                results = results + lines
+                                if (id != null) tidalTrackId = id
+                            }
+                        },
+                    )
+                    DiagActionButton(
+                        label = "Tidal Stream (.mpd)",
+                        running = runningKey == "tidal:stream",
+                        enabled = running && !busy,
+                        onClick = {
+                            launchTest("tidal:stream") {
+                                val id = tidalTrackId
+                                if (id == null) {
+                                    results = results + "Tidal stream: önce Tidal Ara"
+                                } else {
+                                    val (lines, _) = executeTidalStream(base, id)
+                                    results = results + lines
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+
+            DiagSection(
+                title = "BitChord auth",
+                expanded = bitchordExpanded,
+                onToggle = { bitchordExpanded = !bitchordExpanded },
+            ) {
+                DiagActionButton(
+                    label = "BitChord auth testi",
+                    running = runningKey == "bitchord:auth",
+                    enabled = running && !busy,
+                    onClick = {
+                        launchTest("bitchord:auth") {
+                            results = results + executeBitChordAuth(base)
+                        }
+                    },
+                )
+            }
+
+            if (results.isNotEmpty()) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.diagnostics_results_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { results = emptyList() }) { Text("Sonuçları temizle") }
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                val problems = logEntries.filter {
+                                    it.level == LogLevel.WARN || it.level == LogLevel.ERROR
+                                }.takeLast(10)
+                                val body = buildString {
+                                    append(results.joinToString("\n"))
+                                    if (problems.isNotEmpty()) {
+                                        append("\nSon hatalar:\n")
+                                        append(problems.joinToString("\n") { it.format() })
+                                    }
+                                }
+                                val report = LogMasker.mask(body, listOf(pathKey))
+                                copyAction.copyWithMessage(report, reportCopiedMsg)
+                            },
+                        ) { Text(stringResource(R.string.diagnostics_copy_report)) }
+                        for (line in results) {
+                            Text(
+                                text = LogMasker.mask(line, listOf(pathKey)),
+                                style = monospaceStyle,
+                            )
+                        }
+                    }
+                }
+            }
+
             val problems = logEntries.filter {
-                it.level == com.qtide.app.data.LogLevel.WARN || it.level == com.qtide.app.data.LogLevel.ERROR
+                it.level == LogLevel.WARN || it.level == LogLevel.ERROR
             }.takeLast(10)
-            if (problems.isEmpty()) {
-                Text(
-                    stringResource(R.string.diagnostics_errors_empty),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                for (entry in problems) {
+            DiagSection(
+                title = stringResource(R.string.diagnostics_errors_title),
+                expanded = errorsExpanded,
+                onToggle = { errorsExpanded = !errorsExpanded },
+            ) {
+                if (problems.isEmpty()) {
                     Text(
-                        text = entry.format(),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(vertical = 1.dp),
+                        text = stringResource(R.string.diagnostics_errors_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                } else {
+                    for (entry in problems) {
+                        Text(text = entry.format(), style = monospaceStyle)
+                    }
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.diagnostics_activity_title), fontWeight = FontWeight.SemiBold)
             val tail = logEntries.takeLast(50)
-            if (tail.isEmpty()) {
-                Text(
-                    stringResource(R.string.logs_empty),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                for (entry in tail) {
+            DiagSection(
+                title = stringResource(R.string.diagnostics_activity_title),
+                expanded = activityExpanded,
+                onToggle = { activityExpanded = !activityExpanded },
+            ) {
+                if (tail.isEmpty()) {
                     Text(
-                        text = entry.format(),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(vertical = 1.dp),
+                        text = stringResource(R.string.logs_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                } else {
+                    for (entry in tail) {
+                        Text(text = entry.format(), style = monospaceStyle)
+                    }
                 }
             }
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DiagActionButton(
+    label: String,
+    running: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(onClick = onClick, enabled = enabled) {
+        if (running) {
+            CircularWavyProgressIndicator(modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun DiagSection(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun serverPillContainer(state: ServerState): Color = when (state) {
+    is ServerState.Running -> MaterialTheme.colorScheme.secondaryContainer
+    ServerState.Starting -> MaterialTheme.colorScheme.tertiaryContainer
+    is ServerState.PortBusy, is ServerState.Error -> MaterialTheme.colorScheme.errorContainer
+    ServerState.Stopped -> MaterialTheme.colorScheme.surfaceContainerHighest
+}
+
+@Composable
+private fun serverPillContent(state: ServerState): Color = when (state) {
+    is ServerState.Running -> MaterialTheme.colorScheme.onSecondaryContainer
+    ServerState.Starting -> MaterialTheme.colorScheme.onTertiaryContainer
+    is ServerState.PortBusy, is ServerState.Error -> MaterialTheme.colorScheme.onErrorContainer
+    ServerState.Stopped -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+@Composable
+private fun serverPillDot(state: ServerState): Color = when (state) {
+    is ServerState.Running -> Color(0xFF4CAF50)
+    ServerState.Starting -> MaterialTheme.colorScheme.tertiary
+    is ServerState.PortBusy -> Color(0xFFFF9800)
+    is ServerState.Error -> MaterialTheme.colorScheme.error
+    ServerState.Stopped -> MaterialTheme.colorScheme.onSurfaceVariant
 }

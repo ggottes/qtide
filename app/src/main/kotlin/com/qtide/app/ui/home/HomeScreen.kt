@@ -12,11 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
@@ -49,14 +45,16 @@ import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.ui.components.ServiceCard
 import com.qtide.app.ui.components.StatusDot
 import com.qtide.app.ui.components.rememberCopyAction
+import com.qtide.app.ui.navigation.QtideBottomBar
+import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 
 @Composable
 fun HomeScreen(
     onOpenService: (Service) -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onSelectTab: (RootTab) -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -69,15 +67,9 @@ fun HomeScreen(
 
     QtideScaffold(
         topBar = {
-            QtideTopBar(
-                title = stringResource(R.string.app_name),
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
-                    }
-                },
-            )
+            QtideTopBar(title = stringResource(R.string.app_name))
         },
+        bottomBar = { QtideBottomBar(RootTab.HOME, onSelectTab) },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(

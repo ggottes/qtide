@@ -1,11 +1,17 @@
 package com.qtide.app.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.qtide.app.ui.connections.ConnectionsScreen
 import com.qtide.app.ui.diagnostics.DiagnosticsScreen
 import com.qtide.app.ui.home.HomeScreen
 import com.qtide.app.ui.logs.LogsScreen
@@ -13,7 +19,6 @@ import com.qtide.app.ui.onboarding.OnboardingScreen
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.settings.SettingsScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
-import com.qtide.app.ui.signin.PlaceholderSignInScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
 import com.qtide.app.ui.signin.SignInTidalScreen
@@ -21,19 +26,22 @@ import com.qtide.core.model.Service
 
 object Routes {
     const val HOME = "home"
+    const val CONNECTIONS = "connections"
     const val ONBOARDING = "onboarding"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
     const val LOGS = "logs"
     const val SERVICE = "service/{svc}"
     const val SIGNIN = "signin/{svc}"
-    const val MANUAL = "manual/{svc}"
+    const val ONBOARDING_SIGNIN = "onboarding/signin/{svc}"
     const val DEEZER_WEB = "signin/deezer/web"
 
     fun service(service: Service) = "service/${service.slug}"
     fun signin(service: Service) = "signin/${service.slug}"
-    fun manual(service: Service) = "manual/${service.slug}"
+    fun onboardingSignin(service: Service) = "onboarding/signin/${service.slug}"
 }
+
+private val rootRoutes = setOf(Routes.HOME, Routes.CONNECTIONS, Routes.SETTINGS)
 
 private fun serviceFromArg(raw: String?): Service =
     Service.fromSlug(raw.orEmpty()) ?: Service.DEEZER
@@ -41,16 +49,46 @@ private fun serviceFromArg(raw: String?): Service =
 @Composable
 fun QtideNavHost(startOnboarding: Boolean) {
     val nav = rememberNavController()
+    val tabNavigate: (RootTab) -> Unit = { tab ->
+        nav.navigate(tab.route) {
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     NavHost(
         navController = nav,
         startDestination = if (startOnboarding) Routes.ONBOARDING else Routes.HOME,
+        enterTransition = {
+            if (initialState.destination.route in rootRoutes && targetState.destination.route in rootRoutes) {
+                fadeIn(tween(200))
+            } else {
+                slideInHorizontally(tween(260)) { width -> width / 5 } + fadeIn(tween(240))
+            }
+        },
+        exitTransition = {
+            if (initialState.destination.route in rootRoutes && targetState.destination.route in rootRoutes) {
+                fadeOut(tween(160))
+            } else {
+                slideOutHorizontally(tween(220)) { width -> -width / 8 } + fadeOut(tween(200))
+            }
+        },
+        popEnterTransition = {
+            slideInHorizontally(tween(260)) { width -> -width / 5 } + fadeIn(tween(240))
+        },
+        popExitTransition = {
+            slideOutHorizontally(tween(220)) { width -> width / 5 } + fadeOut(tween(200))
+        },
     ) {
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenService = { nav.navigate(Routes.service(it)) },
-                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) },
+                onSelectTab = tabNavigate,
             )
+        }
+        composable(Routes.CONNECTIONS) {
+            ConnectionsScreen(onSelectTab = tabNavigate)
         }
         composable(Routes.ONBOARDING) {
             val canExit = nav.previousBackStackEntry != null
@@ -74,66 +112,17 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 service = service,
                 onBack = { nav.popBackStack() },
                 onSignIn = { nav.navigate(Routes.signin(service)) },
-                onManual = { nav.navigate(Routes.manual(service)) },
+                onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) },
             )
         }
         composable(Routes.SIGNIN, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
             val service = serviceFromArg(entry.arguments?.getString("svc"))
-            if (service == Service.QOBUZ) {
-                SignInQobuzScreen(
-                    manual = false,
-                    onBack = { nav.popBackStack() },
-                    onSignedIn = { nav.popBackStack() },
-                )
-            } else if (service == Service.DEEZER) {
-                SignInDeezerScreen(
-                    manual = false,
-                    onBack = { nav.popBackStack() },
-                    onSignedIn = { nav.popBackStack() },
-                    onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
-                )
-            } else if (service == Service.TIDAL) {
-                SignInTidalScreen(
-                    manual = false,
-                    onBack = { nav.popBackStack() },
-                    onSignedIn = { nav.popBackStack() },
-                )
-            } else {
-                PlaceholderSignInScreen(
-                    service = service,
-                    manual = false,
-                    onBack = { nav.popBackStack() },
-                )
-            }
-        }
-        composable(Routes.MANUAL, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
-            val service = serviceFromArg(entry.arguments?.getString("svc"))
-            if (service == Service.QOBUZ) {
-                SignInQobuzScreen(
-                    manual = true,
-                    onBack = { nav.popBackStack() },
-                    onSignedIn = { nav.popBackStack() },
-                )
-            } else if (service == Service.DEEZER) {
-                SignInDeezerScreen(
-                    manual = true,
-                    onBack = { nav.popBackStack() },
-                    onSignedIn = { nav.popBackStack() },
-                    onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
-                )
-            } else if (service == Service.TIDAL) {
-                SignInTidalScreen(
-                    manual = true,
-                    onBack = { nav.popBackStack() },
-                    onSignedIn = { nav.popBackStack() },
-                )
-            } else {
-                PlaceholderSignInScreen(
-                    service = service,
-                    manual = true,
-                    onBack = { nav.popBackStack() },
-                )
-            }
+            SignInRoute(
+                service = service,
+                onBack = { nav.popBackStack() },
+                onSignedIn = { nav.popBackStack() },
+                onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
+            )
         }
         composable(Routes.DEEZER_WEB) {
             // Sign-in launched this screen; on success drop both it and the sign-in screen.
@@ -141,7 +130,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
             DeezerWebSignInScreen(
                 onBack = { nav.popBackStack() },
                 onSignedIn = {
-                    if (below == Routes.SIGNIN || below == Routes.MANUAL) {
+                    if (below == Routes.SIGNIN || below == Routes.ONBOARDING_SIGNIN) {
                         nav.popBackStack(below, inclusive = true)
                     } else {
                         nav.popBackStack()
@@ -151,9 +140,10 @@ fun QtideNavHost(startOnboarding: Boolean) {
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
-                onBack = { nav.popBackStack() },
+                onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) },
                 onOpenLogs = { nav.navigate(Routes.LOGS) },
                 onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
+                onSelectTab = tabNavigate,
             )
         }
         composable(Routes.DIAGNOSTICS) {
@@ -162,5 +152,32 @@ fun QtideNavHost(startOnboarding: Boolean) {
         composable(Routes.LOGS) {
             LogsScreen(onBack = { nav.popBackStack() })
         }
+    }
+}
+
+@Composable
+private fun SignInRoute(
+    service: Service,
+    onBack: () -> Unit,
+    onSignedIn: () -> Unit,
+    onWebSignIn: () -> Unit,
+) {
+    when (service) {
+        Service.QOBUZ -> SignInQobuzScreen(
+            manual = false,
+            onBack = onBack,
+            onSignedIn = onSignedIn,
+        )
+        Service.DEEZER -> SignInDeezerScreen(
+            manual = false,
+            onBack = onBack,
+            onSignedIn = onSignedIn,
+            onWebSignIn = onWebSignIn,
+        )
+        Service.TIDAL -> SignInTidalScreen(
+            manual = false,
+            onBack = onBack,
+            onSignedIn = onSignedIn,
+        )
     }
 }
