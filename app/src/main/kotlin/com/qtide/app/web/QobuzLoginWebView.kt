@@ -81,7 +81,10 @@ fun QobuzLoginWebView(
                     request: WebResourceRequest,
                     error: WebResourceError,
                 ) {
-                    if (request.isForMainFrame) currentOnError.value()
+                    if (!request.isForMainFrame) return
+                    // The callback is stopped on purpose (code already taken) and never an error.
+                    if (delivered || QobuzAuth.isCallbackUrl(request.url.toString())) return
+                    currentOnError.value()
                 }
             }
             loadUrl(QobuzAuth.OAUTH_URL)
