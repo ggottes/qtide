@@ -2,4 +2,5 @@
 <resources>
     <!-- Neutral window background shown before Compose draws (matches the light theme background). -->
     <color name="window_background">#FFFDF8FF</color>
+    <color name="ic_launcher_background">#FF5B45C9</color>
 </resources>

@@ -57,6 +57,7 @@ fun ServiceCard(
     account: AccountUiState,
     serverRunning: Boolean,
     links: ServiceLinks,
+    copyAction: CopyAction,
     onOpen: () -> Unit,
     onDiagnostics: () -> Unit,
     onRemove: () -> Unit,
@@ -103,9 +104,9 @@ fun ServiceCard(
             }
 
             Spacer(Modifier.padding(top = 4.dp))
-            CopyRow(stringResource(R.string.home_mochy_link), links.mochy)
-            CopyRow(stringResource(R.string.home_bitchord_link), links.bitchord)
-            CopyRow(stringResource(R.string.home_share_code), links.shareCode)
+            CopyRow(stringResource(R.string.home_mochy_link), links.mochy, copyAction)
+            CopyRow(stringResource(R.string.home_bitchord_link), links.bitchord, copyAction)
+            CopyRow(stringResource(R.string.home_share_code), links.shareCode, copyAction)
 
             Spacer(Modifier.padding(top = 4.dp))
             Row(

@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,10 +43,12 @@ import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.ConfirmDialog
 import com.qtide.app.ui.components.QtideScaffold
+import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.ui.components.ServiceCard
 import com.qtide.app.ui.components.StatusDot
+import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 
@@ -59,6 +62,8 @@ fun HomeScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var removeTarget by remember { mutableStateOf<Service?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
@@ -73,6 +78,7 @@ fun HomeScreen(
                 },
             )
         },
+        snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -90,6 +96,7 @@ fun HomeScreen(
                     account = state.accounts[service] ?: AccountUiState.SignedOut,
                     serverRunning = state.server is ServerState.Running,
                     links = LinkFactory.serviceLinks(state.pathKey, service),
+                    copyAction = copyAction,
                     onOpen = { onOpenService(service) },
                     onDiagnostics = onOpenDiagnostics,
                     onRemove = { removeTarget = service },

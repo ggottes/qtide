@@ -1,8 +1,5 @@
 package com.qtide.app.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -109,23 +105,18 @@ fun SectionCard(
     }
 }
 
-/** Selectable value text with an explicit Kopyala button; copies to the clipboard + toast. */
+/** Selectable value text with an explicit Kopyala button; copies to the clipboard + Snackbar. */
 @Composable
 fun CopyRow(
     label: String,
     value: String,
+    copyAction: CopyAction,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val copiedMsg = stringResource(R.string.copied, label)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable {
-                val cm = context.getSystemService(ClipboardManager::class.java)
-                cm.setPrimaryClip(ClipData.newPlainText("Qtide", value))
-                Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
-            }
+            .clickable { copyAction.copy(label, value) }
             .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -147,11 +138,7 @@ fun CopyRow(
         }
         Spacer(Modifier.width(8.dp))
         OutlinedButton(
-            onClick = {
-                val cm = context.getSystemService(ClipboardManager::class.java)
-                cm.setPrimaryClip(ClipData.newPlainText("Qtide", value))
-                Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
-            },
+            onClick = { copyAction.copy(label, value) },
             shape = RoundedCornerShape(8.dp),
         ) {
             Text(stringResource(R.string.copy), fontSize = 12.sp)

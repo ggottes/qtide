@@ -1,8 +1,5 @@
 package com.qtide.app.ui.diagnostics
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +39,9 @@ import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.CopyRow
 import com.qtide.app.ui.components.QtideScaffold
+import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.QtideTopBar
+import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
@@ -409,6 +409,8 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     var tidalTrackId by remember { mutableStateOf<String?>(null) }
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
 
     QtideScaffold(
         topBar = {
@@ -417,6 +419,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 onBack = onBack,
             )
         },
+        snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -459,9 +462,9 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             )
             for (svc in Service.entries) {
                 val links = LinkFactory.serviceLinks(pathKey, svc, port)
-                CopyRow("${stringResource(R.string.home_mochy_link)} · ${svc.slug}", links.mochy)
-                CopyRow("${stringResource(R.string.home_bitchord_link)} · ${svc.slug}", links.bitchord)
-                CopyRow("${stringResource(R.string.home_share_code)} · ${svc.slug}", links.shareCode)
+                CopyRow("${stringResource(R.string.home_mochy_link)} · ${svc.slug}", links.mochy, copyAction)
+                CopyRow("${stringResource(R.string.home_bitchord_link)} · ${svc.slug}", links.bitchord, copyAction)
+                CopyRow("${stringResource(R.string.home_share_code)} · ${svc.slug}", links.shareCode, copyAction)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -650,9 +653,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                                 }
                             }
                             val report = LogMasker.mask(body, listOf(pathKey))
-                            val cm = context.getSystemService(ClipboardManager::class.java)
-                            cm.setPrimaryClip(ClipData.newPlainText("Qtide", report))
-                            Toast.makeText(context, reportCopiedMsg, Toast.LENGTH_SHORT).show()
+                            copyAction.copyWithMessage(report, reportCopiedMsg)
                         },
                     ) { Text(stringResource(R.string.diagnostics_copy_report)) }
                 }

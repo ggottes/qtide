@@ -1,9 +1,7 @@
 package com.qtide.app.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
+import android.os.Build
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,26 +11,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,9 +40,14 @@ import com.qtide.app.data.SettingsStore
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.QtideScaffold
+import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
+import com.qtide.app.ui.components.StepperRow
+import com.qtide.app.ui.components.SwitchRow
+import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.home.HomeViewModel
+import com.qtide.app.ui.theme.ThemeMode
 import com.qtide.core.util.QtideVersion
 
 @Composable
@@ -60,11 +62,14 @@ fun SettingsScreen(
     val container = remember { AppContainer.from(context) }
     val settings = viewModel.settings
     val appState by viewModel.state.collectAsStateWithLifecycle()
-    val logsCopiedMsg = stringResource(R.string.copied, stringResource(R.string.logs_copy))
+    val logsCopiedMsg = stringResource(R.string.logs_copied)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
     var cacheTick by remember { mutableIntStateOf(0) }
 
     QtideScaffold(
         topBar = { QtideTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
+        snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -75,14 +80,46 @@ fun SettingsScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SectionCard(title = stringResource(R.string.settings_appearance_section)) {
+                Text(
+                    text = stringResource(R.string.settings_theme_mode),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(6.dp))
+                val mode = ThemeMode.fromKey(settings.themeMode)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { index, entry ->
+                        SegmentedButton(
+                            selected = entry == mode,
+                            onClick = { settings.themeMode = entry.key },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = ThemeMode.entries.size,
+                            ),
+                        ) {
+                            Text(stringResource(entry.labelRes), maxLines = 1)
+                        }
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Spacer(Modifier.height(4.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_dynamic_color),
+                        supporting = stringResource(R.string.settings_dynamic_color_note),
+                        checked = settings.dynamicColor,
+                        onCheckedChange = { settings.dynamicColor = it },
+                    )
+                }
+            }
+
             SectionCard(title = stringResource(R.string.settings_server_section)) {
                 SwitchRow(
-                    label = stringResource(R.string.settings_autostart),
+                    title = stringResource(R.string.settings_autostart),
                     checked = settings.serverAutostart,
                     onCheckedChange = { settings.serverAutostart = it },
                 )
                 SwitchRow(
-                    label = stringResource(R.string.settings_boot),
+                    title = stringResource(R.string.settings_boot),
                     checked = settings.serverBoot,
                     onCheckedChange = { settings.serverBoot = it },
                 )
@@ -134,18 +171,16 @@ fun SettingsScreen(
                     onClick = {
                         val removed = container.clearAudioCache()
                         cacheTick++
-                        Toast.makeText(
-                            context,
+                        copyAction.showMessage(
                             resources.getString(R.string.settings_cache_cleared, removed),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        )
                     },
                 ) { Text(stringResource(R.string.settings_cache_clear)) }
             }
 
             SectionCard(title = stringResource(R.string.settings_diagnostics_section)) {
                 SwitchRow(
-                    label = stringResource(R.string.settings_log_file),
+                    title = stringResource(R.string.settings_log_file),
                     checked = settings.logToFile,
                     onCheckedChange = { settings.logToFile = it },
                 )
@@ -154,9 +189,7 @@ fun SettingsScreen(
                     OutlinedButton(onClick = onOpenLogs) { Text(stringResource(R.string.settings_view_logs)) }
                     OutlinedButton(
                         onClick = {
-                            val cm = context.getSystemService(ClipboardManager::class.java)
-                            cm.setPrimaryClip(ClipData.newPlainText("Qtide", container.log.formatAll()))
-                            Toast.makeText(context, logsCopiedMsg, Toast.LENGTH_SHORT).show()
+                            copyAction.copyWithMessage(container.log.formatAll(), logsCopiedMsg)
                         },
                     ) { Text(stringResource(R.string.settings_copy_logs)) }
                 }
@@ -164,7 +197,7 @@ fun SettingsScreen(
 
             SectionCard(title = stringResource(R.string.settings_advanced_section)) {
                 SwitchRow(
-                    label = stringResource(R.string.settings_bitchord_auth),
+                    title = stringResource(R.string.settings_bitchord_auth),
                     checked = settings.bitchordAuthEnabled,
                     onCheckedChange = { settings.bitchordAuthEnabled = it },
                 )
@@ -194,62 +227,5 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(20.dp))
         }
-    }
-}
-
-@Composable
-private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
-private fun StepperRow(
-    label: String,
-    value: Int,
-    step: Int,
-    min: Int,
-    max: Int,
-    onChange: (Int) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Normal,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedButton(
-            onClick = { onChange((value - step).coerceAtLeast(min)) },
-            enabled = value > min,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-        ) { Text("-") }
-        Text(
-            text = value.toString(),
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 44.dp),
-        )
-        OutlinedButton(
-            onClick = { onChange((value + step).coerceAtMost(max)) },
-            enabled = value < max,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-        ) { Text("+") }
     }
 }

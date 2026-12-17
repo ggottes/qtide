@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,12 +37,14 @@ import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.ConfirmDialog
 import com.qtide.app.ui.components.CopyRow
 import com.qtide.app.ui.components.QtideScaffold
+import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.ui.components.StatusDot
 import com.qtide.app.ui.components.accountStatusColor
 import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountSummaryLine
+import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.home.HomeViewModel
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
@@ -62,9 +65,12 @@ fun ServiceDetailScreen(
     val links = LinkFactory.serviceLinks(state.pathKey, service)
     var confirmRemove by remember { mutableStateOf(false) }
     var verifyNote by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
 
     QtideScaffold(
         topBar = { QtideTopBar(title = service.displayName, onBack = onBack) },
+        snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -161,9 +167,9 @@ fun ServiceDetailScreen(
             }
 
             SectionCard(title = stringResource(R.string.service_detail_access)) {
-                CopyRow(stringResource(R.string.home_mochy_link), links.mochy)
-                CopyRow(stringResource(R.string.home_bitchord_link), links.bitchord)
-                CopyRow(stringResource(R.string.home_share_code), links.shareCode)
+                CopyRow(stringResource(R.string.home_mochy_link), links.mochy, copyAction)
+                CopyRow(stringResource(R.string.home_bitchord_link), links.bitchord, copyAction)
+                CopyRow(stringResource(R.string.home_share_code), links.shareCode, copyAction)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.service_detail_local_only),

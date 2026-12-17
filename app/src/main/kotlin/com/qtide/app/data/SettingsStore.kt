@@ -80,6 +80,18 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         set(value) = edited { it.putBoolean(KEY_ONBOARDING_DONE, value) }
 
+    /** Appearance mode: "system", "light" or "dark". */
+    var themeMode: String
+        get() = prefs.getString(KEY_THEME_MODE, THEME_SYSTEM) ?: THEME_SYSTEM
+        set(value) = edited {
+            it.putString(KEY_THEME_MODE, if (value == THEME_LIGHT || value == THEME_DARK) value else THEME_SYSTEM)
+        }
+
+    /** Material You wallpaper colors on Android 12+ (on by default). */
+    var dynamicColor: Boolean
+        get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        set(value) = edited { it.putBoolean(KEY_DYNAMIC_COLOR, value) }
+
     fun storedAccount(service: Service): StoredAccount? {
         val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
         return StoredAccount(
@@ -159,6 +171,11 @@ class SettingsStore(context: Context) {
         private const val KEY_LOG_TO_FILE = "log_to_file"
         private const val KEY_BITCHORD_AUTH = "bitchord_auth_enabled"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
         private const val KEY_TIDAL_PENDING = "tidal.pending."
         const val TIDAL_REQUESTED_AT = "deviceRequestedAt"
         const val TIDAL_DEVICE_CODE = "deviceCode"

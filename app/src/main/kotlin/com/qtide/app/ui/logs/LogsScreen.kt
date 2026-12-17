@@ -1,8 +1,5 @@
 package com.qtide.app.ui.logs
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,17 +26,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtide.app.AppContainer
 import com.qtide.app.R
 import com.qtide.app.ui.components.QtideScaffold
+import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.QtideTopBar
+import com.qtide.app.ui.components.rememberCopyAction
 
 @Composable
 fun LogsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val entries by container.log.entries.collectAsStateWithLifecycle()
-    val copiedMsg = stringResource(R.string.copied, stringResource(R.string.logs_copy))
+    val copiedMsg = stringResource(R.string.logs_copied)
+    val clearedMsg = stringResource(R.string.logs_cleared)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
 
     QtideScaffold(
         topBar = { QtideTopBar(title = stringResource(R.string.logs_title), onBack = onBack) },
+        snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -51,12 +56,15 @@ fun LogsScreen(onBack: () -> Unit) {
             ) {
                 OutlinedButton(
                     onClick = {
-                        val cm = context.getSystemService(ClipboardManager::class.java)
-                        cm.setPrimaryClip(ClipData.newPlainText("Qtide", container.log.formatAll()))
-                        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                        copyAction.copyWithMessage(container.log.formatAll(), copiedMsg)
                     },
                 ) { Text(stringResource(R.string.logs_copy)) }
-                OutlinedButton(onClick = { container.log.clear() }) {
+                OutlinedButton(
+                    onClick = {
+                        container.log.clear()
+                        copyAction.showMessage(clearedMsg)
+                    },
+                ) {
                     Text(stringResource(R.string.logs_clear))
                 }
             }
@@ -64,7 +72,7 @@ fun LogsScreen(onBack: () -> Unit) {
                 Text(
                     text = stringResource(R.string.logs_empty),
                     fontSize = 13.sp,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp),
                 )
             } else {

@@ -9,10 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtide.app.service.ServerController
 import com.qtide.app.ui.navigation.QtideNavHost
 import com.qtide.app.ui.theme.QtideTheme
+import com.qtide.app.ui.theme.ThemeMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +27,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as QtideApplication).container
         setContent {
-            QtideTheme {
+            val revision by container.settings.revision.collectAsStateWithLifecycle()
+            val themeMode = remember(revision) { ThemeMode.fromKey(container.settings.themeMode) }
+            val dynamicColor = remember(revision) { container.settings.dynamicColor }
+            QtideTheme(themeMode = themeMode, dynamicColor = dynamicColor) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,

@@ -18,6 +18,8 @@
     <string name="copy">Kopyala</string>
     <string name="copied">%1$s kopyalandı</string>
     <string name="cancel">Vazgeç</string>
+    <string name="decrease">Azalt</string>
+    <string name="increase">Artır</string>
     <string name="start">Başlat</string>
     <string name="stop">Durdur</string>
     <string name="coming_soon_note">Bu servis henüz eklenmedi.</string>
@@ -88,6 +90,13 @@
 
     <!-- Ayarlar -->
     <string name="settings_title">Ayarlar</string>
+    <string name="settings_appearance_section">Görünüm</string>
+    <string name="settings_theme_mode">Tema</string>
+    <string name="theme_mode_system">Sistem</string>
+    <string name="theme_mode_light">Açık</string>
+    <string name="theme_mode_dark">Koyu</string>
+    <string name="settings_dynamic_color">Dinamik renk</string>
+    <string name="settings_dynamic_color_note">Cihaz duvar kağıdı renklerini kullanır (Android 12+).</string>
     <string name="settings_server_section">Sunucu</string>
     <string name="settings_autostart">Uygulama açılınca başlat</string>
     <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
@@ -114,7 +123,9 @@
     <string name="logs_title">Loglar</string>
     <string name="logs_empty">Henüz log yok.</string>
     <string name="logs_copy">Logları kopyala</string>
+    <string name="logs_copied">Loglar kopyalandı</string>
     <string name="logs_clear">Temizle</string>
+    <string name="logs_cleared">Loglar temizlendi</string>
 
     <!-- Tanılama -->
     <string name="diagnostics_title">Tanılama</string>

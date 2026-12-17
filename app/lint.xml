@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+        Adaptive launcher icons are placed in mipmap-anydpi-v26 (the AGP resource packaging
+        only picks up the versioned folder). minSdk is already 26, so the qualifier is
+        redundant for devices but required by the build; no other resource uses v26.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>
