@@ -1,6 +1,7 @@
 package com.qtide.app.data
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -32,6 +33,15 @@ class AesGcmBoxTest {
         assertFalse("IV must be random per write", a.contentEquals(b))
         assertArrayEquals(plain, AesGcmBox.open(key, aad, a))
         assertArrayEquals(plain, AesGcmBox.open(key, aad, b))
+    }
+
+    @Test
+    fun sealedBlobIsTwelveByteIvPlusCiphertextAndTag() {
+        val key = newKey()
+        val plain = ByteArray(64) { it.toByte() }
+        val sealed = AesGcmBox.seal(key, ByteArray(0), plain)
+        assertEquals(12 + plain.size + 16, sealed.size)
+        assertArrayEquals(plain, AesGcmBox.open(key, ByteArray(0), sealed))
     }
 
     @Test

@@ -113,6 +113,7 @@ class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
         } ?: return SignInOutcome.Failed(QobuzSignInError.TOKEN_REJECTED)
 
         if (!container.putSecret(SecretNames.QOBUZ_USER_TOKEN, token)) {
+            container.log.warn("account", "qobuz: oturum cihaza kaydedilemedi")
             return SignInOutcome.Failed(QobuzSignInError.STORE_FAILED)
         }
         if (trimmedPair.isNotEmpty()) {
