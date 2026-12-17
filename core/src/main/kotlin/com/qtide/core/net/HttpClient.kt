@@ -55,6 +55,6 @@ interface HttpClient {
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 10L * 1024 * 1024
-        const val USER_AGENT: String = "Qtide/0.1.0 (Android)"
+        const val USER_AGENT: String = "Qtide/1.0.0 (Android)"
     }
 }

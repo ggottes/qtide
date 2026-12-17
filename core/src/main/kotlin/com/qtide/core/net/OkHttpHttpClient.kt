@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 /** OkHttp-backed [HttpClient]. One shared connection pool, sane timeouts, HTTPS only for upstream. */
 class OkHttpHttpClient(
     private val client: OkHttpClient = defaultClient(),
-    private val userAgent: String = "Qtide/0.1.0 (Android)",
+    private val userAgent: String = HttpClient.USER_AGENT,
 ) : HttpClient {
 
     private val bufferClient: OkHttpClient by lazy {
