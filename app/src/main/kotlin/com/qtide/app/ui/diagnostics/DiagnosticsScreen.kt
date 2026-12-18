@@ -8,33 +8,22 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -50,6 +39,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -61,20 +51,24 @@ import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
-import com.qtide.app.ui.components.EmptyState
+import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.LogLine
 import com.qtide.app.ui.components.LogLineDivider
+import com.qtide.app.ui.components.PillButton
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideIconButton
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.StatusDot
+import com.qtide.app.ui.components.TextActionButton
 import com.qtide.app.ui.components.formatBytes
-import com.qtide.app.ui.components.formatClock
-import com.qtide.app.ui.components.formatUptimeMs
+import com.qtide.app.ui.components.formatClockSeconds
+import com.qtide.app.ui.components.formatUptimeClock
 import com.qtide.app.ui.components.monospaceSmallStyle
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
@@ -149,13 +143,6 @@ internal enum class DiagSource(val label: String, val glyph: BrandGlyph, val tes
         glyph = BrandGlyph.TIDAL,
         tests = listOf(DiagTest.TIDAL_SEARCH, DiagTest.TIDAL_STREAM),
     ),
-}
-
-private enum class ErrorFilter(@param:StringRes val labelRes: Int) {
-    ALL(R.string.logs_filter_all),
-    INFO(R.string.logs_filter_info),
-    WARN(R.string.logs_filter_warn),
-    ERROR(R.string.logs_filter_error),
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -707,13 +694,15 @@ internal suspend fun executeTest(
 
 // ---------------------------------------------------------------------------------------------
 // Screen
+
+private const val DASH = "\u2014"
 // ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun stateLabel(s: ServerState): String = when (s) {
     ServerState.Stopped -> stringResource(R.string.diagnostics_state_stopped)
     ServerState.Starting -> stringResource(R.string.diagnostics_state_starting)
-    is ServerState.Running -> stringResource(R.string.diagnostics_state_running, s.port)
+    is ServerState.Running -> stringResource(R.string.diagnostics_status_running, s.port)
     is ServerState.PortBusy -> stringResource(R.string.diagnostics_state_port_busy, s.port)
     is ServerState.Error -> stringResource(R.string.diagnostics_state_error, s.message)
 }
@@ -732,7 +721,10 @@ fun DiagnosticsScreen(
     val state by ServerController.state.collectAsStateWithLifecycle()
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val stats by container.serverStats.state.collectAsStateWithLifecycle()
-    val statsNow = rememberNow(15_000L)
+    val running = state is ServerState.Running
+    // One-second tick so the uptime and summary stay live; startedAt itself only changes on a
+    // real server restart, so leaving and returning to the app never resets the clock.
+    val statsNow = rememberNow(1_000L, enabled = running)
     val diag: DiagnosticsViewModel = viewModel()
     val reportCopiedMsg = stringResource(R.string.diagnostics_report_copied)
     val reportSavedMsg = stringResource(R.string.diagnostics_report_saved)
@@ -752,14 +744,17 @@ fun DiagnosticsScreen(
     val runAllDone = diag.runAllDone
     val runAllTotal = diag.runAllTotal
     var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var statsOpen by rememberSaveable { mutableStateOf(false) }
     var pendingReport by rememberSaveable { mutableStateOf("") }
-    var errorFilter by rememberSaveable { mutableStateOf(ErrorFilter.ALL) }
-    var errorQuery by rememberSaveable { mutableStateOf("") }
 
     val base = "http://127.0.0.1:$port/$pathKey"
-    val running = state is ServerState.Running
-
     val stateText = stateLabel(state)
+    val uptimeText = if (running && stats.startedAt != null) {
+        formatUptimeClock(stats.uptimeMs(statsNow))
+    } else {
+        DASH
+    }
 
     fun buildReport(): String = SupportReport.build(
         serverLine = stateText,
@@ -793,6 +788,12 @@ fun DiagnosticsScreen(
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     val monospaceStyle = monospaceSmallStyle()
+    val recentErrors = remember(logEntries) {
+        logEntries
+            .filter { it.level == LogLevel.WARN || it.level == LogLevel.ERROR }
+            .takeLast(3)
+    }
+    val hasResults = results.isNotEmpty()
 
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -812,12 +813,12 @@ fun DiagnosticsScreen(
                 .consumeWindowInsets(padding),
             scrollState = scrollState,
         ) {
-            // --- Server summary: flat row + one-line stats -------------------------------
+            // --- Server status: dot + one-line state + single Stop/Start button -----------
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
-                    .defaultMinSize(minHeight = 56.dp),
+                    .defaultMinSize(minHeight = 52.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -828,240 +829,228 @@ fun DiagnosticsScreen(
                     modifier = Modifier.weight(1f),
                 )
                 if (running) {
-                    FilledTonalButton(
+                    PillButton(
+                        text = stringResource(R.string.stop),
                         onClick = { ServerController.stop(context) },
-                        modifier = Modifier.height(48.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                    ) {
-                        Text(stringResource(R.string.stop), style = MaterialTheme.typography.labelLarge)
-                    }
+                        variant = ButtonVariant.TONAL,
+                    )
                 } else {
-                    FilledTonalButton(
+                    PillButton(
+                        text = stringResource(R.string.start),
                         onClick = { ServerController.start(context) },
+                        variant = ButtonVariant.TONAL,
                         enabled = state !is ServerState.Starting,
-                        modifier = Modifier.height(48.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                    ) {
-                        Text(stringResource(R.string.start), style = MaterialTheme.typography.labelLarge)
-                    }
+                    )
                 }
             }
             Text(
                 text = stringResource(
-                    R.string.diagnostics_summary_line,
-                    stats.startedAt?.let { formatUptimeMs(stats.uptimeMs(statsNow)) } ?: "—",
+                    R.string.diagnostics_summary,
+                    uptimeText,
                     stats.totalRequests,
                     formatBytes(stats.bytesSent),
                 ),
-                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
             )
-            HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+            QtideDivider(modifier = Modifier.padding(top = 12.dp))
 
-            // --- Tests: one flat row per source, Run all above the block ----------------
+            // --- Tests: one block per source, Run all in the header -----------------------
             SectionHeader(
-                title = stringResource(R.string.diagnostics_tests_title),
+                title = stringResource(R.string.diagnostics_tests_section),
                 action = {
-                    TextButton(
+                    TextActionButton(
+                        text = if (runAllActive) {
+                            stringResource(R.string.diagnostics_running_count, runAllDone, runAllTotal)
+                        } else {
+                            stringResource(R.string.diagnostics_run_all)
+                        },
                         onClick = { diag.toggleRunAll(base, running) },
                         enabled = runAllActive || (running && runningTest == null),
-                    ) {
-                        if (runAllActive) {
-                            Text(stringResource(R.string.diagnostics_running_count, runAllDone, runAllTotal))
-                        } else {
-                            Text(stringResource(R.string.diagnostics_run_all))
-                        }
-                    }
+                    )
                 },
             )
-            DiagSource.entries.forEachIndexed { index, source ->
-                TestRow(
+            DiagSource.entries.forEach { source ->
+                SourceBlock(
                     source = source,
                     runningTest = runningTest,
                     enabled = running && runningTest == null && !runAllActive,
                     onRun = { diag.runSingle(it, base, running) },
                 )
-                if (index < DiagSource.entries.lastIndex) HorizontalDivider()
             }
 
-            // --- Results: live plain rows + single action group in the header ------------
-            if (results.isNotEmpty()) {
-                SectionHeader(
-                    title = stringResource(R.string.diagnostics_results_title),
-                    action = {
-                        Row {
-                            QtideIconButton(
-                                iconRes = R.drawable.ic_symbol_content_copy,
-                                contentDescription = stringResource(R.string.diagnostics_copy_report),
-                                onClick = { copyAction.copyWithMessage(buildReport(), reportCopiedMsg) },
-                            )
-                            QtideIconButton(
-                                iconRes = R.drawable.ic_symbol_save,
-                                contentDescription = stringResource(R.string.diagnostics_save_report),
-                                onClick = {
-                                    pendingReport = buildReport()
-                                    saveLauncher.launch("qtide-report-${TextShare.stamp()}.txt")
-                                },
-                            )
-                            QtideIconButton(
-                                iconRes = R.drawable.ic_symbol_share,
-                                contentDescription = stringResource(R.string.diagnostics_share_report),
-                                onClick = {
-                                    val report = buildReport()
-                                    val ok = runCatching {
-                                        TextShare.shareText(context, "qtide-report", report, shareChooser)
-                                    }.isSuccess
-                                    if (!ok) copyAction.showMessage(reportShareFailedMsg)
-                                },
-                            )
-                            QtideIconButton(
-                                iconRes = R.drawable.ic_symbol_delete,
-                                contentDescription = stringResource(R.string.diagnostics_clear_results),
-                                onClick = { confirmClear = true },
-                            )
-                        }
-                    },
-                )
-                results.forEach { line ->
-                    AnimatedResultLine(
-                        text = LogMasker.mask(line, listOf(pathKey)),
-                        style = monospaceStyle,
-                    )
-                }
-            }
-
-            // --- Recent errors: filter chips + search + short flat list ------------------
+            // --- Results: always visible in a toned monospace box + 4 header icons --------
             SectionHeader(
-                title = stringResource(R.string.diagnostics_errors_title),
+                title = stringResource(R.string.diagnostics_results_section),
                 action = {
-                    TextButton(onClick = onOpenLogs) {
-                        Text(stringResource(R.string.diagnostics_all_logs))
+                    Row {
+                        QtideIconButton(
+                            iconRes = R.drawable.ic_symbol_content_copy,
+                            contentDescription = stringResource(R.string.diagnostics_result_copy),
+                            enabled = hasResults,
+                            onClick = { copyAction.copyWithMessage(buildReport(), reportCopiedMsg) },
+                        )
+                        QtideIconButton(
+                            iconRes = R.drawable.ic_symbol_save,
+                            contentDescription = stringResource(R.string.diagnostics_result_save),
+                            enabled = hasResults,
+                            onClick = {
+                                pendingReport = buildReport()
+                                saveLauncher.launch("qtide-report-${TextShare.stamp()}.txt")
+                            },
+                        )
+                        QtideIconButton(
+                            iconRes = R.drawable.ic_symbol_share,
+                            contentDescription = stringResource(R.string.diagnostics_result_share),
+                            enabled = hasResults,
+                            onClick = {
+                                val report = buildReport()
+                                val ok = runCatching {
+                                    TextShare.shareText(context, "qtide-report", report, shareChooser)
+                                }.isSuccess
+                                if (!ok) copyAction.showMessage(reportShareFailedMsg)
+                            },
+                        )
+                        QtideIconButton(
+                            iconRes = R.drawable.ic_symbol_delete,
+                            contentDescription = stringResource(R.string.diagnostics_result_clear),
+                            enabled = hasResults,
+                            onClick = { confirmClear = true },
+                        )
                     }
                 },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ErrorFilter.entries.forEach { filter ->
-                    FilterChip(
-                        selected = errorFilter == filter,
-                        onClick = { errorFilter = filter },
-                        label = { Text(stringResource(filter.labelRes)) },
+                if (hasResults) {
+                    results.forEach { line ->
+                        AnimatedResultLine(
+                            text = LogMasker.mask(line, listOf(pathKey)),
+                            style = monospaceStyle,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.diagnostics_results_empty),
+                        style = monospaceStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            OutlinedTextField(
-                value = errorQuery,
-                onValueChange = { errorQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                placeholder = { Text(stringResource(R.string.logs_search_placeholder)) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                textStyle = MaterialTheme.typography.bodyMedium,
+
+            // --- Recent errors: last three warn/error lines; filters live in Logs ---------
+            SectionHeader(
+                title = stringResource(R.string.diagnostics_recent_errors),
+                action = {
+                    TextActionButton(
+                        text = stringResource(R.string.diagnostics_all_logs),
+                        onClick = onOpenLogs,
+                    )
+                },
             )
-            val recent = remember(logEntries, errorFilter, errorQuery) {
-                val q = errorQuery.trim()
-                logEntries.filter { entry ->
-                    val levelOk = when (errorFilter) {
-                        ErrorFilter.ALL -> entry.level == LogLevel.WARN || entry.level == LogLevel.ERROR
-                        ErrorFilter.INFO -> entry.level == LogLevel.INFO
-                        ErrorFilter.WARN -> entry.level == LogLevel.WARN
-                        ErrorFilter.ERROR -> entry.level == LogLevel.ERROR
-                    }
-                    levelOk && (
-                        q.isEmpty() ||
-                            entry.tag.contains(q, ignoreCase = true) ||
-                            entry.message.contains(q, ignoreCase = true) ||
-                            entry.level.name.contains(q, ignoreCase = true)
-                        )
-                }.takeLast(5)
-            }
-            if (recent.isEmpty()) {
-                EmptyState(
-                    iconRes = R.drawable.ic_symbol_check_circle,
-                    title = stringResource(R.string.diagnostics_errors_empty),
+            if (recentErrors.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.diagnostics_errors_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                 )
             } else {
-                recent.forEachIndexed { index, entry ->
+                recentErrors.forEachIndexed { index, entry ->
                     LogLine(
                         entry = entry,
                         modifier = Modifier.padding(top = 4.dp),
                     )
-                    if (index < recent.lastIndex) {
+                    if (index < recentErrors.lastIndex) {
                         LogLineDivider()
                     }
                 }
             }
 
-            // --- Server statistics: flat section (no accordion) --------------------------
-            SectionHeader(
-                title = stringResource(R.string.diagnostics_stats_title),
-                action = {
-                    TextButton(onClick = { container.serverStats.reset() }) {
-                        Text(stringResource(R.string.diagnostics_stats_reset))
-                    }
-                },
-            )
-            Text(
-                text = stringResource(
-                    R.string.diagnostics_stats_summary,
-                    stats.startedAt?.let { formatUptimeMs(stats.uptimeMs(statsNow)) } ?: "—",
-                    stats.totalRequests,
-                    stats.activeRequests,
-                    stats.failedRequests,
-                    formatBytes(stats.bytesSent),
-                ),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            )
-            Spacer(Modifier.height(4.dp))
-            Service.entries.forEachIndexed { index, service ->
-                val s = stats.perService[service]
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 56.dp)
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    BrandTile(glyph = BrandGlyph.of(service), size = 32.dp)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = service.displayName,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = if (s == null || s.requests == 0L) {
-                                stringResource(R.string.diagnostics_stats_service_none)
-                            } else {
-                                stringResource(
-                                    R.string.diagnostics_stats_service,
-                                    s.requests,
-                                    formatBytes(s.bytesSent),
-                                    formatClock(s.lastRequestAt),
+            // --- Server statistics: collapsed accordion (closed by default) ---------------
+            ExpandableRow(
+                title = stringResource(R.string.diagnostics_stats_section),
+                expanded = statsOpen,
+                onToggle = { statsOpen = !statsOpen },
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(
+                            R.string.diagnostics_stats_summary,
+                            uptimeText,
+                            stats.totalRequests,
+                            stats.activeRequests,
+                            stats.failedRequests,
+                            formatBytes(stats.bytesSent),
+                        ),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                    Service.entries.forEachIndexed { index, service ->
+                        val s = stats.perService[service]
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            BrandTile(glyph = BrandGlyph.of(service), size = 32.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = service.displayName,
+                                    style = MaterialTheme.typography.bodyMedium,
                                 )
-                            },
+                                Text(
+                                    text = if (s == null || s.requests == 0L) {
+                                        stringResource(R.string.diagnostics_stats_service_none)
+                                    } else {
+                                        stringResource(
+                                            R.string.diagnostics_stats_service,
+                                            s.requests,
+                                            formatBytes(s.bytesSent),
+                                            formatClockSeconds(s.lastRequestAt),
+                                        )
+                                    },
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (index < Service.entries.lastIndex) QtideDivider()
+                    }
+                    stats.lastRequest?.let { last ->
+                        val svc = last.serviceSlug
+                            ?.let { Service.fromSlug(it) }
+                            ?.let { it.displayName }
+                            ?: stringResource(R.string.diagnostics_stats_server)
+                        Text(
+                            text = stringResource(R.string.diagnostics_stats_last_request, svc, last.endpoint, last.status),
                             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextActionButton(
+                            text = stringResource(R.string.diagnostics_reset),
+                            onClick = { confirmReset = true },
+                            danger = true,
                         )
                     }
                 }
-                if (index < Service.entries.lastIndex) HorizontalDivider()
-            }
-            stats.lastRequest?.let { last ->
-                val svc = last.serviceSlug
-                    ?.let { Service.fromSlug(it) }
-                    ?.let { it.displayName }
-                    ?: stringResource(R.string.diagnostics_stats_server)
-                Text(
-                    text = stringResource(R.string.diagnostics_stats_last, svc, last.endpoint, last.status),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
             }
 
             // --- Footer -------------------------------------------------------------------
@@ -1069,7 +1058,10 @@ fun DiagnosticsScreen(
                 text = stringResource(R.string.diagnostics_footer, QtideVersion.MANIFEST),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 24.dp, bottom = 24.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 20.dp, bottom = 24.dp),
             )
         }
     }
@@ -1078,7 +1070,7 @@ fun DiagnosticsScreen(
         ConfirmDialog(
             title = stringResource(R.string.diagnostics_clear_results_title),
             text = stringResource(R.string.diagnostics_clear_results_body),
-            confirmLabel = stringResource(R.string.logs_clear),
+            confirmLabel = stringResource(R.string.diagnostics_result_clear),
             onConfirm = {
                 diag.clearResults()
                 confirmClear = false
@@ -1087,57 +1079,57 @@ fun DiagnosticsScreen(
             onDismiss = { confirmClear = false },
         )
     }
+
+    if (confirmReset) {
+        ConfirmDialog(
+            title = stringResource(R.string.diagnostics_reset_confirm_title),
+            text = stringResource(R.string.diagnostics_reset_confirm_body),
+            confirmLabel = stringResource(R.string.diagnostics_reset),
+            onConfirm = {
+                confirmReset = false
+                container.serverStats.reset()
+            },
+            onDismiss = { confirmReset = false },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TestRow(
+private fun SourceBlock(
     source: DiagSource,
     runningTest: DiagTest?,
     enabled: Boolean,
     onRun: (DiagTest) -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BrandTile(glyph = source.glyph, size = 32.dp)
-        Text(
-            text = source.label,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            BrandTile(glyph = source.glyph, size = 32.dp)
+            Text(
+                text = source.label,
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
         FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (test in source.tests) {
-                val isRunning = runningTest == test
-                FilledTonalButton(
+                PillButton(
+                    text = stringResource(test.labelRes),
                     onClick = { onRun(test) },
+                    variant = ButtonVariant.TONAL,
                     enabled = enabled,
-                    modifier = Modifier.height(48.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp),
-                ) {
-                    if (isRunning) {
-                        CircularWavyProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    Text(
-                        text = stringResource(test.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
+                    loading = runningTest == test,
+                )
             }
         }
     }
@@ -1157,9 +1149,6 @@ private fun AnimatedResultLine(
         Text(
             text = text,
             style = style,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
         )
     }
 }

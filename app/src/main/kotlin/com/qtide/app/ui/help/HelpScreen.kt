@@ -96,7 +96,7 @@ fun HelpScreen(onBack: () -> Unit) {
     val stateLine = when (val state = serverState) {
         ServerState.Stopped -> stateStopped
         ServerState.Starting -> stateStarting
-        is ServerState.Running -> stringResource(R.string.diagnostics_state_running, state.port)
+        is ServerState.Running -> stringResource(R.string.diagnostics_status_running, state.port)
         is ServerState.PortBusy -> stringResource(R.string.diagnostics_state_port_busy, state.port)
         is ServerState.Error -> stringResource(R.string.diagnostics_state_error, state.message)
     }

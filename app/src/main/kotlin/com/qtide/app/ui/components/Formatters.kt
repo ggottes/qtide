@@ -40,3 +40,7 @@ fun formatBytes(bytes: Long): String {
 /** Local wall-clock time "HH:mm" for statistics rows. */
 fun formatClock(epochMs: Long, locale: Locale = Locale.getDefault()): String =
     SimpleDateFormat("HH:mm", locale).format(Date(epochMs))
+
+/** Local wall-clock time "HH:mm:ss" for per-service statistics rows. */
+fun formatClockSeconds(epochMs: Long, locale: Locale = Locale.getDefault()): String =
+    SimpleDateFormat("HH:mm:ss", locale).format(Date(epochMs))

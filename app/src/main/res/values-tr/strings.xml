@@ -355,15 +355,8 @@
 
     <!-- Tanılama -->
     <string name="diagnostics_title">Tanılama</string>
-    <string name="diagnostics_summary_line">Çalışma süresi %1$s · %2$d istek · %3$s gönderildi</string>
-    <string name="diagnostics_tests_title">Testler</string>
     <string name="diagnostics_run_all">Tümünü çalıştır</string>
     <string name="diagnostics_running_count">Çalışıyor %1$d/%2$d</string>
-    <string name="diagnostics_results_title">Sonuçlar</string>
-    <string name="diagnostics_copy_report">Raporu kopyala</string>
-    <string name="diagnostics_save_report">Raporu kaydet</string>
-    <string name="diagnostics_share_report">Raporu paylaş</string>
-    <string name="diagnostics_clear_results">Sonuçları temizle</string>
     <string name="diagnostics_clear_results_title">Sonuçlar temizlensin mi?</string>
     <string name="diagnostics_clear_results_body">Bu ekrandaki test sonuçları kaldırılacak.</string>
     <string name="diagnostics_results_cleared">Sonuçlar temizlendi</string>
@@ -371,10 +364,9 @@
     <string name="diagnostics_report_saved">Rapor kaydedildi</string>
     <string name="diagnostics_report_save_failed">Rapor kaydedilemedi.</string>
     <string name="diagnostics_report_share_failed">Rapor paylaşılamadı.</string>
-    <string name="diagnostics_errors_title">Son hatalar</string>
     <string name="diagnostics_errors_empty">Son hata yok</string>
     <string name="diagnostics_all_logs">Tüm loglar</string>
-    <string name="diagnostics_footer">Qtide · Yerel medya sunucusu · %1$s</string>
+    <string name="diagnostics_footer">Qtide — Yerel medya sunucusu — %1$s</string>
 
     <!-- Giriş (ortak) -->
     <string name="signin_other_methods">Diğer yöntemler</string>
@@ -513,7 +505,6 @@
     <!-- Tanılama testleri -->
     <string name="diagnostics_state_stopped">Durduruldu</string>
     <string name="diagnostics_state_starting">Başlatılıyor…</string>
-    <string name="diagnostics_state_running">Çalışıyor · 127.0.0.1:%1$d</string>
     <string name="diagnostics_state_port_busy">Port dolu · %1$d</string>
     <string name="diagnostics_state_error">Hata · %1$s</string>
     <string name="diagnostics_test_manifest">Manifest</string>
@@ -581,12 +572,9 @@
     <string name="diagnostics_tidal_stream_line">Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
 
     <!-- Sunucu istatistikleri -->
-    <string name="diagnostics_stats_title">Sunucu istatistikleri</string>
-    <string name="diagnostics_stats_reset">Sıfırla</string>
     <string name="diagnostics_stats_summary">Çalışma süresi %1$s · %2$d istek · %3$d etkin · %4$d başarısız · %5$s gönderildi</string>
     <string name="diagnostics_stats_service">%1$d istek · %2$s · %3$s</string>
     <string name="diagnostics_stats_service_none">İstek yok</string>
-    <string name="diagnostics_stats_last">Son istek: %1$s · %2$s · %3$d</string>
     <string name="diagnostics_stats_server">Sunucu</string>
 
     <string name="settings_general_title">Genel</string>
@@ -623,4 +611,21 @@
     <string name="backup_included_key">Bağlantı anahtarı</string>
     <string name="backup_excluded_cache">Önbellek</string>
     <string name="backup_excluded_logs">Loglar</string>
+
+    <string name="diagnostics_summary">Çalışma süresi %1$s · %2$d istek · %3$s gönderildi</string>
+    <string name="diagnostics_tests_section">Testler</string>
+    <string name="diagnostics_results_section">Sonuçlar</string>
+    <string name="diagnostics_result_copy">Raporu kopyala</string>
+    <string name="diagnostics_result_save">Raporu kaydet</string>
+    <string name="diagnostics_result_share">Raporu paylaş</string>
+    <string name="diagnostics_result_clear">Sonuçları temizle</string>
+    <string name="diagnostics_results_empty">Henüz test çalıştırılmadı</string>
+    <string name="diagnostics_recent_errors">Son hatalar</string>
+    <string name="diagnostics_stats_section">Sunucu istatistikleri</string>
+    <string name="diagnostics_stats_last_request">Son istek: %1$s · %2$s · %3$d</string>
+    <string name="diagnostics_reset">Sıfırla</string>
+    <string name="diagnostics_reset_confirm_title">İstatistikler sıfırlansın mı?</string>
+    <string name="diagnostics_reset_confirm_body">Bu sunucu çalışmasının istek sayıları temizlenecek. Çalışma süresi işlemeye devam eder.</string>
+    <string name="diagnostics_status_running">Çalışıyor — 127.0.0.1:%1$d</string>
+    <string name="diagnostics_share_report">Raporu paylaş</string>
 </resources>
