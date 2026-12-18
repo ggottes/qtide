@@ -2,7 +2,6 @@ package com.qtide.app.ui.settings
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -70,6 +69,7 @@ import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.update.UpdateRepository
 import com.qtide.app.update.UpdateState
+import com.qtide.app.util.appVersionCode
 import com.qtide.core.util.QtideVersion
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -97,7 +97,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
     val linkCopied = stringResource(R.string.help_link_copied)
     val installFailed = stringResource(R.string.updates_installer_failed)
     val noNotes = stringResource(R.string.updates_no_notes)
-    val versionCode = remember { packageVersionCode(context) }
+    val versionCode = remember { appVersionCode(context) }
     var canInstall by remember { mutableStateOf(container.updates.canInstallFromThisSource()) }
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
@@ -443,13 +443,3 @@ internal fun checkedAgoText(checkedAt: Long, now: Long): String {
     }
 }
 
-/** Installed versionCode (long form on API 28+). */
-private fun packageVersionCode(context: Context): Long = runCatching {
-    val info = context.packageManager.getPackageInfo(context.packageName, 0)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        info.longVersionCode
-    } else {
-        @Suppress("DEPRECATION")
-        info.versionCode.toLong()
-    }
-}.getOrDefault(0L)

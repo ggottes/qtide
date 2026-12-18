@@ -264,7 +264,7 @@
     <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord arama/stream istekleri imza doğrulaması ister; Mochy etkilenmez.</string>
     <string name="settings_onboarding_again">Onboarding\'i yeniden göster</string>
     <string name="settings_support_section">Destek ve hakkında</string>
-    <string name="settings_about_version">Sürüm: %1$s</string>
+    <string name="settings_about_version">Sürüm %1$s</string>
     <string name="settings_about_link">https://github.com/ggottes/qtide</string>
 
     <!-- Yedek -->

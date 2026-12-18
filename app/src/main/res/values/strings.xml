@@ -264,7 +264,7 @@
     <string name="settings_bitchord_auth_note">Off by default. When on, BitChord search/stream requests require signature verification; Mochy is not affected.</string>
     <string name="settings_onboarding_again">Show onboarding again</string>
     <string name="settings_support_section">Support &amp; about</string>
-    <string name="settings_about_version">Version: %1$s</string>
+    <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_link">https://github.com/ggottes/qtide</string>
 
     <!-- Backup -->

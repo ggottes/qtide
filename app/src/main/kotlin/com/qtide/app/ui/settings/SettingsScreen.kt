@@ -76,6 +76,7 @@ import com.qtide.app.ui.theme.ThemeMode
 import com.qtide.app.update.UpdateInfo
 import com.qtide.app.update.UpdateState
 import com.qtide.app.util.AppLocale
+import com.qtide.app.util.appVersionCode
 import com.qtide.core.util.QtideVersion
 
 /**
@@ -383,7 +384,10 @@ fun SettingsScreen(
             )
             HorizontalDivider()
             FlatRow(
-                title = stringResource(R.string.settings_about_version, QtideVersion.MANIFEST),
+                title = stringResource(
+                    R.string.settings_about_version,
+                    "${QtideVersion.MANIFEST} (${appVersionCode(context)})",
+                ),
                 iconRes = R.drawable.ic_symbol_info,
             )
             Spacer(Modifier.height(24.dp))

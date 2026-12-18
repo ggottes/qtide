@@ -3,6 +3,54 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.3.0 - 18.12.2026
+
+UI redesign phases 2–10 (`qtide-ui-tasarim-plani.md`): the app moves to the new Material 3
+Expressive design system, adds LastWave target support, richer diagnostics/logs, a Help center,
+encrypted backups, update checking and a crypto donation page. The `/<K>/<svc>` and
+`/<K>/bc/<svc>` protocols, account storage and `pathKey` are unchanged; existing accounts,
+settings and cache are kept. UI strings default to English with Turkish (`values-tr`)
+maintained at full key parity (548 keys each).
+
+### Navigation, Home and onboarding
+- **Shell and Home:** bottom tabs Home / Connections / Settings with a 600 dp centered content
+  column, single emphasized HERO surface per page, staggered entrance animations and flat
+  list rows. Home shows the server hero with live stats (uptime, requests, bytes sent),
+  target selection, a 2×2 quick-action grid, accent-colored service rows and account health.
+- **Account health and notifications:** lightweight per-account health checks (last check,
+  cooldown, batch verify) and notification actions limited to Restart / Stop.
+- **Onboarding:** dynamic 6/7-step flow with a language step (English / Türkçe, always shown
+  in their own language), flat step progress and the single emphasized action card.
+
+### Targets and services
+- **LastWave support:** new target routes/protocol handling and UI alongside Mochy and
+  BitChord; supported services are Deezer, Qobuz and Tidal.
+- **Diagnostics & Logs:** flat grouped tests with a single result action group, stream/range
+  diagnostics, log level filters, search, copy and "save log to file".
+
+### Help, backup, updates and donations
+- **Help center:** searchable, expandable topics parsed from bundled English/Turkish
+  markdown, with a "Still need help?" card that opens GitHub or copies a diagnostics report.
+- **Encrypted backup (`.qtidebak`):** export and two-step import over settings, accounts and
+  secrets. Envelope `qtide-backup` v1, PBKDF2-HMAC-SHA256 (210 000 iterations), AES-256-GCM
+  with bound AAD; health state resets and the server restarts after a restore.
+- **Updates:** Settings → Updates checks `ggottes/qtide` GitHub Releases (at most once per
+  24 h on launch, can be turned off), shows release notes, streams the APK to
+  `files/updates/` with progress/cancel, verifies SHA-256 (or size) and hands it to the
+  system installer via FileProvider and `REQUEST_INSTALL_PACKAGES`. A dismissible banner on
+  Home and an emphasized Settings row surface available updates. With the repository private
+  (no releases yet) the check ends in a friendly "Could not check for updates" state.
+- **Donate:** "Support Qtide" page with configurable crypto addresses (`DonationConfig`),
+  full-address copy boxes, a network warning and a voluntary-donation footnote. No payments
+  happen in the app; blank addresses are hidden.
+
+### Version and tests
+- Version `1.3.0` / `versionCode 7` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+  `HttpClient.USER_AGENT`); Settings shows `Version 1.3.0 (7)`.
+- New tests: `UpdateRepositoryTest` (release JSON parsing, 404 vs. error, draft/prerelease
+  skip, asset/digest selection, version comparison) and `DonationConfigTest`;
+  `:core:test`, `:app:testDebugUnitTest`, `:app:lintDebug` and `:app:assembleDebug` green.
+
 ## 1.2.0 - 18.12.2026
 
 Tidal Hi-Res playback fix and Dolby Atmos support. Mochy code, the `/<K>/<svc>` and
