@@ -323,7 +323,7 @@
 
     <!-- Help -->
     <string name="help_title">Help &amp; troubleshooting</string>
-    <string name="help_search_placeholder">Search help…</string>
+    <string name="help_search_placeholder">Search help</string>
     <string name="help_clear_search">Clear search</string>
     <string name="help_no_results">No results</string>
     <string name="help_no_results_hint">Nothing matched \"%1$s\". Try another word.</string>
@@ -614,7 +614,7 @@
 
     <string name="backup_import_action">Import from file</string>
     <string name="backup_dialog_create">Create</string>
-    <string name="backup_included_title">What's in a backup?</string>
+    <string name="backup_included_title">What\'s in a backup?</string>
     <string name="backup_included_group">Included</string>
     <string name="backup_excluded_group">Not included</string>
     <string name="backup_included_settings">Settings</string>

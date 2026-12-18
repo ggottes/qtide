@@ -1,7 +1,6 @@
 package com.qtide.app.ui.help
 
 import android.content.Intent
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,8 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,15 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -37,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -52,15 +45,16 @@ import com.qtide.app.data.LogLevel
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.CenteredContent
-import com.qtide.app.ui.components.EmphasizedCard
-import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.EmptyState
 import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FlatRow
 import com.qtide.app.ui.components.MarkdownText
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideIconButton
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
+import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.util.AppLocale
@@ -68,9 +62,9 @@ import com.qtide.app.util.SupportReport
 import kotlinx.coroutines.launch
 
 /**
- * Help & troubleshooting: search field, flat expandable topics parsed from the bundled
- * help markdown (browse mode) or a flat list of matching entries (search mode), followed by
- * the single emphasized "Still need help?" card with GitHub links and a report copy action.
+ * Help & troubleshooting (mockup phone 12): rounded search field, five flat accordions parsed
+ * from the bundled help markdown (closed by default; search shows a flat list of matching
+ * entries), then three flat rows for issue, docs and copying the diagnostics report.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -189,7 +183,7 @@ fun HelpScreen(onBack: () -> Unit) {
                     null
                 },
                 singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.extraLarge,
                 textStyle = MaterialTheme.typography.bodyMedium,
             )
 
@@ -210,30 +204,21 @@ fun HelpScreen(onBack: () -> Unit) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp),
+                                .padding(top = 10.dp),
                         ) {
+                            QtideDivider()
                             matches.forEachIndexed { index, match ->
-                                if (index > 0) {
-                                    HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
-                                }
-                                Text(
-                                    text = match.topicTitle,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = if (index > 0) 12.dp else 0.dp),
+                                FlatRow(
+                                    title = match.item.title,
+                                    supporting = HelpDocument.snippet(match.item.plainText, trimmed),
                                 )
-                                Text(
-                                    text = match.item.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
-                                )
-                                MarkdownText(markdown = match.item.body)
+                                if (index < matches.lastIndex) QtideDivider()
                             }
                         }
                     }
                 } else {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                        QtideDivider(modifier = Modifier.padding(top = 10.dp))
                         topics.forEachIndexed { index, topic ->
                             ExpandableRow(
                                 title = topic.title,
@@ -258,70 +243,37 @@ fun HelpScreen(onBack: () -> Unit) {
                                 }
                             }
                             if (index < topics.lastIndex) {
-                                HorizontalDivider()
+                                QtideDivider()
                             }
                         }
                     }
                 }
             }
 
-            EmphasizedCard(
-                modifier = Modifier.padding(top = 20.dp),
-                tone = EmphasizedTone.HERO,
-            ) {
-                Text(
-                    text = stringResource(R.string.help_still_need),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                OutlinedButton(
-                    onClick = { openUrl(SupportReport.ISSUES_URL) },
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                ) {
-                    CardLinkContent(
-                        iconRes = R.drawable.ic_symbol_open_in_new,
-                        label = stringResource(R.string.help_report_issue),
-                    )
-                }
-                CardLinkButton(
-                    iconRes = R.drawable.ic_symbol_open_in_new,
-                    label = stringResource(R.string.help_troubleshooting_docs),
-                    onClick = { openUrl(SupportReport.TROUBLESHOOTING_URL) },
-                )
-                CardLinkButton(
-                    iconRes = R.drawable.ic_symbol_content_copy,
-                    label = stringResource(R.string.help_copy_report),
-                    onClick = { copyReport() },
-                )
-            }
+            SectionHeader(
+                title = stringResource(R.string.help_still_need),
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            FlatRow(
+                title = stringResource(R.string.help_report_issue),
+                iconRes = R.drawable.ic_symbol_bug_report,
+                trailingIconRes = R.drawable.ic_symbol_open_in_new,
+                onClick = { openUrl(SupportReport.ISSUES_URL) },
+            )
+            QtideDivider()
+            FlatRow(
+                title = stringResource(R.string.help_troubleshooting_docs),
+                iconRes = R.drawable.ic_symbol_help,
+                trailingIconRes = R.drawable.ic_symbol_open_in_new,
+                onClick = { openUrl(SupportReport.TROUBLESHOOTING_URL) },
+            )
+            QtideDivider()
+            FlatRow(
+                title = stringResource(R.string.help_copy_report),
+                iconRes = R.drawable.ic_symbol_content_copy,
+                onClick = { copyReport() },
+            )
             Spacer(Modifier.height(24.dp))
         }
-    }
-}
-
-@Composable
-private fun CardLinkButton(
-    @DrawableRes iconRes: Int,
-    label: String,
-    onClick: () -> Unit,
-) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-    ) {
-        CardLinkContent(iconRes = iconRes, label = label)
-    }
-}
-
-@Composable
-private fun CardLinkContent(@DrawableRes iconRes: Int, label: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        SymbolIcon(iconRes = iconRes, contentDescription = null, size = 18.dp)
-        Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
     }
 }

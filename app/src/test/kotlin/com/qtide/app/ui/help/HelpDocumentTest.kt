@@ -74,12 +74,45 @@ class HelpDocumentTest {
             val topics = HelpDocument.parse(markdown)
             assertTrue("$name should have topics", topics.size >= 5)
             assertTrue("$name should have items", topics.sumOf { it.items.size } >= 15)
-            val legacyWords = listOf("qobuz" + ".html", "github" + ".io", "." + "zip", "zip " + "module")
+            val legacyWords = listOf(
+                "qobuz" + ".html",
+                "deezer" + ".html",
+                "tidal" + ".html",
+                "github" + ".io",
+                "." + "zip",
+                "zip " + "module",
+                "Connections tab",
+                "Bağlantılar sekmesi",
+                "Show onboarding again",
+                "Onboarding'i yeniden göster",
+            )
             for (legacy in legacyWords) {
                 assertTrue("$name must not mention $legacy", !markdown.contains(legacy, ignoreCase = true))
             }
             assertTrue("$name should mention LastWave", markdown.contains("LastWave"))
+            val expectedTopics = if (name == "help_tr.md") {
+                listOf("Sunucu ve bağlantı", "Hesaplar", "Uygulamalar ve bağlantılar", "BitChord", "Gizlilik ve veriler")
+            } else {
+                listOf("Server and connection", "Accounts", "Apps and connections", "BitChord", "Privacy and data")
+            }
+            assertEquals(expectedTopics, topics.map { it.title })
+            if (name == "help_tr.md") {
+                assertTrue("TR help should say Eklentiler", markdown.contains("Eklentiler"))
+            } else {
+                assertTrue("EN help should say Add-ons", markdown.contains("Add-ons"))
+            }
         }
+    }
+
+    @Test
+    fun `search snippet centers on the hit and collapses whitespace`() {
+        val text = "First line\n\nsecond line with the NEEDLE inside it and more words after that"
+        val snippet = HelpDocument.snippet(text, "needle", radius = 12)
+        assertTrue(snippet.contains("NEEDLE"))
+        assertTrue(snippet.startsWith("…"))
+        assertTrue(snippet.endsWith("…"))
+        assertTrue(!snippet.contains("\n"))
+        assertEquals("short text", HelpDocument.snippet("short   text", "zzz"))
     }
 
     @Test

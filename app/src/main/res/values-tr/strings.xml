@@ -323,7 +323,7 @@
 
     <!-- Yardım -->
     <string name="help_title">Yardım ve sorun giderme</string>
-    <string name="help_search_placeholder">Yardımda ara…</string>
+    <string name="help_search_placeholder">Yardımda ara</string>
     <string name="help_clear_search">Aramayı temizle</string>
     <string name="help_no_results">Sonuç yok</string>
     <string name="help_no_results_hint">\"%1$s\" ile eşleşen bir şey yok. Başka bir kelime dene.</string>
@@ -598,7 +598,7 @@
     <string name="settings_about_summary">Yardım, destek, sürüm</string>
     <string name="settings_storage_section">Depolama</string>
     <string name="settings_app_section">Uygulama</string>
-    <string name="settings_donate">Qtide'yi destekle (kripto)</string>
+    <string name="settings_donate">Qtide\'yi destekle (kripto)</string>
     <string name="settings_github">GitHub</string>
     <string name="settings_github_sub">github.com/ggottes/qtide</string>
     <string name="settings_github_url">https://github.com/ggottes/qtide</string>

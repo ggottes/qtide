@@ -89,6 +89,26 @@ object HelpDocument {
         }
     }
 
+    /**
+     * Short plain-text excerpt around the first hit of [query] for the search results list,
+     * with ellipses where text was cut. Whitespace (including markdown line breaks) collapses.
+     */
+    fun snippet(plainText: String, query: String, radius: Int = 70): String {
+        val text = plainText.replace(Regex("\\s+"), " ").trim()
+        val q = query.trim()
+        val hit = if (q.isEmpty()) -1 else text.indexOf(q, ignoreCase = true)
+        if (hit < 0) {
+            return if (text.length > radius * 2) text.take(radius * 2).trimEnd() + "…" else text
+        }
+        val start = (hit - radius).coerceAtLeast(0)
+        val end = (hit + q.length + radius).coerceAtMost(text.length)
+        return buildString {
+            if (start > 0) append('…')
+            append(text.substring(start, end).trim())
+            if (end < text.length) append('…')
+        }
+    }
+
     private fun plain(markdown: String): String = buildString {
         for (block in MarkdownParser.parse(markdown)) {
             append(MarkdownParser.plain(block.spans))
