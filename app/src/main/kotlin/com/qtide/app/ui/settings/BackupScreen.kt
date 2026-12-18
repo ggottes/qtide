@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,16 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -57,10 +57,14 @@ import com.qtide.app.backup.BackupFormatException
 import com.qtide.app.backup.BackupSummary
 import com.qtide.app.backup.BackupVersionException
 import com.qtide.app.backup.ParsedBackup
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
+import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FullWidthButton
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideIconButton
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
@@ -100,6 +104,7 @@ fun BackupScreen(onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     var exportDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var includedOpen by rememberSaveable { mutableStateOf(false) }
     // Survives rotation/process death while the system file picker is in front; "" means none.
     var exportPassword by rememberSaveable { mutableStateOf("") }
 
@@ -228,7 +233,20 @@ fun BackupScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SymbolIcon(iconRes = R.drawable.ic_symbol_upload, contentDescription = null)
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            SymbolIcon(
+                                iconRes = R.drawable.ic_symbol_upload,
+                                contentDescription = null,
+                                size = 22.dp,
+                            )
+                        }
+                    }
                     Text(
                         text = stringResource(R.string.backup_export_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -239,31 +257,32 @@ fun BackupScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                FilledTonalButton(
+                FullWidthButton(
+                    text = stringResource(R.string.backup_export_action),
                     onClick = { exportDialogOpen = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.backup_create))
-                }
+                    variant = ButtonVariant.TONAL,
+                )
             }
 
-            Column(modifier = Modifier.padding(top = 16.dp)) {
+            Column(modifier = Modifier.padding(top = 18.dp)) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 ) {
                     SymbolIcon(
                         iconRes = R.drawable.ic_symbol_download,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.backup_import_title),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
                             text = stringResource(R.string.backup_import_body),
@@ -272,50 +291,40 @@ fun BackupScreen(onBack: () -> Unit) {
                         )
                     }
                 }
-                OutlinedButton(
+                FullWidthButton(
+                    text = stringResource(R.string.backup_import_action),
                     onClick = { openLauncher.launch(arrayOf("*/*")) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                ) {
-                    Text(stringResource(R.string.backup_import_button))
+                    variant = ButtonVariant.OUTLINE,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+
+            QtideDivider(modifier = Modifier.padding(top = 18.dp))
+            ExpandableRow(
+                title = stringResource(R.string.backup_included_title),
+                expanded = includedOpen,
+                onToggle = { includedOpen = !includedOpen },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BackupItemGroup(
+                        title = stringResource(R.string.backup_included_group),
+                        items = listOf(
+                            stringResource(R.string.backup_included_settings),
+                            stringResource(R.string.backup_included_accounts),
+                            stringResource(R.string.backup_included_sessions),
+                            stringResource(R.string.backup_included_key),
+                        ),
+                    )
+                    BackupItemGroup(
+                        title = stringResource(R.string.backup_excluded_group),
+                        items = listOf(
+                            stringResource(R.string.backup_excluded_cache),
+                            stringResource(R.string.backup_excluded_logs),
+                        ),
+                    )
                 }
             }
-
-            HorizontalDivider(modifier = Modifier.padding(top = 20.dp))
-
-            Row(
-                modifier = Modifier.padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SymbolIcon(
-                    iconRes = R.drawable.ic_symbol_info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = 20.dp,
-                )
-                Text(
-                    text = stringResource(R.string.backup_password_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
-
-            Text(
-                text = stringResource(R.string.backup_included),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Text(
-                text = stringResource(R.string.backup_excluded),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            QtideDivider()
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -415,7 +424,7 @@ private fun ExportPasswordDialog(
                 onClick = { onConfirm(password.toCharArray()) },
                 enabled = valid,
             ) {
-                Text(stringResource(R.string.backup_export_action))
+                Text(stringResource(R.string.backup_dialog_create))
             }
         },
         dismissButton = {
@@ -424,6 +433,36 @@ private fun ExportPasswordDialog(
             }
         },
     )
+}
+
+/** Labeled group of short bullet items inside the "What's in a backup?" accordion. */
+@Composable
+private fun BackupItemGroup(title: String, items: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        items.forEach { item ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(4.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    content = {},
+                )
+                Text(
+                    text = item,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 @Composable

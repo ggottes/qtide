@@ -1,9 +1,7 @@
 package com.qtide.app.ui.settings
 
-import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,8 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -52,18 +48,20 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtide.app.AppContainer
 import com.qtide.app.R
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.FlatRow
+import com.qtide.app.ui.components.FullWidthButton
 import com.qtide.app.ui.components.MarkdownText
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.SwitchRow
 import com.qtide.app.ui.components.SymbolIcon
-import com.qtide.app.ui.components.emphasizedColors
 import com.qtide.app.ui.components.formatBytes
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
@@ -75,9 +73,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Updates: one state card that morphs through the whole lifecycle (idle → checking → up to
- * date / update available → downloading → ready to install / failed) with an animated tone,
- * the automatic-check switch, the release notes of the available update and a flat GitHub link.
+ * Updates (mockup phone 10): one emphasized primary card that morphs through the whole
+ * lifecycle (idle → checking → up to date / update available → downloading → ready to
+ * install / failed) with a single main button per state, the automatic-check switch, the
+ * release notes as a plain bullet list and a flat GitHub link.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -126,14 +125,6 @@ fun UpdatesScreen(onBack: () -> Unit) {
         }
     }
 
-    val tone = when (state) {
-        UpdateState.Idle, UpdateState.Checking, is UpdateState.UpToDate -> EmphasizedTone.HERO
-        is UpdateState.Available, is UpdateState.Downloading, is UpdateState.Downloaded -> EmphasizedTone.PRIMARY
-        is UpdateState.DownloadFailed, is UpdateState.CheckFailed -> EmphasizedTone.ERROR
-    }
-    val target = emphasizedColors(tone)
-    val containerColor by animateColorAsState(target.container, tween(320), label = "updateCardContainer")
-    val contentColor by animateColorAsState(target.content, tween(320), label = "updateCardContent")
     val info = when (val current = state) {
         is UpdateState.Available -> current.info
         is UpdateState.Downloading -> current.info
@@ -162,8 +153,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
         ) {
             EmphasizedCard(
                 modifier = Modifier.padding(top = 8.dp),
-                containerColor = containerColor,
-                contentColor = contentColor,
+                tone = EmphasizedTone.PRIMARY,
             ) {
                 AnimatedContent(
                     targetState = state,
@@ -173,11 +163,10 @@ fun UpdatesScreen(onBack: () -> Unit) {
                 ) { current ->
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         UpdateCardContent(
                             state = current,
-                            contentColor = contentColor,
                             versionCode = versionCode,
                             now = now,
                             canInstall = canInstall,
@@ -200,23 +189,19 @@ fun UpdatesScreen(onBack: () -> Unit) {
                     settings.updateAutoCheck = enabled
                     if (enabled) container.updates.autoCheckIfDue()
                 },
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 6.dp),
             )
+            QtideDivider()
 
             if (info != null) {
                 SectionHeader(title = stringResource(R.string.updates_whats_new))
-                Text(
-                    text = info.version,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 MarkdownText(
                     markdown = info.notes.ifBlank { noNotes },
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
 
-            HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
+            QtideDivider(modifier = Modifier.padding(top = 16.dp))
             FlatRow(
                 title = stringResource(R.string.updates_view_on_github),
                 iconRes = R.drawable.ic_symbol_open_in_new,
@@ -241,7 +226,6 @@ private fun updateStateKey(state: UpdateState): Int = when (state) {
 @Composable
 private fun UpdateCardContent(
     state: UpdateState,
-    contentColor: Color,
     versionCode: Long,
     now: Long,
     canInstall: Boolean,
@@ -251,34 +235,39 @@ private fun UpdateCardContent(
     onInstall: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     val muted = contentColor.copy(alpha = 0.8f)
     when (state) {
         UpdateState.Idle -> {
-            CardHeader(stringResource(R.string.updates_status_current), contentColor)
+            CardHeader(stringResource(R.string.updates_status_current))
             VersionHeadline(QtideVersion.MANIFEST)
             CardSupport(stringResource(R.string.updates_version_code, versionCode), muted)
-            CardAction(stringResource(R.string.updates_check_button), onCheck)
+            CardAction(stringResource(R.string.updates_check_button), ButtonVariant.FILLED, onCheck)
         }
         UpdateState.Checking -> {
-            CardHeader(stringResource(R.string.updates_status_checking), contentColor, loading = true)
+            CardHeader(stringResource(R.string.updates_status_checking), loading = true)
             VersionHeadline(QtideVersion.MANIFEST)
             CardSupport(stringResource(R.string.updates_version_code, versionCode), muted)
         }
         is UpdateState.UpToDate -> {
             val lastCheck = stringResource(R.string.updates_checked_label, checkedAgoText(state.checkedAt, now))
-            CardHeader(stringResource(R.string.updates_status_up_to_date), contentColor)
+            CardHeader(stringResource(R.string.updates_status_up_to_date))
             VersionHeadline(state.version)
             CardSupport(stringResource(R.string.updates_version_checked, versionCode, lastCheck), muted)
-            CardAction(stringResource(R.string.updates_check_button), onCheck)
+            CardAction(
+                stringResource(R.string.updates_action_check_again),
+                ButtonVariant.TONAL,
+                onCheck,
+            )
         }
         is UpdateState.Available -> {
             val size = state.info.apk?.size ?: 0L
-            CardHeader(stringResource(R.string.updates_status_available), contentColor)
+            CardHeader(stringResource(R.string.updates_status_available))
             VersionHeadline(state.info.version)
             CardSupport(
                 if (size > 0L) {
                     stringResource(
-                        R.string.updates_available_support,
+                        R.string.updates_version_transition,
                         QtideVersion.MANIFEST,
                         state.info.version,
                         formatBytes(size),
@@ -292,7 +281,11 @@ private fun UpdateCardContent(
                 },
                 muted,
             )
-            CardAction(stringResource(R.string.updates_download_button), onDownload)
+            CardAction(
+                stringResource(R.string.updates_action_download),
+                ButtonVariant.FILLED,
+                onDownload,
+            )
         }
         is UpdateState.Downloading -> {
             val total = state.totalBytes
@@ -302,7 +295,7 @@ private fun UpdateCardContent(
                 0f
             }
             val animated by animateFloatAsState(fraction, tween(160), label = "updateProgress")
-            CardHeader(stringResource(R.string.updates_status_downloading), contentColor, loading = true)
+            CardHeader(stringResource(R.string.updates_downloading))
             VersionHeadline(state.info.version)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -337,13 +330,21 @@ private fun UpdateCardContent(
                 },
                 muted,
             )
-            CardAction(stringResource(R.string.cancel), onCancel)
+            CardAction(
+                stringResource(R.string.updates_action_cancel),
+                ButtonVariant.OUTLINE,
+                onCancel,
+            )
         }
         is UpdateState.Downloaded -> {
-            CardHeader(stringResource(R.string.updates_status_downloaded), contentColor)
+            CardHeader(stringResource(R.string.updates_ready))
             VersionHeadline(state.info.version)
             if (canInstall) {
-                CardAction(stringResource(R.string.updates_install_button), onInstall)
+                CardAction(
+                    stringResource(R.string.updates_action_install),
+                    ButtonVariant.FILLED,
+                    onInstall,
+                )
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -363,26 +364,53 @@ private fun UpdateCardContent(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                CardAction(stringResource(R.string.updates_open_settings), onOpenSettings)
+                CardAction(
+                    stringResource(R.string.updates_open_settings),
+                    ButtonVariant.FILLED,
+                    onOpenSettings,
+                )
             }
         }
         is UpdateState.DownloadFailed -> {
-            CardHeader(stringResource(R.string.updates_status_download_failed), contentColor)
+            CardHeader(
+                stringResource(R.string.updates_status_download_failed),
+                isError = true,
+            )
             VersionHeadline(state.info.version)
-            CardAction(stringResource(R.string.updates_try_again), onDownload)
+            CardAction(
+                stringResource(R.string.updates_action_retry),
+                ButtonVariant.FILLED,
+                onDownload,
+            )
         }
         is UpdateState.CheckFailed -> {
             val lastCheck = stringResource(R.string.updates_checked_label, checkedAgoText(state.checkedAt, now))
-            CardHeader(stringResource(R.string.updates_status_check_failed), contentColor)
+            CardHeader(
+                stringResource(R.string.updates_status_check_failed),
+                isError = true,
+            )
             VersionHeadline(QtideVersion.MANIFEST)
             CardSupport(stringResource(R.string.updates_version_checked, versionCode, lastCheck), muted)
-            CardAction(stringResource(R.string.updates_try_again), onCheck)
+            CardAction(
+                stringResource(R.string.updates_action_retry),
+                ButtonVariant.FILLED,
+                onCheck,
+            )
         }
     }
 }
 
 @Composable
-private fun CardHeader(text: String, contentColor: Color, loading: Boolean = false) {
+private fun CardHeader(
+    text: String,
+    loading: Boolean = false,
+    isError: Boolean = false,
+) {
+    val contentColor = if (isError) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -392,6 +420,13 @@ private fun CardHeader(text: String, contentColor: Color, loading: Boolean = fal
                 modifier = Modifier.size(20.dp),
                 color = contentColor,
                 trackColor = contentColor.copy(alpha = 0.24f),
+            )
+        } else if (isError) {
+            SymbolIcon(
+                iconRes = R.drawable.ic_symbol_error,
+                contentDescription = null,
+                tint = contentColor,
+                size = 20.dp,
             )
         }
         Text(
@@ -407,6 +442,7 @@ private fun VersionHeadline(version: String) {
     Text(
         text = version,
         style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -422,13 +458,13 @@ private fun CardSupport(text: String, color: Color) {
 }
 
 @Composable
-private fun CardAction(label: String, onClick: () -> Unit) {
-    FilledTonalButton(
+private fun CardAction(label: String, variant: ButtonVariant, onClick: () -> Unit) {
+    FullWidthButton(
+        text = label,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(label)
-    }
+        variant = variant,
+        modifier = Modifier.padding(top = 2.dp),
+    )
 }
 
 /** Lowercase relative label for the last update check (e.g. "just now", "5 min ago"). */
@@ -442,4 +478,3 @@ internal fun checkedAgoText(checkedAt: Long, now: Long): String {
         else -> stringResource(R.string.updates_checked_days_ago, (minutes / (24L * 60L)).toInt())
     }
 }
-

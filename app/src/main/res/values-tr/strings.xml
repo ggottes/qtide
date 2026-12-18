@@ -253,13 +253,8 @@
     <string name="backup_title">Yedekleme ve geri yükleme</string>
     <string name="backup_export_title">Yedeği dışa aktar</string>
     <string name="backup_export_body">Hesapları, ayarları ve bağlantı anahtarını parola korumalı bir .qtidebak dosyasına kaydeder.</string>
-    <string name="backup_create">Yedek oluştur</string>
     <string name="backup_import_title">Yedeği içe aktar</string>
     <string name="backup_import_body">Bir .qtidebak dosyasından ayarları ve hesapları geri yükler. Mevcut veriler değiştirilir.</string>
-    <string name="backup_import_button">Dosyadan içe aktar</string>
-    <string name="backup_password_warning">Yedek parolası kurtarılamaz. Unutursan dosya açılamaz.</string>
-    <string name="backup_included">Dahil: ayarlar, hesaplar, oturumlar (Deezer/Qobuz/Tidal), bağlantı anahtarı.</string>
-    <string name="backup_excluded">Dahil değil: önbellek, loglar.</string>
     <string name="backup_export_dialog_title">Yedek parolası oluştur</string>
     <string name="backup_password_label">Bir parola gir (en az 8)</string>
     <string name="backup_password_repeat">Parolayı yinele</string>
@@ -268,7 +263,7 @@
     <string name="backup_password_unrecoverable">Parola kurtarılamaz</string>
     <string name="backup_show_password">Parolayı göster</string>
     <string name="backup_hide_password">Parolayı gizle</string>
-    <string name="backup_export_action">Dışa aktar</string>
+    <string name="backup_export_action">Yedek oluştur</string>
     <string name="backup_import_password_title">Yedek parolasını gir</string>
     <string name="backup_import_password_label">Yedek parolası</string>
     <string name="backup_decrypt">Şifreyi çöz</string>
@@ -304,8 +299,6 @@
     <string name="updates_status_checking">Denetleniyor…</string>
     <string name="updates_status_up_to_date">Güncel</string>
     <string name="updates_status_available">Güncelleme var</string>
-    <string name="updates_status_downloading">İndiriliyor…</string>
-    <string name="updates_status_downloaded">Kuruluma hazır</string>
     <string name="updates_status_download_failed">İndirme başarısız</string>
     <string name="updates_status_check_failed">Güncellemeler denetlenemedi</string>
     <string name="updates_version_code">Sürüm kodu %1$d</string>
@@ -316,16 +309,12 @@
     <string name="updates_checked_hours_ago">%1$d sa önce</string>
     <string name="updates_checked_days_ago">%1$d gün önce</string>
     <string name="updates_check_button">Güncellemeleri denetle</string>
-    <string name="updates_available_support">%1$s → %2$s · %3$s</string>
     <string name="updates_available_support_no_size">%1$s → %2$s</string>
-    <string name="updates_download_button">Güncellemeyi indir</string>
     <string name="updates_progress_percent">%1$d%%</string>
     <string name="updates_progress_bytes">%1$s / %2$s</string>
     <string name="updates_progress_downloaded">%1$s indirildi</string>
-    <string name="updates_install_button">Güncellemeyi kur</string>
     <string name="updates_install_permission">Güncellemeyi kurmak için bu kaynaktan yüklemelere izin ver.</string>
     <string name="updates_open_settings">Ayarları aç</string>
-    <string name="updates_try_again">Tekrar dene</string>
     <string name="updates_installer_failed">Yükleyici açılamadı.</string>
     <string name="updates_auto_check">Otomatik güncelleme denetimi</string>
     <string name="updates_whats_new">Yenilikler</string>
@@ -613,4 +602,25 @@
     <string name="settings_github">GitHub</string>
     <string name="settings_github_sub">github.com/ggottes/qtide</string>
     <string name="settings_github_url">https://github.com/ggottes/qtide</string>
+
+    <string name="updates_action_check_again">Yeniden denetle</string>
+    <string name="updates_action_download">Güncellemeyi indir</string>
+    <string name="updates_action_cancel">İptal</string>
+    <string name="updates_action_install">Kur</string>
+    <string name="updates_action_retry">Yeniden dene</string>
+    <string name="updates_downloading">İndiriliyor</string>
+    <string name="updates_ready">Kuruluma hazır</string>
+    <string name="updates_version_transition">%1$s → %2$s · %3$s</string>
+
+    <string name="backup_import_action">Dosyadan içe aktar</string>
+    <string name="backup_dialog_create">Oluştur</string>
+    <string name="backup_included_title">Yedeğe neler dahil?</string>
+    <string name="backup_included_group">Dahil</string>
+    <string name="backup_excluded_group">Dahil değil</string>
+    <string name="backup_included_settings">Ayarlar</string>
+    <string name="backup_included_accounts">Hesaplar</string>
+    <string name="backup_included_sessions">Oturumlar (Deezer/Qobuz/Tidal)</string>
+    <string name="backup_included_key">Bağlantı anahtarı</string>
+    <string name="backup_excluded_cache">Önbellek</string>
+    <string name="backup_excluded_logs">Loglar</string>
 </resources>
