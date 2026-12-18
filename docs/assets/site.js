@@ -70,7 +70,8 @@
   function formatBytes(bytes) {
     if (typeof bytes !== 'number' || !isFinite(bytes) || bytes <= 0) return '';
     var mb = bytes / (1024 * 1024);
-    return (mb >= 10 ? Math.round(mb).toString() : mb.toFixed(1)) + ' MB';
+    if (mb >= 100) return Math.round(mb).toString() + ' MB';
+    return mb.toFixed(1) + ' MB';
   }
 
   if (window.fetch) {
