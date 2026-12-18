@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/qtide-icon.png?v=2" alt="Qtide app icon" width="104" height="104">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qtide-logo.png?v=2">
-  <img src="docs/assets/qtide-logo-light.png?v=2" alt="Qtide" width="320">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qtide-logo.png?v=3">
+  <img src="docs/assets/qtide-logo-light.png?v=3" alt="Qtide" width="320">
 </picture>
 
 ### Your music accounts, bridged to the apps you already use
