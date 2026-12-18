@@ -124,6 +124,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
             ConnectionsScreen(
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onSignIn = { nav.navigate(Routes.signin(it)) },
                 onSelectTab = tabNavigate,
             )
         }

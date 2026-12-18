@@ -1,32 +1,36 @@
 package com.qtide.app.ui.connections
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -38,36 +42,45 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
 import com.qtide.app.data.TargetApp
 import com.qtide.app.data.TargetApps
-import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
-import com.qtide.app.ui.components.BannerTone
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 import com.qtide.app.ui.components.CenteredContent
+import com.qtide.app.ui.components.CodeRow
 import com.qtide.app.ui.components.CopyAction
 import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
-import com.qtide.app.ui.components.InfoBanner
 import com.qtide.app.ui.components.LinkCodeRow
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
 import com.qtide.app.ui.components.SectionHeader
+import com.qtide.app.ui.components.ServiceUiOrder
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.TargetPickerSheet
+import com.qtide.app.ui.components.TextActionButton
 import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountTone
 import com.qtide.app.ui.components.rememberCopyAction
@@ -78,18 +91,19 @@ import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 
 /**
- * The Connections root tab: every selected target app (Mochy / BitChord / LastWave) at once,
- * no hidden tabs. Each service appears once with its status pill and one labelled link box per
- * selected target (BitChord adds its share code box), so selecting all three apps never
- * repeats the same three-service list three times. The "Change" action opens the target picker
- * sheet, so the selection can be edited after onboarding; "Open <app>" buttons sit right under
- * the selection for each installed selected target.
+ * The Add-ons root tab (Mockup 1, phone 4): the selected target apps as round open buttons,
+ * then one collapsible row per service (Deezer, Tidal, Qobuz; closed by default). A connected
+ * service lists its link boxes (one per selected target, leading target tile, whole box copies);
+ * BitChord adds a collapsed "BitChord share code" strip inside its box. A service that is not
+ * signed in shows a short note and a "Sign in" action. While the server is stopped the link
+ * boxes are replaced by a plain "Server is stopped" info row. The guide row stays at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ConnectionsScreen(
     onOpenDiagnostics: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onSignIn: (Service) -> Unit = {},
     onSelectTab: (RootTab) -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
@@ -101,6 +115,8 @@ fun ConnectionsScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     var guideExpanded by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var openServices by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var openShareCodes by rememberSaveable { mutableStateOf(listOf<String>()) }
     var scanTick by remember { mutableIntStateOf(0) }
     val installed = remember(scanTick) { TargetApps.scan(context.packageManager) }
     val selectedTargets = remember(state.selectedTargets) {
@@ -149,219 +165,413 @@ fun ConnectionsScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
-            val server = state.server
-            val showStopBanner = server !is ServerState.Running
-            AnimatedVisibility(
-                visible = showStopBanner,
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
-            ) {
-                InfoBanner(
-                    text = if (server is ServerState.Starting) {
-                        stringResource(R.string.server_state_starting)
-                    } else {
-                        stringResource(R.string.connections_server_stopped_short)
-                    },
-                    tone = if (server is ServerState.PortBusy || server is ServerState.Error) {
-                        BannerTone.ERROR
-                    } else {
-                        BannerTone.WARNING
-                    },
-                    iconRes = if (server is ServerState.PortBusy || server is ServerState.Error) {
-                        R.drawable.ic_symbol_error
-                    } else {
-                        R.drawable.ic_symbol_warning
-                    },
-                    actionLabel = if (server is ServerState.Starting) null else stringResource(R.string.start),
-                    onAction = { ServerController.start(context) },
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+            val serverRunning = state.server is ServerState.Running
 
-            SectionHeader(
-                title = stringResource(R.string.connections_target_section),
-                action = {
-                    TextButton(onClick = { pickerOpen = true }) {
-                        Text(stringResource(R.string.connections_targets_change))
-                    }
-                },
-            )
-
-            if (selectedTargets.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.connections_targets_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            StaggeredAppear(index = 0) {
+                SectionHeader(
+                    title = stringResource(R.string.connections_target_section),
+                    action = {
+                        TextActionButton(
+                            text = stringResource(R.string.connections_targets_change),
+                            onClick = { pickerOpen = true },
+                        )
+                    },
                 )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = { pickerOpen = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_symbol_apps),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                if (selectedTargets.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.connections_targets_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 6.dp),
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.connections_targets_choose))
-                }
-            } else {
-                Text(
-                    text = selectedTargets.joinToString(" · ") { it.label },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val installedTargets = selectedTargets.mapNotNull { target ->
-                    TargetApps.opener(context.packageManager, target)?.let { target to it }
-                }
-                if (installedTargets.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
+                } else {
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        installedTargets.forEach { (target, intent) ->
-                            OutlinedButton(
+                        selectedTargets.forEach { target ->
+                            TargetOpenButton(
+                                target = target,
                                 onClick = {
-                                    val ok = runCatching { context.startActivity(intent) }.isSuccess
+                                    val intent = TargetApps.opener(context.packageManager, target)
+                                    val ok = intent != null &&
+                                        runCatching { context.startActivity(intent) }.isSuccess
                                     if (!ok) copyAction.showMessage(openFailedMsg)
                                 },
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_symbol_open_in_new),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.connections_open_target, target.label))
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-                HorizontalDivider()
-
-                StaggeredAppear(index = 0) {
-                    Column {
-                        Service.entries.forEachIndexed { index, service ->
-                            ServiceLinkBlock(
-                                service = service,
-                                targets = selectedTargets,
-                                account = state.accounts[service] ?: AccountUiState.SignedOut,
-                                pathKey = state.pathKey,
-                                onCopied = { viewModel.settings.connectionsOnboarded = true },
-                                copyAction = copyAction,
                             )
-                            if (index < Service.entries.lastIndex) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                            }
                         }
                     }
                 }
+                QtideDivider(modifier = Modifier.padding(top = 14.dp))
+            }
 
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
+            ServiceUiOrder.forEachIndexed { index, service ->
+                val slug = service.slug
+                StaggeredAppear(index = index + 1) {
+                    if (index > 0) {
+                        QtideDivider(modifier = Modifier.padding(top = 14.dp))
+                    }
+                    ServiceAccordion(
+                        service = service,
+                        targets = selectedTargets,
+                        account = state.accounts[service] ?: AccountUiState.SignedOut,
+                        pathKey = state.pathKey,
+                        serverRunning = serverRunning,
+                        expanded = slug in openServices,
+                        onToggle = {
+                            if (slug in openServices) {
+                                openServices = openServices - slug
+                                openShareCodes = openShareCodes - slug
+                            } else {
+                                openServices = openServices + slug
+                            }
+                        },
+                        shareCodeOpen = slug in openShareCodes,
+                        onToggleShareCode = {
+                            openShareCodes = if (slug in openShareCodes) {
+                                openShareCodes - slug
+                            } else {
+                                openShareCodes + slug
+                            }
+                        },
+                        onCopied = { viewModel.settings.connectionsOnboarded = true },
+                        onSignIn = { onSignIn(service) },
+                        copyAction = copyAction,
+                    )
+                }
+            }
+
+            StaggeredAppear(index = ServiceUiOrder.size + 1) {
+                QtideDivider(modifier = Modifier.padding(top = 14.dp))
                 ExpandableRow(
                     title = stringResource(R.string.connections_guide_title),
                     expanded = guideExpanded,
                     onToggle = { guideExpanded = !guideExpanded },
+                    modifier = Modifier.padding(top = 6.dp),
                 ) {
                     GuideSteps(targets = selectedTargets)
                 }
-
                 if (TargetApp.BITCHORD in selectedTargets && viewModel.settings.bitchordAuthEnabled) {
                     Text(
                         text = stringResource(R.string.connections_bitchord_auth_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(32.dp))
+
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun ServiceLinkBlock(
+private fun TargetOpenButton(
+    target: TargetApp,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val label = stringResource(
+        when (target) {
+            TargetApp.MOCHY -> R.string.target_open_mochy
+            TargetApp.BITCHORD -> R.string.target_open_bitchord
+            TargetApp.LASTWAVE -> R.string.target_open_lastwave
+        },
+    )
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(CircleShape)
+            .border(1.dp, scheme.outline, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 8.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BrandTile(glyph = BrandGlyph.of(target), size = 28.dp)
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 16.sp,
+            color = scheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun ServiceAccordion(
     service: Service,
     targets: List<TargetApp>,
     account: AccountUiState,
     pathKey: String,
+    serverRunning: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    shareCodeOpen: Boolean,
+    onToggleShareCode: () -> Unit,
     onCopied: () -> Unit,
+    onSignIn: () -> Unit,
     copyAction: CopyAction,
 ) {
-    val links = LinkFactory.serviceLinks(pathKey, service)
-    val serviceName = service.displayName
-    val linkCopiedMsg = stringResource(R.string.connections_link_copied, serviceName)
-    val shareCopiedMsg = stringResource(R.string.connections_share_code_copied, serviceName)
-    val shareCodeLabel = stringResource(R.string.home_share_code)
-    val multipleTargets = targets.size > 1
-    Column(
-        modifier = Modifier.padding(top = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    val scheme = MaterialTheme.colorScheme
+    val angle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "serviceChevron",
+    )
+    val expandedState = stringResource(R.string.expandable_state_expanded)
+    val collapsedState = stringResource(R.string.expandable_state_collapsed)
+    val connected = account is AccountUiState.SignedIn || account is AccountUiState.Checking
+    val links = remember(pathKey, service) { LinkFactory.serviceLinks(pathKey, service) }
+    val linkCopiedMsg = stringResource(R.string.connections_link_copied, service.brandName)
+    val shareCopiedMsg = stringResource(R.string.connections_share_code_copied, service.brandName)
+    val shareLabel = stringResource(R.string.connections_bit_chord_code)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
+                .semantics { stateDescription = if (expanded) expandedState else collapsedState }
+                .clickable(role = Role.Button, onClick = onToggle)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BrandTile(glyph = BrandGlyph.of(service), size = 40.dp)
             Text(
-                text = serviceName,
-                style = MaterialTheme.typography.titleMedium,
+                text = service.brandName,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
                 modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             StatusPill(
                 text = accountStatusLabel(account),
                 tone = accountTone(account),
                 loading = account is AccountUiState.Checking,
+                small = true,
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_symbol_keyboard_arrow_down),
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(22.dp)
+                    .rotate(angle),
             )
         }
-        targets.forEach { target ->
-            val linkLabel = if (multipleTargets) target.label else null
-            when (target) {
-                TargetApp.MOCHY -> LinkCodeRow(
-                    value = links.mochy,
-                    onCopy = {
-                        copyAction.copyWithMessage(links.mochy, linkCopiedMsg)
-                        onCopied()
-                    },
-                    label = linkLabel,
-                )
-                TargetApp.BITCHORD -> {
-                    LinkCodeRow(
-                        value = links.bitchord,
-                        onCopy = {
-                            copyAction.copyWithMessage(links.bitchord, linkCopiedMsg)
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+            exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when {
+                    !connected -> UnconnectedServiceBody(service = service, onSignIn = onSignIn)
+                    !serverRunning -> ServerStoppedRow()
+                    targets.isEmpty() -> ServiceBodyNote(text = stringResource(R.string.connections_targets_empty))
+                    else -> targets.forEach { target ->
+                        val link = when (target) {
+                            TargetApp.MOCHY -> links.mochy
+                            TargetApp.BITCHORD -> links.bitchord
+                            TargetApp.LASTWAVE -> links.lastwave
+                        }
+                        val copyLink = {
+                            copyAction.copyWithMessage(link, linkCopiedMsg)
                             onCopied()
-                        },
-                        label = linkLabel,
-                    )
-                    LinkCodeRow(
-                        value = links.shareCode,
-                        onCopy = {
-                            copyAction.copyWithMessage(links.shareCode, shareCopiedMsg)
-                            onCopied()
-                        },
-                        label = if (multipleTargets) {
-                            stringResource(R.string.connections_target_share_code, target.label)
+                        }
+                        val copyLinkLabel = stringResource(R.string.connections_copy_link, target.label)
+                        if (target == TargetApp.BITCHORD) {
+                            BitChordLinkGroup(
+                                link = link,
+                                shareCode = links.shareCode,
+                                shareLabel = shareLabel,
+                                linkOnClickLabel = copyLinkLabel,
+                                shareOnClickLabel = stringResource(R.string.connections_copy_share_code),
+                                expanded = shareCodeOpen,
+                                onToggle = onToggleShareCode,
+                                onCopyLink = copyLink,
+                                onCopyShare = {
+                                    copyAction.copyWithMessage(links.shareCode, shareCopiedMsg)
+                                    onCopied()
+                                },
+                            )
                         } else {
-                            shareCodeLabel
-                        },
-                    )
+                            LinkCodeRow(
+                                value = link,
+                                onCopy = copyLink,
+                                leading = { BrandTile(glyph = BrandGlyph.of(target), size = 28.dp) },
+                                onClickLabel = copyLinkLabel,
+                            )
+                        }
+                    }
                 }
-                TargetApp.LASTWAVE -> LinkCodeRow(
-                    value = links.lastwave,
-                    onCopy = {
-                        copyAction.copyWithMessage(links.lastwave, linkCopiedMsg)
-                        onCopied()
-                    },
-                    label = linkLabel,
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnconnectedServiceBody(
+    service: Service,
+    onSignIn: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.connections_service_unconnected, service.brandName),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextActionButton(
+            text = stringResource(R.string.services_sign_in),
+            onClick = onSignIn,
+        )
+    }
+}
+
+@Composable
+private fun ServerStoppedRow() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_symbol_info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.connections_server_stopped_short),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun ServiceBodyNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall.copy(
+            fontSize = 12.5.sp,
+            lineHeight = 18.sp,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
+private fun BitChordLinkGroup(
+    link: String,
+    shareCode: String,
+    shareLabel: String,
+    linkOnClickLabel: String,
+    shareOnClickLabel: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onCopyLink: () -> Unit,
+    onCopyShare: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val angle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "shareCodeChevron",
+    )
+    val expandedState = stringResource(R.string.expandable_state_expanded)
+    val collapsedState = stringResource(R.string.expandable_state_collapsed)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(scheme.surfaceContainer),
+    ) {
+        LinkCodeRow(
+            value = link,
+            onCopy = onCopyLink,
+            leading = { BrandTile(glyph = BrandGlyph.BITCHORD, size = 28.dp) },
+            onClickLabel = linkOnClickLabel,
+            flat = true,
+        )
+        QtideDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .semantics { stateDescription = if (expanded) expandedState else collapsedState }
+                .clickable(role = Role.Button, onClick = onToggle)
+                .padding(start = 14.dp, end = 10.dp, top = 2.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = shareLabel,
+                modifier = Modifier.weight(1f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 16.sp,
+                color = if (expanded) scheme.onSurface else scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_symbol_keyboard_arrow_down),
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(18.dp)
+                    .rotate(angle),
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+            exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 5.dp, top = 2.dp, bottom = 6.dp),
+            ) {
+                CodeRow(
+                    value = shareCode,
+                    onCopy = onCopyShare,
+                    onClickLabel = shareOnClickLabel,
                 )
             }
         }

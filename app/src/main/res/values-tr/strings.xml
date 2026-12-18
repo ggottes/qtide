@@ -34,12 +34,13 @@
     <string name="connections_target_section">Hedef uygulamalar</string>
     <string name="connections_targets_change">Değiştir</string>
     <string name="connections_targets_empty">Seçili hedef uygulama yok. Linkleri görmek için kullandığın uygulamaları seç.</string>
-    <string name="connections_targets_choose">Uygulamaları seç</string>
-    <string name="connections_target_share_code">%1$s paylaşım kodu</string>
-    <string name="connections_open_target">%1$s uygulamasını aç</string>
     <string name="connections_open_failed">Uygulama açılamadı.</string>
     <string name="connections_link_copied">%1$s linki kopyalandı</string>
     <string name="connections_share_code_copied">%1$s paylaşım kodu kopyalandı</string>
+    <string name="connections_copy_link">%1$s linkini kopyala</string>
+    <string name="connections_copy_share_code">Paylaşım kodunu kopyala</string>
+    <string name="connections_bit_chord_code">BitChord paylaşım kodu</string>
+    <string name="connections_service_unconnected">%1$s bağlı değil. Giriş yaptıktan sonra linkler burada görünür.</string>
     <string name="connections_guide_title">Bunları nasıl eklerim?</string>
     <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP açık olmalı.</string>
     <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → linki yapıştır.</string>
@@ -51,18 +52,19 @@
 
     <!-- Hedef uygulama seçici -->
     <string name="targets_sheet_title">Hangi uygulamayı kullanıyorsun?</string>
-    <string name="targets_sheet_subtitle">Mochy, BitChord ve/veya LastWave seç; Bağlantılar sekmesi seçime göre hazırlanır.</string>
+    <string name="targets_sheet_subtitle">Mochy, BitChord ve/veya LastWave seç; Eklentiler sekmesi seçime göre hazırlanır.</string>
     <string name="targets_installed_section">Yüklü</string>
     <string name="targets_missing_section">Yüklü değil</string>
     <string name="targets_rescan">Yeniden tara</string>
     <string name="targets_save">Kaydet</string>
     <string name="target_not_installed_note">Yüklü değil — yine de seçilebilir</string>
+    <string name="target_open_mochy">Mochy\'yi aç</string>
+    <string name="target_open_bitchord">BitChord\'u aç</string>
+    <string name="target_open_lastwave">LastWave\'i aç</string>
 
     <!-- Ana ekran -->
     <string name="server_state_stopped">Sunucu durduruldu</string>
     <string name="server_state_starting">Başlatılıyor…</string>
-    <string name="server_state_port_busy">%1$d portu başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatın ve tekrar deneyin.</string>
-    <string name="server_state_error">Hata: %1$s</string>
     <string name="home_server_running">Sunucu çalışıyor</string>
     <string name="home_server_error_pill">Sunucu hatası</string>
     <string name="home_retry">Tekrar dene</string>
@@ -81,7 +83,6 @@
     <string name="home_support_sub">Bağış yaparak geliştirmeye destek ol</string>
     <string name="home_support_cta">Bağış yap</string>
     <string name="home_copy_address">Adresi kopyala</string>
-    <string name="home_share_code">Paylaşım kodu</string>
     <string name="home_diagnostics_button">Tanılama</string>
     <string name="home_remove_account">Hesabı kaldır</string>
     <string name="account_signed_in">Bağlı</string>

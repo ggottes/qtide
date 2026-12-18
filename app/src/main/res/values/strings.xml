@@ -34,12 +34,13 @@
     <string name="connections_target_section">Target apps</string>
     <string name="connections_targets_change">Change</string>
     <string name="connections_targets_empty">No target apps selected. Choose the apps you use to see their links.</string>
-    <string name="connections_targets_choose">Choose apps</string>
-    <string name="connections_target_share_code">%1$s share code</string>
-    <string name="connections_open_target">Open %1$s</string>
     <string name="connections_open_failed">Could not open the app.</string>
     <string name="connections_link_copied">%1$s link copied</string>
     <string name="connections_share_code_copied">%1$s share code copied</string>
+    <string name="connections_copy_link">Copy %1$s link</string>
+    <string name="connections_copy_share_code">Copy share code</string>
+    <string name="connections_bit_chord_code">BitChord share code</string>
+    <string name="connections_service_unconnected">%1$s isn\'t connected. Links appear here after you sign in.</string>
     <string name="connections_guide_title">How do I add these?</string>
     <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP must be on.</string>
     <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → paste the link.</string>
@@ -51,18 +52,19 @@
 
     <!-- Target app picker -->
     <string name="targets_sheet_title">Which app do you use?</string>
-    <string name="targets_sheet_subtitle">Select Mochy, BitChord and/or LastWave; the Connections tab is prepared based on your choice.</string>
+    <string name="targets_sheet_subtitle">Select Mochy, BitChord and/or LastWave; the Add-ons tab is prepared based on your choice.</string>
     <string name="targets_installed_section">Installed</string>
     <string name="targets_missing_section">Not installed</string>
     <string name="targets_rescan">Scan again</string>
     <string name="targets_save">Save</string>
     <string name="target_not_installed_note">Not installed — still selectable</string>
+    <string name="target_open_mochy">Open Mochy</string>
+    <string name="target_open_bitchord">Open BitChord</string>
+    <string name="target_open_lastwave">Open LastWave</string>
 
     <!-- Home screen -->
     <string name="server_state_stopped">Server stopped</string>
     <string name="server_state_starting">Starting…</string>
-    <string name="server_state_port_busy">Port %1$d is in use by another app. Close that app and try again.</string>
-    <string name="server_state_error">Error: %1$s</string>
     <string name="home_server_running">Server running</string>
     <string name="home_server_error_pill">Server error</string>
     <string name="home_retry">Try again</string>
@@ -81,7 +83,6 @@
     <string name="home_support_sub">Support development with a donation</string>
     <string name="home_support_cta">Donate</string>
     <string name="home_copy_address">Copy address</string>
-    <string name="home_share_code">Share code</string>
     <string name="home_diagnostics_button">Diagnostics</string>
     <string name="home_remove_account">Remove account</string>
     <string name="account_signed_in">Connected</string>

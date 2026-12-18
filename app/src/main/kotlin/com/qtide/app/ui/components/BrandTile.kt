@@ -46,8 +46,8 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
 
 /**
  * Tonal rounded tile holding a tinted brand glyph (services, target apps, sign-in rows).
- * Corner radius and glyph size follow the mockup tile scale: 32 dp → 10 dp / 18 dp glyph,
- * 36 dp → 11 dp / 20 dp, 40 dp → 12 dp / 22 dp, 44 dp → 14 dp / 24 dp.
+ * Corner radius and glyph size follow the mockup tile scale: 28 dp → 9 dp / 16 dp glyph,
+ * 32 dp → 10 dp / 18 dp, 36 dp → 11 dp / 20 dp, 40 dp → 12 dp / 22 dp, 44 dp → 14 dp / 24 dp.
  */
 @Composable
 fun BrandTile(
@@ -57,6 +57,7 @@ fun BrandTile(
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape: Shape = when {
+        size <= 28.dp -> RoundedCornerShape(9.dp)
         size <= 32.dp -> RoundedCornerShape(10.dp)
         size <= 36.dp -> RoundedCornerShape(11.dp)
         size <= 40.dp -> RoundedCornerShape(12.dp)
@@ -64,6 +65,7 @@ fun BrandTile(
         else -> MaterialTheme.shapes.medium
     }
     val glyphSize: Dp = when {
+        size <= 28.dp -> 16.dp
         size <= 32.dp -> 18.dp
         size <= 36.dp -> 20.dp
         size <= 40.dp -> 22.dp

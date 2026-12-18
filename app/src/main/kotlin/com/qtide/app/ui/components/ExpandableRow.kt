@@ -30,7 +30,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.qtide.app.R
 
 /**
@@ -63,7 +65,7 @@ fun ExpandableRow(
                 .defaultMinSize(minHeight = 56.dp)
                 .semantics { stateDescription = if (expanded) expandedState else collapsedState }
                 .clickable(role = Role.Button, onClick = onToggle)
-                .padding(vertical = 12.dp),
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -78,7 +80,10 @@ fun ExpandableRow(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
                 modifier = Modifier.weight(1f),
             )
             trailing?.invoke()
@@ -86,7 +91,7 @@ fun ExpandableRow(
                 painter = painterResource(R.drawable.ic_symbol_keyboard_arrow_down),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(22.dp)
                     .rotate(angle),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
