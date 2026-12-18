@@ -56,5 +56,10 @@ class AccountHealthStore {
         )
     }
 
+    /** Drops all session health records (after a backup restore replaced the accounts). */
+    fun reset() {
+        _state.value = HealthSnapshot()
+    }
+
     private var initialClaimed = false
 }

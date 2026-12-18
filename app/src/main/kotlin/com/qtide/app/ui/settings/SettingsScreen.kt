@@ -86,6 +86,7 @@ fun SettingsScreen(
     onOpenLogs: () -> Unit,
     onOpenOnboarding: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenBackup: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -253,6 +254,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_cache_clear),
                     iconRes = R.drawable.ic_symbol_delete,
                     onClick = { confirmClearCache = true },
+                )
+                HorizontalDivider()
+                FlatRow(
+                    title = stringResource(R.string.backup_title),
+                    iconRes = R.drawable.ic_symbol_shield,
+                    trailingIconRes = R.drawable.ic_symbol_chevron_right,
+                    onClick = onOpenBackup,
                 )
             }
 

@@ -41,9 +41,11 @@ data class ServerStatsSnapshot(
  * [ProtocolService]; exposed as a [StateFlow] so Home and Diagnostics observe live values.
  */
 class ServerStats(
-    private val pathKey: String,
+    pathKey: String,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    @Volatile
+    private var pathKey: String = pathKey
     private val lock = Any()
     private val _state = MutableStateFlow(ServerStatsSnapshot())
 
@@ -56,6 +58,11 @@ class ServerStats(
     private var bytes = 0L
     private val perService = LinkedHashMap<Service, ServiceRequestStats>()
     private var last: LastRequest? = null
+
+    /** Updates the route root prefix after a backup restore replaced the link key. */
+    fun updatePathKey(key: String) {
+        pathKey = key
+    }
 
     /** Marks a server start: uptime restarts and counters are cleared. */
     fun onServerStarted() = synchronized(lock) {

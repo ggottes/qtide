@@ -269,6 +269,45 @@
     <string name="settings_about_version">Sürüm: %1$s</string>
     <string name="settings_about_link">https://github.com/ggottes/qtide</string>
 
+    <!-- Yedek -->
+    <string name="backup_title">Yedekleme ve geri yükleme</string>
+    <string name="backup_export_title">Yedeği dışa aktar</string>
+    <string name="backup_export_body">Hesapları, ayarları ve bağlantı anahtarını parola korumalı bir .qtidebak dosyasına kaydeder.</string>
+    <string name="backup_create">Yedek oluştur</string>
+    <string name="backup_import_title">Yedeği içe aktar</string>
+    <string name="backup_import_body">Bir .qtidebak dosyasından ayarları ve hesapları geri yükler. Mevcut veriler değiştirilir.</string>
+    <string name="backup_import_button">Dosyadan içe aktar</string>
+    <string name="backup_password_warning">Yedek parolası kurtarılamaz. Unutursan dosya açılamaz.</string>
+    <string name="backup_included">Dahil: ayarlar, hesaplar, oturumlar (Deezer/Qobuz/Tidal), bağlantı anahtarı.</string>
+    <string name="backup_excluded">Dahil değil: önbellek, loglar.</string>
+    <string name="backup_export_dialog_title">Yedek parolası oluştur</string>
+    <string name="backup_password_label">Bir parola gir (en az 8)</string>
+    <string name="backup_password_repeat">Parolayı yinele</string>
+    <string name="backup_password_too_short">En az 8 karakter</string>
+    <string name="backup_password_mismatch">Parolalar eşleşmiyor</string>
+    <string name="backup_password_unrecoverable">Parola kurtarılamaz</string>
+    <string name="backup_show_password">Parolayı göster</string>
+    <string name="backup_hide_password">Parolayı gizle</string>
+    <string name="backup_export_action">Dışa aktar</string>
+    <string name="backup_import_password_title">Yedek parolasını gir</string>
+    <string name="backup_import_password_label">Yedek parolası</string>
+    <string name="backup_decrypt">Şifreyi çöz</string>
+    <string name="backup_decrypting">Şifre çözülüyor…</string>
+    <string name="backup_summary_title">Yedek özeti</string>
+    <string name="backup_summary_exported">Dışa aktarma: %1$s · %2$s</string>
+    <string name="backup_summary_counts">%1$d hesap · %2$d ayar</string>
+    <string name="backup_replace_warning">Mevcut ayarlar ve hesaplar değiştirilecek.</string>
+    <string name="backup_restore">Geri yükle</string>
+    <string name="backup_restoring">Geri yükleniyor…</string>
+    <string name="backup_restored">Geri yüklendi</string>
+    <string name="backup_restore_failed">Yedek geri yüklenemedi.</string>
+    <string name="backup_saved">Yedek kaydedildi</string>
+    <string name="backup_save_failed">Yedek kaydedilemedi</string>
+    <string name="backup_read_failed">Dosya okunamadı.</string>
+    <string name="backup_error_wrong_password">Parola yanlış ya da dosya bozuk.</string>
+    <string name="backup_error_version">Bu yedek daha yeni bir Qtide sürümüyle oluşturulmuş.</string>
+    <string name="backup_error_format">Geçerli bir Qtide yedek dosyası değil.</string>
+
     <!-- Yardım -->
     <string name="help_title">Yardım ve sorun giderme</string>
     <string name="help_search_placeholder">Yardımda ara…</string>

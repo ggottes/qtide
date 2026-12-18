@@ -181,6 +181,31 @@ class SettingsStore(context: Context) {
         e.remove("$KEY_TIDAL_PENDING$TIDAL_LINK")
     }
 
+    // ---- backup -----------------------------------------------------------------------
+
+    /** Full typed snapshot of every stored preference, used by the encrypted backup export. */
+    fun snapshot(): Map<String, Any?> = prefs.all.toMap()
+
+    /**
+     * Replaces every preference with [entries] (backup restore), then bumps [revision] so
+     * all observing UI state recomputes.
+     */
+    fun replaceAll(entries: Map<String, Any?>) {
+        val editor = prefs.edit().clear()
+        for ((key, value) in entries) {
+            when (value) {
+                is String -> editor.putString(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+            }
+        }
+        editor.commit()
+        _revision.value = _revision.value + 1
+    }
+
     private fun putOrRemove(e: SharedPreferences.Editor, key: String, value: String?) {
         if (value.isNullOrBlank()) e.remove(key) else e.putString(key, value)
     }

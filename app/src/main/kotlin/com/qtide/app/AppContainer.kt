@@ -1,6 +1,7 @@
 package com.qtide.app
 
 import android.content.Context
+import com.qtide.app.backup.BackupManager
 import com.qtide.app.data.AccountHealthStore
 import com.qtide.app.data.AppLog
 import com.qtide.app.data.SecretNames
@@ -35,6 +36,9 @@ class AppContainer(context: Context) {
 
     /** Session-scoped server counters (uptime, requests, bytes sent, last request). */
     val serverStats: ServerStats = ServerStats(settings.pathKey())
+
+    /** Encrypted `.qtidebak` backup export/import over settings, accounts and secrets. */
+    val backup: BackupManager = BackupManager(app, this)
 
     init {
         // pathKey is never printed in logs/reports; register it as a literal secret.

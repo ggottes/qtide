@@ -15,6 +15,9 @@ object SecretNames {
     const val QOBUZ_USER_TOKEN = SecretSource.QOBUZ_USER_TOKEN
     const val QOBUZ_APP_PAIR = SecretSource.QOBUZ_APP_PAIR
     const val TIDAL_REFRESH_TOKEN = SecretSource.TIDAL_REFRESH_TOKEN
+
+    /** Every known secret name, in export order. */
+    val ALL: List<String> = listOf(DEEZER_ARL, QOBUZ_USER_TOKEN, QOBUZ_APP_PAIR, TIDAL_REFRESH_TOKEN)
 }
 
 /**
@@ -60,6 +63,33 @@ class SecretStore(context: Context) {
     }
 
     fun has(name: String): Boolean = prefs.contains(name)
+
+    /** Decrypted values of the present [SecretNames.ALL] entries, for the encrypted backup. */
+    @Synchronized
+    fun snapshot(): Map<String, String> {
+        val values = LinkedHashMap<String, String>()
+        for (name in SecretNames.ALL) {
+            val value = get(name) ?: continue
+            values[name] = value
+        }
+        return values
+    }
+
+    /**
+     * Replaces every stored secret with [values] (backup restore). Each value is re-encrypted
+     * with this device's Keystore key; returns false if any value could not be stored.
+     */
+    @Synchronized
+    fun replaceAll(values: Map<String, String>): Boolean {
+        prefs.edit().clear().commit()
+        var ok = true
+        for (name in SecretNames.ALL) {
+            val value = values[name] ?: continue
+            if (value.isEmpty()) continue
+            if (!put(name, value)) ok = false
+        }
+        return ok
+    }
 
     private fun keyOrNull(): SecretKey? = try {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

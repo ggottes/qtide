@@ -269,6 +269,45 @@
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_link">https://github.com/ggottes/qtide</string>
 
+    <!-- Backup -->
+    <string name="backup_title">Backup &amp; restore</string>
+    <string name="backup_export_title">Export backup</string>
+    <string name="backup_export_body">Saves accounts, settings and link key to a password-protected .qtidebak file.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_import_title">Import backup</string>
+    <string name="backup_import_body">Restores settings and accounts from a .qtidebak file. Current data is replaced.</string>
+    <string name="backup_import_button">Import from file</string>
+    <string name="backup_password_warning">The backup password cannot be recovered. If you forget it, the file cannot be opened.</string>
+    <string name="backup_included">Included: settings, accounts, sessions (Deezer/Qobuz/Tidal), link key.</string>
+    <string name="backup_excluded">Not included: cache, logs.</string>
+    <string name="backup_export_dialog_title">Create backup password</string>
+    <string name="backup_password_label">Enter a password (min 8)</string>
+    <string name="backup_password_repeat">Repeat password</string>
+    <string name="backup_password_too_short">At least 8 characters</string>
+    <string name="backup_password_mismatch">Passwords do not match</string>
+    <string name="backup_password_unrecoverable">Password cannot be recovered</string>
+    <string name="backup_show_password">Show password</string>
+    <string name="backup_hide_password">Hide password</string>
+    <string name="backup_export_action">Export</string>
+    <string name="backup_import_password_title">Enter backup password</string>
+    <string name="backup_import_password_label">Backup password</string>
+    <string name="backup_decrypt">Decrypt</string>
+    <string name="backup_decrypting">Decrypting…</string>
+    <string name="backup_summary_title">Backup summary</string>
+    <string name="backup_summary_exported">Exported %1$s · %2$s</string>
+    <string name="backup_summary_counts">%1$d accounts · %2$d settings</string>
+    <string name="backup_replace_warning">Current settings and accounts will be replaced.</string>
+    <string name="backup_restore">Restore</string>
+    <string name="backup_restoring">Restoring…</string>
+    <string name="backup_restored">Restored</string>
+    <string name="backup_restore_failed">Could not restore backup.</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_save_failed">Could not save backup</string>
+    <string name="backup_read_failed">Could not read file.</string>
+    <string name="backup_error_wrong_password">Wrong password or damaged file.</string>
+    <string name="backup_error_version">This backup was created by a newer Qtide version.</string>
+    <string name="backup_error_format">Not a valid Qtide backup file.</string>
+
     <!-- Help -->
     <string name="help_title">Help &amp; troubleshooting</string>
     <string name="help_search_placeholder">Search help…</string>

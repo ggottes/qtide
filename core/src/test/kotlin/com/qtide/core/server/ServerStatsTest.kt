@@ -62,6 +62,18 @@ class ServerStatsTest {
     }
 
     @Test
+    fun updatePathKeyClassifiesRoutesUnderTheNewPrefix() {
+        val next = "0123456789abcdef0123456789abcdef"
+        stats.onServerStarted()
+        stats.updatePathKey(next)
+        stats.record(HttpRequest.of("GET", "/$next/lw/tidal/search"), 200, 5L)
+        val last = stats.state.value.lastRequest
+        assertEquals("tidal", last?.serviceSlug)
+        assertEquals("search", last?.endpoint)
+        assertEquals(5L, stats.state.value.perService.getValue(Service.TIDAL).bytesSent)
+    }
+
+    @Test
     fun resetClearsCountersButKeepsUptime() {
         stats.onServerStarted()
         now = 5_000L
