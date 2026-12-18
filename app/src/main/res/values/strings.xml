@@ -40,6 +40,16 @@
     <string name="connections_open_bitchord">BitChord\'ı aç</string>
     <string name="connections_open_failed">Uygulama açılamadı.</string>
     <string name="connections_bitchord_auth_note">BitChord doğrulaması açık. Test için Tanılama\'daki BitChord auth testini kullan.</string>
+    <string name="connections_target_not_installed">Bu uygulama telefonda yüklü değil. Linki kopyalayıp yine de kullanabilirsin.</string>
+
+    <!-- Hedef uygulama seçici -->
+    <string name="targets_sheet_title">Hangi uygulamayı kullanıyorsun?</string>
+    <string name="targets_sheet_subtitle">Mochy ve/veya BitChord seç; Bağlantılar sekmesi seçime göre hazırlanır.</string>
+    <string name="targets_installed_section">Yüklü</string>
+    <string name="targets_missing_section">Yüklü değil</string>
+    <string name="targets_rescan">Yeniden tara</string>
+    <string name="targets_save">Kaydet</string>
+    <string name="target_not_installed_note">Yüklü değil — yine de seçilebilir</string>
 
     <!-- Ana ekran -->
     <string name="server_state_stopped">Sunucu durduruldu</string>

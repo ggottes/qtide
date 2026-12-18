@@ -9,6 +9,17 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Package visibility for the two target apps (no QUERY_ALL_PACKAGES). -->
+    <queries>
+        <package android:name="com.mochyy.mochymusic" />
+        <package android:name="com.mochyy.mochymusic.profileable" />
+        <package android:name="com.mochyy.mochymusic.debug" />
+        <package android:name="com.music.bitchord" />
+        <package android:name="com.music.bitchord.benchmark" />
+        <package android:name="com.dev.bitchord" />
+        <package android:name="com.dev.bitchord.benchmark" />
+    </queries>
+
     <application
         android:name=".QtideApplication"
         android:allowBackup="false"

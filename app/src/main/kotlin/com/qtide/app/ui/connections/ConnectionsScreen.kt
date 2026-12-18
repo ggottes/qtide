@@ -35,6 +35,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,11 +49,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
+import com.qtide.app.data.SettingsStore
 import com.qtide.app.data.TargetApp
-import com.qtide.app.data.openTargetIntent
+import com.qtide.app.data.TargetApps
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
@@ -83,6 +86,13 @@ internal fun glyphFor(target: TargetApp): BrandGlyph = when (target) {
     TargetApp.BITCHORD -> BrandGlyph.BITCHORD
 }
 
+/** Default tab target: the first stored target (Mochy wins when both are selected). */
+internal fun defaultTarget(settings: SettingsStore): TargetApp = when {
+    settings.targetMochy -> TargetApp.MOCHY
+    settings.targetBitchord -> TargetApp.BITCHORD
+    else -> TargetApp.MOCHY
+}
+
 /**
  * The "Bağlantılar" root tab: one target at a time (Mochy | BitChord) with the copyable
  * link(s) of each service, a short setup guide and (when installed) an "open app" button.
@@ -103,11 +113,17 @@ fun ConnectionsScreen(
     val scrollState = rememberScrollState()
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
-    var selected by rememberSaveable { mutableStateOf(initialTarget ?: TargetApp.MOCHY) }
+    var selected by rememberSaveable { mutableStateOf(initialTarget ?: defaultTarget(viewModel.settings)) }
     var guideExpanded by rememberSaveable { mutableStateOf(false) }
+    var scanTick by remember { mutableIntStateOf(0) }
+    val installed = remember(scanTick) { TargetApps.scan(context.packageManager) }
 
     LaunchedEffect(initialTarget) {
         if (initialTarget != null) selected = initialTarget
+    }
+    LifecycleResumeEffect(Unit) {
+        scanTick += 1
+        onPauseOrDispose { }
     }
 
     QtideScaffold(
@@ -155,6 +171,21 @@ fun ConnectionsScreen(
                 }
             }
 
+            if (installed[selected] == null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Text(
+                        text = stringResource(R.string.connections_target_not_installed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+
             for (service in Service.entries) {
                 ServiceLinkCard(
                     service = service,
@@ -188,7 +219,7 @@ fun ConnectionsScreen(
                 )
             }
 
-            val openIntent = remember(selected) { openTargetIntent(context, selected) }
+            val openIntent = remember(selected, scanTick) { TargetApps.opener(context.packageManager, selected) }
             val openFailedMsg = stringResource(R.string.connections_open_failed)
             if (openIntent != null) {
                 FilledTonalButton(

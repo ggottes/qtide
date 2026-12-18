@@ -43,6 +43,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
 import com.qtide.app.data.TargetApp
+import com.qtide.app.data.TargetApps
 import com.qtide.app.service.ServerController
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
@@ -66,6 +68,7 @@ import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.ServiceRow
 import com.qtide.app.ui.components.StatusPill
+import com.qtide.app.ui.components.TargetPickerSheet
 import com.qtide.app.ui.navigation.QtideBottomBar
 import com.qtide.app.ui.navigation.RootTab
 import com.qtide.core.model.Service
@@ -89,8 +92,24 @@ fun HomeScreen(
     val scrollState = rememberScrollState()
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
+    var pickerOpen by remember { mutableStateOf(false) }
+    var scanTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+
+    if (pickerOpen) {
+        val installed = remember(scanTick) { TargetApps.scan(context.packageManager) }
+        TargetPickerSheet(
+            installed = installed,
+            initialSelected = state.selectedTargets,
+            onRescan = { scanTick += 1 },
+            onDismiss = { pickerOpen = false },
+            onSave = { selected ->
+                viewModel.setTargets(selected)
+                pickerOpen = false
+            },
+        )
+    }
 
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -142,6 +161,7 @@ fun HomeScreen(
             ConnectionsShortcutCard(
                 targets = state.selectedTargets,
                 serverRunning = state.server is ServerState.Running,
+                onPickTargets = { pickerOpen = true },
                 onOpenConnections = { onSelectTab(RootTab.CONNECTIONS) },
             )
 
@@ -306,6 +326,7 @@ private fun NotificationHint(onClick: () -> Unit) {
 private fun ConnectionsShortcutCard(
     targets: Set<TargetApp>,
     serverRunning: Boolean,
+    onPickTargets: () -> Unit,
     onOpenConnections: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -342,7 +363,7 @@ private fun ConnectionsShortcutCard(
                 )
             }
             if (targets.isEmpty()) {
-                FilledTonalButton(onClick = onOpenConnections) {
+                FilledTonalButton(onClick = onPickTargets) {
                     Text(stringResource(R.string.home_target_pick_action))
                 }
             } else {

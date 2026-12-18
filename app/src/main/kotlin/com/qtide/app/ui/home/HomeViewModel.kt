@@ -96,4 +96,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun hideSetupCard() {
         settings.connectionsOnboarded = true
     }
+
+    /** Persists the target-app selection from the picker sheet. */
+    fun setTargets(targets: Set<com.qtide.app.data.TargetApp>) {
+        settings.targetMochy = com.qtide.app.data.TargetApp.MOCHY in targets
+        settings.targetBitchord = com.qtide.app.data.TargetApp.BITCHORD in targets
+        refresh()
+    }
 }
