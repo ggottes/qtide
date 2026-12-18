@@ -241,7 +241,7 @@
     <string name="signin_qobuz_web_note">Sign in with your Qobuz account. Sign-in happens on Qobuz\'s own page; Qtide never sees your password.</string>
     <string name="signin_qobuz_web_error">If the Qobuz login page did not open in this view, use the browser method below.</string>
     <string name="signin_qobuz_fallback_title">Open in browser + paste token (fallback)</string>
-    <string name="signin_qobuz_fallback_note">If Qobuz shows an \"at least 1024 pixels wide\" warning or the embedded login does not open: Open in browser → https://ggottes.github.io/qtide/qobuz.html. After signing in to Qobuz, copy the token shown on the page and paste it below.</string>
+    <string name="signin_qobuz_fallback_note">If Qobuz shows an \"at least 1024 pixels wide\" warning or the embedded login does not open: sign in at qobuz.com in your browser, copy the token from the web player\'s network requests (X-User-Auth-Token) and paste it below.</string>
     <string name="signin_qobuz_open_browser">Open in browser</string>
     <string name="signin_qobuz_use_fallback">Browser method</string>
     <string name="signin_qobuz_token_label">Qobuz user token</string>

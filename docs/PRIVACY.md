@@ -71,6 +71,6 @@ repository, documentation or logs.
 ## User responsibility
 
 Qtide does not provide content; it only bridges the streams of the services you are signed in to
-with your own accounts to Mochy/BitChord on your own device. Complying with the services' terms
-of service is the user's responsibility. Use the app only for content you are legally entitled
-to.
+with your own accounts to Mochy, BitChord or LastWave on your own device. Complying with the
+services' terms of service is the user's responsibility. Use the app only for content you are
+legally entitled to.

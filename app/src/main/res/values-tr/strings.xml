@@ -241,7 +241,7 @@
     <string name="signin_qobuz_web_note">Qobuz hesabınızla giriş yapın. Giriş Qobuz\'un kendi sayfasında yapılır; Qtide parolanızı görmez.</string>
     <string name="signin_qobuz_web_error">Qobuz login sayfası bu görünümde açılmadıysa aşağıdaki tarayıcı yöntemini kullanın.</string>
     <string name="signin_qobuz_fallback_title">Tarayıcıda aç + token yapıştır (yedek)</string>
-    <string name="signin_qobuz_fallback_note">Qobuz \"en az 1024 piksel genişlik\" uyarısı verirse ya da gömülü giriş açılmazsa: Tarayıcıda aç → https://ggottes.github.io/qtide/qobuz.html. Qobuz\'a giriş yaptıktan sonra sayfanın gösterdiği token\'ı kopyalayıp aşağıya yapıştırın.</string>
+    <string name="signin_qobuz_fallback_note">Qobuz \"en az 1024 piksel genişlik\" uyarısı verirse ya da gömülü giriş açılmazsa: tarayıcınızda qobuz.com\'a giriş yapın, web oynatıcının ağ isteklerinden token\'ı (X-User-Auth-Token) kopyalayıp aşağıya yapıştırın.</string>
     <string name="signin_qobuz_open_browser">Tarayıcıda aç</string>
     <string name="signin_qobuz_use_fallback">Tarayıcı yöntemi</string>
     <string name="signin_qobuz_token_label">Qobuz user token</string>

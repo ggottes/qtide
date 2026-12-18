@@ -5,7 +5,7 @@
 ### "Port 8765 is in use by another app" (PortBusy)
 - Another app is holding port 8765. Close that app (or restart the phone) and start the server
   again in Qtide.
-- The port cannot be changed; Mochy/BitChord links are tied to this port.
+- The port cannot be changed; Mochy, BitChord and LastWave links are tied to this port.
 
 ### Server off / "Server stopped"
 - Tap **Start server** on the server card on Home. The notification should show "Qtide is
@@ -26,17 +26,23 @@
 2. Is Mochy → **Settings → Security & privacy → Allow HTTP** on? (If off, Mochy cannot connect
    to `http://127.0.0.1:8765/...`.)
 3. Is the link correct? It must look like `http://127.0.0.1:8765/<K>/deezer` and end with
-   `/deezer`, `/qobuz` or `/tidal`. Copy the **Mochy link** from Qtide, not the old zip module's
-   link.
-4. If old **Qtide Deezer/Qobuz/Tidal** zip modules are still installed, remove them; two modules
-   with the same name can conflict.
-5. Check Diagnostics → the relevant service tests (search/stream/Range) and the **Recent
+   `/deezer`, `/qobuz` or `/tidal`. Copy the **Mochy link** from Qtide's **Connections** tab.
+4. Check Diagnostics → the relevant service tests (search/stream/Range) and the **Recent
    errors** list.
+
+### LastWave addon does not connect
+- The link must use the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`
+  and `tidal`). The Mochy link (`.../<K>/deezer`) and the BitChord link (`.../<K>/bc/deezer`)
+  are different and will not work in LastWave.
+- On Android use **Provider Modules → Addon URL → Test connection**; on desktop use
+  **Settings → Sources → Add addon**.
+- LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is
+  **Running** and copy the link again (see [Unknown pathKey / 404](#unknown-pathkey--404)).
 
 ### Unknown `pathKey` / 404
 - The `<K>` may have changed while copying the link, or app data may have been cleared
   (`pathKey` is regenerated after a reinstall). Copy the link from Qtide again and update the
-  module in Mochy/BitChord.
+  module/addon in Mochy, BitChord or LastWave.
 
 ## Accounts
 
@@ -47,29 +53,29 @@ The sign-in screen shows what happened on every error and at which stage it stop
 | Shown on screen | Meaning / what to do |
 | --- | --- |
 | "Incorrect email or password." (Code 160) | Wrong e-mail or password. Check the password with the eye icon and re-enter it; after 3 password failures the ARL path is suggested. |
-| "Deezer refused the sign-in (code 150)." | Deezer refused this client form (hash/aid mismatch). Tap **Sign in from the Deezer page**. |
-| "Deezer asked for verification (captcha)…" | Deezer bot protection is active. Use **Sign in from the Deezer page** and complete verification on the page. |
-| "Could not reach the Deezer sign-in server (connect.deezer.com)…" | The network/private DNS is blocking `connect.deezer.com`. Use the **Sign in from the Deezer page** fallback. |
+| "Deezer refused the sign-in (code 150)." | Deezer refused this client form (hash/aid mismatch). Tap **Sign in on deezer.com instead**. |
+| "Deezer asked for verification (captcha)…" | Deezer bot protection is active. Use **Sign in on deezer.com instead** and complete verification on the page. |
+| "Could not reach the Deezer sign-in server (connect.deezer.com)…" | The network/private DNS is blocking `connect.deezer.com`. Use the **Sign in on deezer.com instead** fallback. |
 | "Deezer saw too many attempts…" (Code 429) | Wait a few minutes and try again. |
-| "Deezer sign-in timed out…" | The connection is slow; try again or use sign-in from the page. |
+| "Deezer sign-in timed out…" | The connection is slow; try again or sign in on deezer.com instead. |
 
-- **Sign in from the Deezer page** (recommended fallback): Deezer's own login page opens in-app;
-  you complete e-mail/password, captcha and two-step verification on the page. When sign-in
-  finishes, the session is captured and verified automatically. Social sign-in with
+- **Sign in on deezer.com instead** (recommended fallback): Deezer's own login page opens
+  in-app; you complete e-mail/password, captcha and two-step verification on the page. When
+  sign-in finishes, the session is captured and verified automatically. Social sign-in with
   Google/Apple/Facebook may not work in this view; use the advanced ARL method for those
   accounts. Deezer cookies are deleted from the device when you leave the page.
 - **Advanced: sign in with ARL**: on a computer go to `deezer.com` → F12 → Application →
   Cookies → copy the `arl` value and paste it.
-- If it says "Sign-in required again": Account → **Sign in** (or a new ARL).
+- If it says "Sign-in required again": Services → Deezer → **Sign in** (or a new ARL).
 - If the plan is not HiFi, MP3 is returned instead of FLAC; this is not an error.
 - 30-second previews are never used; a preview response is reported as an error.
 - `account` logs contain only `deezer login: stage=… result=failed code=…` lines; e-mail,
   password, hash, `sid`, token or ARL are never written to logs.
 
 ### Qobuz: "at least 1024 pixels wide" warning / embedded sign-in does not open
-- Use the **browser method**: **Open in browser** → `https://ggottes.github.io/qtide/qobuz.html`
-  → sign in to Qobuz → copy the token shown on the page, paste it into the **Qobuz user token**
-  field in Qtide → **Save**.
+- Sign in to Qobuz in your phone's or computer's browser, open the web player's developer tools
+  → Network, copy the `X-User-Auth-Token` request header value, paste it into the **Qobuz user
+  token** field in Qtide's advanced section → **Save**.
 - If it says "Qobuz did not accept this token", copy the token again (make sure it is complete
   and has no trailing newline).
 
@@ -99,8 +105,8 @@ The sign-in screen shows what happened on every error and at which stage it stop
   expected to return 200 (flag off) or 401 `missing` (flag on).
 
 ### BitChord search finds nothing / does not play
-- Is the BitChord link in the form `.../<K>/bc/deezer`? (The Mochy link is `.../<K>/deezer`; the
-  BitChord addon does not work without `/bc`.)
+- Is the BitChord link in the form `.../<K>/bc/deezer`? (The Mochy link is `.../<K>/deezer`;
+  the BitChord addon does not work without `/bc`.)
 - Is the server **Running**? An old `.../bc/...` link stops working when `pathKey` changes; add
   it again.
 
@@ -134,8 +140,8 @@ The sign-in screen shows what happened on every error and at which stage it stop
 
 ### An app shows as "Not installed" in onboarding
 - Tap **Scan again**; the list also rescans automatically when you return from the system
-  settings. Qtide only queries the Mochy and BitChord package names with `<queries>` (no full
-  app list is requested).
+  settings. Qtide only queries the Mochy, BitChord and LastWave package names with `<queries>`
+  (no full app list is requested).
 - If the app still does not appear you can still select it manually; the links in the
   Connections tab work in any case.
 
@@ -146,8 +152,8 @@ The sign-in screen shows what happened on every error and at which stage it stop
 ### Reopening onboarding / changing settings
 - Settings → Advanced → **Show onboarding again**: target apps, services and connected accounts
   are pre-filled; accounts are not deleted and a running server is not restarted.
-- Switch between Mochy | BitChord in the Connections tab to see only the links for the target
-  you want; the target choice is persistent.
+- Switch between Mochy | BitChord | LastWave in the Connections tab to see only the links for
+  the target you want; the target choice is persistent.
 
 ## General
 

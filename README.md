@@ -1,117 +1,245 @@
-# Qtide
+<div align="center">
 
-Qtide is a standalone Android app that serves your Deezer / Qobuz / Tidal accounts to **Mochy**
-and **BitChord** through a **local server running on your own phone** (`127.0.0.1:8765`).
-No code changes are made to Mochy; all accounts and sign-ins live inside Qtide. The server
-listens only on the device's loopback interface and is not exposed to the internet.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qtide-logo.png">
+  <img src="docs/assets/qtide-logo-light.png" alt="Qtide" width="300">
+</picture>
 
-> Websites and apps stream audio from their own infrastructure. Qtide is not a content source;
-> it only bridges the streams of the services you are signed in to with your own accounts to
-> Mochy/BitChord running on your device. Complying with the terms of service of your accounts
-> and the services is the user's responsibility.
+### Your music accounts, bridged to the apps you already use
 
-## Requirements
+Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz** and **Tidal** accounts
+on your phone and serves them to **Mochy**, **BitChord** and **LastWave** through a local server
+running only on `127.0.0.1:8765`.
 
-- Android 8.0 (API 26) or newer phone
-- If you use Mochy: **Settings → Security & privacy → Allow HTTP** must be on
-- If you use BitChord: the BitChord Android app (Settings → Sources → Add an addon)
-- An active Deezer, Qobuz or Tidal account (each service is optional)
+[![License](https://img.shields.io/badge/license-GPLv3-blue?style=for-the-badge&labelColor=0d1117)](LICENSE)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=0d1117&logo=android&logoColor=white)](#requirements)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&labelColor=0d1117&logo=kotlin&logoColor=white)](#architecture)
 
-## Installation
+[**Install**](#install) · [**Features**](#features) · [**Supported apps**](#supported-apps) · [**Privacy**](#privacy-and-security) · [**Docs**](#documentation) · [**Contributing**](#contributing)
 
-1. Copy `app-release.apk` to your phone (USB, drive, e-mail, etc.).
-2. Files → tap the APK → "Allow from unknown sources" → Install.
-3. Open the app and follow the 6-step onboarding wizard: Welcome → target apps (installed
-   **Mochy** / **BitChord** preselected) → services (Deezer, Qobuz, Tidal) → sign-in queue →
-   permissions (notifications + battery) → summary and **Start server and finish**. You can
-   skip steps with **Skip for now**; you can reopen onboarding later via **Settings → Show
-   onboarding again** (accounts are not deleted).
-4. On the Home screen you should see **Running · 127.0.0.1:8765**.
-5. Sign in to your accounts from the service rows on **Home** or from Settings → services.
-6. If Mochy has old Qtide zip modules, remove them; use **Settings → Modules → Add a module**
-   to add the **Mochy link** you copied from the **Connections** tab.
-7. In BitChord, use **Settings → Sources → Add an addon** to add the **BitChord link** (or
-   share code) you copied from the **Connections** tab.
+<br>
 
-Detailed steps: [docs/KURULUM.md](docs/KURULUM.md)
+<img src="docs/assets/apps/mochy.svg" alt="Mochy" width="56" height="56">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/apps/bitchord.svg" alt="BitChord" width="56" height="56">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/apps/lastwave.svg" alt="LastWave" width="56" height="56">
 
-## Link scheme
+<sub><b>Mochy</b> &nbsp;·&nbsp; <b>BitChord</b> &nbsp;·&nbsp; <b>LastWave</b></sub>
 
-On the Home screen three things can be copied for each service:
+<br><br>
 
-| Type | Format | Use |
+<img src="docs/assets/services/deezer.svg" alt="Deezer" width="48" height="48">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/services/qobuz.svg" alt="Qobuz" width="48" height="48">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/services/tidal.svg" alt="Tidal" width="48" height="48">
+
+<sub><b>Deezer</b> &nbsp;·&nbsp; <b>Qobuz</b> &nbsp;·&nbsp; <b>Tidal</b></sub>
+
+</div>
+
+---
+
+> [!IMPORTANT]
+> Qtide is an independent project and is not affiliated with, endorsed by or supported by Mochy,
+> BitChord, LastWave, Deezer, Qobuz or Tidal. Qtide does not host or provide any content; it only
+> bridges the streams of the services you are signed in to with your own accounts to apps
+> running on your own device. Complying with the terms of service of your accounts is your
+> responsibility.
+
+---
+
+<div align="center">
+
+<h2><a id="features"></a>Features</h2>
+
+</div>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+
+#### Local bridge
+- **Runs on your phone** — a foreground service serves a loopback-only HTTP server at
+  `127.0.0.1:8765`; nothing is exposed to the internet or other devices.
+- **One link per service, per app** — Mochy, BitChord and LastWave each get the link format
+  they expect, with the same accounts and quality ladder behind them.
+- **Private path key** — endpoints live under a random 32-character `pathKey` generated on
+  first launch; requests with an unknown key get `404`.
+- **No changes to the target apps** — Mochy, BitChord and LastWave connect as a module or
+  addon and keep working as they are.
+
+    </td>
+    <td width="50%" valign="top">
+
+#### Services & playback
+- **Bring your own accounts** — connect any combination of Deezer, Qobuz and Tidal; each
+  service is optional.
+- **Full quality ladder** — FLAC/Hi-Res where your account and the track allow it, AAC/MP3
+  fallbacks otherwise; Tidal Dolby Atmos and Hi-Res, Qobuz up to 24-bit, Deezer HiFi FLAC.
+- **Search, stream and seek** — HTTP Range support for seeking, cached audio to replay without
+  re-downloading, and BitChord downloads with on-the-fly Deezer decryption.
+- **Never any previews** — 30-second preview responses are treated as errors, not played.
+
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+
+#### Accounts & security
+- **Encrypted secrets** — ARL, Qobuz user token and Tidal tokens are stored with AES-GCM using
+  a key held by Android Keystore; passwords are never stored.
+- **Device-only data** — Android backup and device transfer are disabled; your sessions never
+  leave the phone.
+- **Masked logs** — logs and diagnostics hide passwords, tokens, ARL, `pathKey` and media
+  tokens; screenshot protection (`FLAG_SECURE`) on sign-in screens.
+- **No analytics, ads or tracking** — Qtide talks only to the service APIs you sign in to.
+
+    </td>
+    <td width="50%" valign="top">
+
+#### Experience
+- **Material 3 Expressive** — Home, Services and Connections tabs, Settings and Diagnostics,
+  dynamic color on Android 12+, Light / Dark / System themes.
+- **English & Türkçe** — onboarding starts with a language step; all strings are localized in
+  both languages.
+- **Diagnostics built in** — per-service search, stream, Range and auth tests, live server
+  statistics, recent errors and a secret-masked support report.
+- **Guided onboarding** — connect accounts, choose target apps, grant optional permissions and
+  start the server in one flow.
+
+    </td>
+  </tr>
+</table>
+
+---
+
+<div align="center">
+
+<h2><a id="install"></a>Install</h2>
+
+<a href="https://github.com/ggottes/qtide/releases">
+  <img src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&labelColor=0d1117&logo=android&logoColor=white" alt="Download for Android">
+</a>
+
+</div>
+
+Grab the latest signed APK from the [Releases](https://github.com/ggottes/qtide/releases) page.
+Sideloading requires enabling **Install unknown apps** for the app you use to open the APK.
+
+1. **Install Qtide** and open it.
+2. Follow the onboarding wizard: choose your language, pick your target apps, select your
+   services and sign in — or skip anything and do it later.
+3. Open **Connections**, select a target app and copy its link for each service you use.
+4. Add the link in **Mochy** (Settings → Modules → Add a module; turn on *Allow HTTP* first),
+   **BitChord** (Settings → Sources → Add an addon) or **LastWave** (Provider Modules → Addon
+   URL → Test connection).
+
+Full step-by-step instructions, including sign-in help for each service:
+**[Setup Guide](docs/SETUP.md)** · **Something not working?**
+**[Troubleshooting](docs/TROUBLESHOOTING.md)**
+
+### Requirements
+
+- Android 8.0 (API 26) or newer
+- At least one account on Deezer, Qobuz or Tidal
+- **Mochy:** Settings → Security & privacy → **Allow HTTP** enabled
+- **BitChord** or **LastWave** installed if you want to connect them (any combination works)
+
+---
+
+<div align="center">
+
+<h2><a id="supported-apps"></a>Supported apps</h2>
+
+</div>
+
+| Target app | Link format | How to add it |
 | --- | --- | --- |
-| Mochy link | `http://127.0.0.1:8765/<K>/<service>` | Mochy → Add a module (`deezer`, `qobuz`, `tidal`) |
-| BitChord link | `http://127.0.0.1:8765/<K>/bc/<service>` | BitChord → Add an addon |
-| Share code | `bitchord-addon://...` / base64url blob | Can be pasted into BitChord instead of the link |
+| **Mochy** | `http://127.0.0.1:8765/<K>/<service>` | Mochy → Settings → Modules → Add a module |
+| **BitChord** | `http://127.0.0.1:8765/<K>/bc/<service>` (+ share code) | BitChord → Settings → Sources → Add an addon |
+| **LastWave** | `http://127.0.0.1:8765/<K>/lw/<service>` | Android: Provider Modules → Addon URL → Test connection · Desktop: Settings → Sources → Add addon |
 
-- `<K>` is the persistent `pathKey` generated on first launch (32 characters). Requests with
-  an unknown `<K>` return 404, so other apps cannot guess the search/stream endpoints.
-- The module names are **Qtide Deezer**, **Qtide Qobuz**, **Qtide Tidal**.
-- The `/health` endpoint does not require `<K>`; it only reports that the server is running.
+`<service>` is `deezer`, `qobuz` or `tidal`; `<K>` is your local `pathKey`.
+The `/health` endpoint needs no key and only reports that the server is running.
 
-## What can you do?
+### Supported services
 
-- **Search + play**: search for tracks in Mochy and BitChord, pick the quality chip/option,
-  play; seeking (HTTP Range) is supported.
-- **Download (BitChord)**: track menu → Download; the file lands in BitChord's download
-  folder. Deezer downloads are fetched in 8 MB chunks and decrypted on the fly if needed.
-- **Quality**: the request is determined by the app; the server drops to the highest step it
-  supports (e.g. MP3 if Deezer is not HiFi; FLAC first on Tidal, otherwise AAC).
-- **Diagnostics**: search/stream/Range tests for each service, recent errors, logs (masked).
-- **Interface**: bottom tab bar with **Home** (server hero card + service rows),
-  **Connections** (Mochy | BitChord target picker, links, share code, copy guide) and
-  **Settings**; Material 3 Expressive design, System/Light/Dark theme and Android 12+ dynamic
-  color.
-- **Settings**: theme and dynamic color, auto-start, experimental start on device boot, cache
-  limit and "Clear cache", log file, experimental BitChord authentication, show onboarding
-  again.
+| Service | Sign-in | Highlights |
+| --- | --- | --- |
+| **Deezer** | E-mail + password, deezer.com page fallback or ARL | FLAC on HiFi accounts, MP3 fallback; in-app decryption for downloads |
+| **Qobuz** | Embedded Qobuz page or user token | FLAC 16/44.1, up to 24-bit on Studio accounts |
+| **Tidal** | Device code (link.tidal.com) or refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
 
-## Architecture summary
+---
+
+<div align="center">
+
+<h2><a id="privacy-and-security"></a>Privacy and security</h2>
+
+</div>
+
+- **On-device only.** All account data and session keys stay in encrypted storage on the phone;
+  the server binds to `127.0.0.1` and rejects any other `Host` header.
+- **No cloud, no tracking.** No account creation, analytics, ads or third-party SDKs.
+- **Strict transport.** Cleartext HTTP is allowed only for loopback (`127.0.0.1` / `localhost`);
+  all outbound traffic uses HTTPS.
+- **Safe sign-in.** Sign-in screens block screenshots and recordings; the Deezer password is
+  never stored or logged, and Qobuz sign-in happens on Qobuz's own page inside a locked-down
+  WebView.
+
+Read the full [Privacy and Security Note](docs/PRIVACY.md).
+
+---
+
+<div align="center">
+
+<h2><a id="documentation"></a>Documentation</h2>
+
+</div>
+
+- [Setup Guide](docs/SETUP.md) — install, onboarding, account sign-ins, Mochy / BitChord /
+  LastWave setup and post-install checklist
+- [Troubleshooting](docs/TROUBLESHOOTING.md) — server, account, addon, playback and cache issues
+- [Privacy and Security](docs/PRIVACY.md) — what is stored, where, and how it is protected
+- [Contributing](CONTRIBUTING.md) — development setup, coding and localization guidelines
+- [Changelog](CHANGELOG.md) — version history
+
+---
+
+<div align="center">
+
+<h2><a id="architecture"></a>Architecture</h2>
+
+</div>
 
 ```
-Mochy ──┐                                              ┌─► Deezer API / CDN
-        ├─► http://127.0.0.1:8765/<K>/...  ─► :core ──┼─► Qobuz API
-BitChord┘      (this phone only)              server    ├─► Tidal API / CDN
-                                             sources   └─► BitChord JWKS
+Mochy     ──┐
+BitChord  ──┼──► http://127.0.0.1:8765/<K>/...  ──► :core  ──┬──► Deezer API / CDN
+LastWave  ──┘        (this phone only)              server   ├──► Qobuz API
+                                                    sources  ├──► Tidal API / CDN
+                                                             └──► BitChord JWKS
 ```
 
-- `:core` (pure Kotlin/JVM): protocol (`protocol/`), loopback HTTP server and routing
-  (`server/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`),
-  BitChord verifier (`auth/`), shared helpers (`util/`, `net/`).
-- `:app` (Android): Compose UI (`ui/`), foreground service and notification (`service/`),
-  encrypted secret store (`data/`), Qobuz WebView sign-in (`web/`), link generation (`util/`).
-- A `/stream/<id>` request returns a resolution from the backend: `Cached` (file on disk),
-  `Proxy` (stream from the upstream URL) or `Dash` (Tidal MPD). Large files are first written
-  to `AudioCache` as a `.part` file and then renamed atomically.
-- The foreground service (`LocalServerService`) keeps the server alive; a partial wake lock
-  is renewed while requests continue. The server recovers automatically when the app is
-  closed and reopened.
+- **`:core`** — pure Kotlin/JVM: loopback HTTP server and routing (`server/`), protocol and JSON
+  builders (`protocol/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`),
+  BitChord signature verification (`auth/`) and shared utilities (`util/`, `net/`).
+- **`:app`** — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
+  (`service/`), encrypted secret store (`data/`), Qobuz WebView sign-in (`web/`), target app
+  detection and link generation (`util/`).
+- **Streaming** — `/stream/<id>` resolves to a cached file, a proxied upstream URL or a Tidal
+  DASH manifest (`.mpd`); large files are written to `AudioCache` as `.part` and renamed
+  atomically. BitChord addon authentication verifies Ed25519 JWT + P-256 proof headers.
+- **Build** — Kotlin, Jetpack Compose and Material 3 Expressive, Gradle wrapper included.
 
-## Security and privacy
+---
 
-- Secrets (ARL, Qobuz user token, Tidal refresh token) are stored only on the device, encrypted
-  with AES-GCM using an Android Keystore key; they are excluded from backup and device
-  transfer.
-- The server listens only on `127.0.0.1`; the network security config allows cleartext only
-  for `127.0.0.1` and `localhost`, all other traffic is HTTPS.
-- Logs and Diagnostics output mask passwords/tokens/ARL/`pathKey` values.
-- Sign-in screens block screenshots with `FLAG_SECURE`; the Deezer password is never stored
-  or logged anywhere.
-- Deezer/Qobuz/Tidal client constants in the code are **app credentials**, not user secrets;
-  no user-specific information appears in the code, docs or logs.
+<div align="center">
 
-Details: [docs/GIZLILIK.md](docs/GIZLILIK.md)
+<h2><a id="development"></a>Development</h2>
 
-## Troubleshooting
-
-Common cases (port 8765 busy, "Outdated addon", server stopped, Allow HTTP, old zip module,
-Qobuz "1024 pixels" warning, Tidal code expiry, etc.):
-[docs/SORUN-GIDERME.md](docs/SORUN-GIDERME.md)
-
-## Development
-
-Project root: `qtide-app`.
+</div>
 
 ```powershell
 # JVM tests (server, protocols, service clients)
@@ -130,11 +258,38 @@ Project root: `qtide-app`.
 .\gradlew.bat :app:lintDebug
 ```
 
-- Release signing material does not go into the repo: `keystore.properties` (gitignored)
-  holds `storeFile`, `storePassword`, `keyAlias`, `keyPassword`; if the file is missing, the
-  release APK is built unsigned.
-- Version: bump `app/build.gradle.kts` `versionName`/`versionCode` together with
+- **Signing:** `keystore.properties` is gitignored and holds `storeFile`, `storePassword`,
+  `keyAlias` and `keyPassword`; without it the release APK is built unsigned. Never commit
+  signing files, `local.properties` or build outputs.
+- **Versioning:** bump `app/build.gradle.kts` `versionName`/`versionCode` together with
   `core/.../util/Version.kt` `QtideVersion.MANIFEST` and `HttpClient.USER_AGENT`.
-- Change history: [CHANGELOG.md](CHANGELOG.md)
-- The `docs/` folder in the old `qtide` repository belongs to the legacy code module; the new
-  app lives in this repo (`qtide-app`).
+- **Localization:** default strings are English in `app/src/main/res/values/strings.xml`;
+  Turkish translations live in `app/src/main/res/values-tr/strings.xml` with identical keys and
+  placeholders.
+
+---
+
+<div align="center">
+
+<h2><a id="contributing"></a>Contributing</h2>
+
+</div>
+
+Contributions are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) before opening
+an issue or a pull request. Never include secrets, signing files or personal account data in
+issues, logs or commits.
+
+---
+
+<div align="center">
+
+<h2><a id="license"></a>License</h2>
+
+Qtide is free software licensed under the **GNU General Public License v3.0 (GPLv3)**.
+See [LICENSE](LICENSE) for the full text.
+
+Brand names and logos of Mochy, BitChord, LastWave, Deezer, Qobuz and Tidal belong to their
+respective owners and are used only to identify the supported apps and services. Qtide is not
+affiliated with or endorsed by any of them.
+
+</div>
