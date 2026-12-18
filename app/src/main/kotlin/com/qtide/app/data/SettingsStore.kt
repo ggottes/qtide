@@ -167,7 +167,16 @@ class SettingsStore(context: Context) {
 
     // ---- pending Tidal device login (non-secret, short-lived: keys tidal.pending.*) ----
 
-    fun tidalPending(key: String): String? = prefs.getString("$KEY_TIDAL_PENDING$key", null)
+    /** String pending Tidal values (device code, user code, link); type-safe lookup. */
+    fun tidalPending(key: String): String? = prefs.all["$KEY_TIDAL_PENDING$key"] as? String
+
+    /** Numeric pending Tidal values (expiry / last request millis), stored as `Long`. */
+    fun tidalPendingLong(key: String): Long? = when (val stored = prefs.all["$KEY_TIDAL_PENDING$key"]) {
+        is Long -> stored
+        is Int -> stored.toLong()
+        is String -> stored.toLongOrNull()
+        else -> null
+    }
 
     /** Records when the last `device_authorization` call was made (30 s re-request guard). */
     fun setTidalPendingRequestedAt(at: Long) = edited { e ->

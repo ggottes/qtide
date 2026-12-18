@@ -1,11 +1,12 @@
 package com.qtide.app.ui.signin
 
 import java.net.URI
+import java.util.Locale
 
 /**
- * Pure helpers for the "Deezer sayfasından giriş yap" WebView fallback: cookie header
- * parsing, ARL capture, URL policy and cookie expiry strings. No Android classes, so the
- * rules are unit-tested on the JVM. The ARL is never logged.
+ * Pure helpers for the in-app Deezer login WebView: cookie header parsing, ARL capture
+ * and the URL policy. No Android classes, so the rules are unit-tested on the JVM. The ARL
+ * is never logged.
  */
 internal object DeezerWebArl {
     const val LOGIN_URL = "https://www.deezer.com/login"
@@ -25,6 +26,7 @@ internal object DeezerWebArl {
     )
 
     private val ARL_COOKIE = Regex("""(?:^|;\s*)arl=([0-9a-fA-F]{150,220})(?:;|$)""")
+    private val FALLBACK_URL = Regex("""^([a-zA-Z][a-zA-Z0-9+.-]*)://([^/?#]*)(?:[/?#].*)?$""")
 
     /** `arl=<150..220 hex>` from a `Cookie` header; null when absent or malformed. */
     fun extract(header: String?): String? =
@@ -56,16 +58,22 @@ internal object DeezerWebArl {
     /** Only HTTPS `deezer.com` / `*.deezer.com` may load inside the login WebView. */
     fun isAllowedDeezerUrl(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
-        if (!uri.scheme.equals("https", ignoreCase = true)) return false
-        val host = uri.host?.lowercase().orEmpty()
-        return host == "deezer.com" || host.endsWith(".deezer.com")
-    }
-
-    /** External links we hand to the browser: only plain http(s), never `intent://` etc. */
-    fun isExternalHttpUrl(url: String?): Boolean {
-        if (url.isNullOrBlank()) return false
-        return url.startsWith("https://", ignoreCase = true) ||
-            url.startsWith("http://", ignoreCase = true)
+        if (url.any { it.isWhitespace() || it.code < 0x20 }) return false
+        val uri = runCatching { URI(url) }.getOrNull()
+        val scheme: String?
+        val host: String?
+        if (uri != null) {
+            scheme = uri.scheme
+            host = uri.host
+        } else {
+            // Navigation URLs may carry non-ASCII or unescaped characters `URI` rejects; fall
+            // back to a plain `scheme://host` parse so they still stay inside the WebView.
+            val match = FALLBACK_URL.matchEntire(url) ?: return false
+            scheme = match.groupValues[1]
+            host = match.groupValues[2].substringAfterLast('@').substringBefore(':')
+        }
+        if (!scheme.equals("https", ignoreCase = true)) return false
+        val h = host?.lowercase(Locale.ROOT).orEmpty()
+        return h == "deezer.com" || h.endsWith(".deezer.com")
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import com.qtide.app.ui.settings.BackupScreen
 import com.qtide.app.ui.settings.SettingsScreen
 import com.qtide.app.ui.settings.UpdatesScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
+import com.qtide.app.ui.signin.QobuzWebSignInScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
 import com.qtide.app.ui.signin.SignInTidalScreen
@@ -53,14 +55,17 @@ object Routes {
     const val SERVICE = "service/{svc}"
     const val SIGNIN = "signin/{svc}"
     const val ONBOARDING_SIGNIN = "onboarding/signin/{svc}"
-    const val DEEZER_WEB = "signin/deezer/web"
+    const val WEB_SIGNIN = "signin/{svc}/web"
 
     fun service(service: Service) = "service/${service.slug}"
     fun signin(service: Service) = "signin/${service.slug}"
     fun onboardingSignin(service: Service) = "onboarding/signin/${service.slug}"
+    fun webSignIn(service: Service) = "signin/${service.slug}/web"
     fun diagnostics(autorun: Boolean = false): String =
         if (autorun) "$DIAGNOSTICS?autorun=true" else DIAGNOSTICS
 }
+
+private const val OPEN_QOBUZ_TOKEN = "open_qobuz_token"
 
 private val rootRoutes = setOf(Routes.HOME, Routes.SERVICES, Routes.CONNECTIONS)
 
@@ -158,6 +163,10 @@ fun QtideNavHost(startOnboarding: Boolean) {
             val uiState = onboardingVm?.ui?.collectAsStateWithLifecycle()
                 ?: remember { mutableStateOf<OnboardingUi?>(null) }
             val ui = uiState.value
+            val openQobuzTokenFlow = remember(entry) {
+                entry.savedStateHandle.getStateFlow(OPEN_QOBUZ_TOKEN, false)
+            }
+            val openQobuzToken by openQobuzTokenFlow.collectAsStateWithLifecycle()
             val afterSignIn: (Service?) -> Unit = { next ->
                 when {
                     next != null -> nav.navigate(Routes.onboardingSignin(next)) {
@@ -173,7 +182,9 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onBack = { nav.popBackStack() },
                 onSignedIn = { afterSignIn(onboardingVm?.onSignedIn(service)) },
                 onSkip = { afterSignIn(onboardingVm?.onSkipped(service)) },
-                onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
+                onWebSignIn = { nav.navigate(Routes.webSignIn(service)) },
+                openQobuzToken = openQobuzToken,
+                onQobuzTokenConsumed = { entry.savedStateHandle[OPEN_QOBUZ_TOKEN] = false },
             )
         }
         composable(Routes.SERVICE, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
@@ -187,14 +198,24 @@ fun QtideNavHost(startOnboarding: Boolean) {
         }
         composable(Routes.SIGNIN, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
             val service = serviceFromArg(entry.arguments?.getString("svc"))
+            val openQobuzTokenFlow = remember(entry) {
+                entry.savedStateHandle.getStateFlow(OPEN_QOBUZ_TOKEN, false)
+            }
+            val openQobuzToken by openQobuzTokenFlow.collectAsStateWithLifecycle()
             SignInRoute(
                 service = service,
                 onBack = { nav.popBackStack() },
                 onSignedIn = { nav.popBackStack() },
-                onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
+                onWebSignIn = { nav.navigate(Routes.webSignIn(service)) },
+                openQobuzToken = openQobuzToken,
+                onQobuzTokenConsumed = { entry.savedStateHandle[OPEN_QOBUZ_TOKEN] = false },
             )
         }
-        composable(Routes.DEEZER_WEB) { entry ->
+        composable(
+            Routes.WEB_SIGNIN,
+            arguments = listOf(navArgument("svc") { type = NavType.StringType }),
+        ) { entry ->
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
             // Sign-in launched this screen; on success drop it together with the sign-in
             // screen below and (in onboarding) hand the queue to the next service.
             val belowEntry = remember(entry) { nav.previousBackStackEntry }
@@ -207,27 +228,39 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 }
             }
             val onboardingVm: OnboardingViewModel? = onboardingEntry?.let { viewModel(it) }
-            DeezerWebSignInScreen(
-                onBack = { nav.popBackStack() },
-                onSignedIn = {
-                    if (below == Routes.ONBOARDING_SIGNIN && onboardingVm != null) {
-                        val service = serviceFromArg(belowEntry.arguments?.getString("svc"))
-                        val next = onboardingVm.onSignedIn(service)
-                        nav.popBackStack(Routes.DEEZER_WEB, inclusive = true)
-                        if (next != null) {
-                            nav.navigate(Routes.onboardingSignin(next)) {
-                                popUpTo(Routes.ONBOARDING_SIGNIN) { inclusive = true }
-                            }
-                        } else {
-                            nav.popBackStack(Routes.ONBOARDING_SIGNIN, inclusive = true)
+            val onSignedIn: () -> Unit = {
+                if (below == Routes.ONBOARDING_SIGNIN && onboardingVm != null) {
+                    val signedService = serviceFromArg(belowEntry.arguments?.getString("svc"))
+                    val next = onboardingVm.onSignedIn(signedService)
+                    nav.popBackStack(Routes.WEB_SIGNIN, inclusive = true)
+                    if (next != null) {
+                        nav.navigate(Routes.onboardingSignin(next)) {
+                            popUpTo(Routes.ONBOARDING_SIGNIN) { inclusive = true }
                         }
-                    } else if (below == Routes.SIGNIN) {
-                        nav.popBackStack(Routes.SIGNIN, inclusive = true)
                     } else {
-                        nav.popBackStack()
+                        nav.popBackStack(Routes.ONBOARDING_SIGNIN, inclusive = true)
                     }
-                },
-            )
+                } else if (below == Routes.SIGNIN) {
+                    nav.popBackStack(Routes.SIGNIN, inclusive = true)
+                } else {
+                    nav.popBackStack()
+                }
+            }
+            when (service) {
+                Service.DEEZER -> DeezerWebSignInScreen(
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = onSignedIn,
+                )
+                Service.QOBUZ -> QobuzWebSignInScreen(
+                    onBack = { nav.popBackStack() },
+                    onSignedIn = onSignedIn,
+                    onUseToken = {
+                        belowEntry?.savedStateHandle?.set(OPEN_QOBUZ_TOKEN, true)
+                        nav.popBackStack()
+                    },
+                )
+                Service.TIDAL -> LaunchedEffect(Unit) { nav.popBackStack() }
+            }
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
@@ -280,19 +313,22 @@ private fun SignInRoute(
     onBack: () -> Unit,
     onSignedIn: () -> Unit,
     onWebSignIn: () -> Unit,
+    openQobuzToken: Boolean = false,
+    onQobuzTokenConsumed: () -> Unit = {},
     eyebrow: String? = null,
     onSkip: (() -> Unit)? = null,
 ) {
     when (service) {
         Service.QOBUZ -> SignInQobuzScreen(
-            manual = false,
             onBack = onBack,
             onSignedIn = onSignedIn,
+            onWebSignIn = onWebSignIn,
+            openTokenOnReturn = openQobuzToken,
+            onOpenTokenConsumed = onQobuzTokenConsumed,
             eyebrow = eyebrow,
             onSkip = onSkip,
         )
         Service.DEEZER -> SignInDeezerScreen(
-            manual = false,
             onBack = onBack,
             onSignedIn = onSignedIn,
             onWebSignIn = onWebSignIn,
@@ -300,7 +336,6 @@ private fun SignInRoute(
             onSkip = onSkip,
         )
         Service.TIDAL -> SignInTidalScreen(
-            manual = false,
             onBack = onBack,
             onSignedIn = onSignedIn,
             eyebrow = eyebrow,

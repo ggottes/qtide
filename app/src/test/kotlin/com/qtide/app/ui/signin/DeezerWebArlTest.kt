@@ -72,14 +72,15 @@ class DeezerWebArlTest {
     }
 
     @Test
-    fun externalLinksAreOnlyPlainHttp() {
-        assertTrue(DeezerWebArl.isExternalHttpUrl("https://www.google.com/"))
-        assertTrue(DeezerWebArl.isExternalHttpUrl("http://example.com"))
-        assertFalse(DeezerWebArl.isExternalHttpUrl("intent://example.com/#Intent;end"))
-        assertFalse(DeezerWebArl.isExternalHttpUrl("market://details?id=x"))
-        assertFalse(DeezerWebArl.isExternalHttpUrl("javascript:alert(1)"))
-        assertFalse(DeezerWebArl.isExternalHttpUrl(null))
+    fun postLoginRedirectsStayOnDeezerOrAreBlocked() {
         assertEquals("https://www.deezer.com/login", DeezerWebArl.LOGIN_URL)
         assertTrue(DeezerWebArl.isAllowedDeezerUrl(DeezerWebArl.LOGIN_URL))
+        // Post-login upsell page and URLs with characters java.net.URI rejects stay inside.
+        assertTrue(DeezerWebArl.isAllowedDeezerUrl("https://www.deezer.com/tr/offers"))
+        assertTrue(DeezerWebArl.isAllowedDeezerUrl("https://www.deezer.com/tr/offers?x=ë"))
+        // App deep-link hops (opened the browser before) are blocked.
+        assertFalse(DeezerWebArl.isAllowedDeezerUrl("https://deezer.onelink.me/abc"))
+        assertFalse(DeezerWebArl.isAllowedDeezerUrl("https://play.google.com/store/apps/details?id=deezer.android.app"))
+        assertFalse(DeezerWebArl.isAllowedDeezerUrl("market://details?id=deezer.android.app"))
     }
 }

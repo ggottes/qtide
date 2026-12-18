@@ -21,7 +21,6 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 enum class QobuzSignInError {
-    EXCHANGE_FAILED,
     TOKEN_REJECTED,
     NETWORK,
     STORE_FAILED,
@@ -40,9 +39,9 @@ private sealed interface SignInOutcome {
 }
 
 /**
- * Handles both Qobuz sign-in paths off the main thread: OAuth callback code exchange and
- * manual token paste. A token is verified with `user/get` before anything is stored; the
- * token/app pair live only in [com.qtide.app.data.SecretStore] and are never logged.
+ * Handles both Qobuz sign-in paths off the main thread: token captured from Qobuz's own login
+ * page and manual token paste. A token is verified with `user/get` before anything is stored;
+ * the token/app pair live only in [com.qtide.app.data.SecretStore] and are never logged.
  */
 class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as QtideApplication).container
@@ -51,18 +50,8 @@ class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow<QobuzSignInState>(QobuzSignInState.Idle)
     val state: StateFlow<QobuzSignInState> = _state.asStateFlow()
 
-    fun exchangeCode(code: String, appPair: String) {
-        if (_state.value is QobuzSignInState.Working || _state.value is QobuzSignInState.Done) return
-        if (code.isBlank()) {
-            _state.value = QobuzSignInState.Failed(QobuzSignInError.EXCHANGE_FAILED)
-            return
-        }
-        _state.value = QobuzSignInState.Working
-        viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) { exchange(code, appPair) }
-            _state.value = outcome.toState()
-        }
-    }
+    /** Web login capture: the web player token is verified with the fixed app id / secret. */
+    fun submitWebToken(token: String) = submitToken(token, "")
 
     fun submitToken(token: String, appPair: String) {
         if (_state.value is QobuzSignInState.Working || _state.value is QobuzSignInState.Done) return
@@ -85,17 +74,6 @@ class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
     private fun SignInOutcome.toState(): QobuzSignInState = when (this) {
         is SignInOutcome.Ok -> QobuzSignInState.Done(label)
         is SignInOutcome.Failed -> QobuzSignInState.Failed(reason)
-    }
-
-    private fun exchange(code: String, appPair: String): SignInOutcome {
-        val token = try {
-            QobuzAuth.exchangeCode(code, http)
-        } catch (e: IOException) {
-            return SignInOutcome.Failed(QobuzSignInError.NETWORK)
-        } catch (e: Exception) {
-            return SignInOutcome.Failed(QobuzSignInError.EXCHANGE_FAILED)
-        } ?: return SignInOutcome.Failed(QobuzSignInError.EXCHANGE_FAILED)
-        return finish(token, appPair)
     }
 
     private fun finish(token: String, appPair: String): SignInOutcome {

@@ -395,33 +395,54 @@
     <string name="diagnostics_all_logs">Tüm loglar</string>
     <string name="diagnostics_footer">Qtide · Yerel medya sunucusu · %1$s</string>
 
+    <!-- Giriş (ortak) -->
+    <string name="signin_other_methods">Diğer yöntemler</string>
+    <string name="signin_error_detail">Aşama: %1$s · kod %2$s</string>
+
     <!-- Qobuz girişi -->
     <string name="signin_qobuz_title">Qobuz girişi</string>
+    <string name="signin_qobuz_head_title">Qobuz hesabınla giriş yap</string>
+    <string name="signin_qobuz_head_subtitle">Giriş Qobuz\'un kendi sayfasında yapılır; Qtide parolanı görmez.</string>
     <string name="signin_qobuz_web_title">Qobuz ile giriş yap</string>
-    <string name="signin_qobuz_web_note">Qobuz hesabınızla giriş yapın. Giriş Qobuz\'un kendi sayfasında yapılır; Qtide parolanızı görmez.</string>
-    <string name="signin_qobuz_web_error">Qobuz login sayfası bu görünümde açılmadıysa aşağıdaki tarayıcı yöntemini kullanın.</string>
-    <string name="signin_qobuz_fallback_title">Tarayıcıda aç + token yapıştır (yedek)</string>
-    <string name="signin_qobuz_fallback_note">Qobuz \"en az 1024 piksel genişlik\" uyarısı verirse ya da gömülü giriş açılmazsa: tarayıcınızda qobuz.com\'a giriş yapın, web oynatıcının ağ isteklerinden token\'ı (X-User-Auth-Token) kopyalayıp aşağıya yapıştırın.</string>
-    <string name="signin_qobuz_open_browser">Tarayıcıda aç</string>
-    <string name="signin_qobuz_use_fallback">Tarayıcı yöntemi</string>
+    <string name="signin_qobuz_web_note">Qobuz\'un kendi giriş sayfası. Giriş bitince oturum otomatik alınır.</string>
+    <string name="signin_qobuz_web_error">Qobuz giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_qobuz_web_url">qobuz.com</string>
+    <string name="signin_qobuz_web_host">Qobuz hesabına giriş yap</string>
+    <string name="signin_qobuz_web_body">Qobuz\'un sayfası burada açılır; Qtide parolanı görmez.</string>
+    <string name="signin_qobuz_token_section">Token yapıştır</string>
+    <string name="signin_qobuz_token_hint">Tarayıcıda qobuz.com\'a giriş yap; web oynatıcının ağ isteklerinden token\'ı (X-User-Auth-Token) kopyala ve buraya yapıştır.</string>
     <string name="signin_qobuz_token_label">Qobuz user token</string>
+    <string name="signin_qobuz_token_placeholder">••••••••••••</string>
     <string name="signin_qobuz_save">Kaydet</string>
-    <string name="signin_qobuz_advanced_show">Gelişmiş: app id / secret</string>
-    <string name="signin_qobuz_advanced_hide">Gelişmişi gizle</string>
-    <string name="signin_qobuz_app_pair_label">Qobuz app id:secret (opsiyonel)</string>
+    <string name="signin_qobuz_use_token">Token yapıştır</string>
+    <string name="signin_qobuz_app_pair_section">app id / secret (opsiyonel)</string>
+    <string name="signin_qobuz_app_pair_label">Qobuz app id:secret</string>
     <string name="signin_qobuz_app_pair_hint">Boş bırakılırsa sabit app id ve secret kullanılır.</string>
     <string name="signin_qobuz_working">Qobuz doğrulanıyor…</string>
     <string name="signin_qobuz_retry">Tekrar dene</string>
     <string name="signin_qobuz_privacy_note">Token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
-    <string name="signin_qobuz_error_exchange">Qobuz\'dan token alınamadı. Tekrar dene.</string>
     <string name="signin_qobuz_error_rejected">Qobuz bu token\'ı kabul etmedi. Token\'ı kontrol edip tekrar dene.</string>
     <string name="signin_qobuz_error_network">Qobuz\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
     <string name="signin_qobuz_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
 
     <!-- Deezer girişi -->
     <string name="signin_deezer_title">Deezer girişi</string>
+    <string name="signin_deezer_head_title">Deezer hesabınla giriş yap</string>
+    <string name="signin_deezer_head_subtitle">Giriş Deezer\'ın kendi sayfasında yapılır; Qtide parolanı görmez.</string>
+    <string name="signin_deezer_web_title">Deezer ile giriş yap</string>
+    <string name="signin_deezer_web_hint">Deezer\'ın kendi giriş sayfası. E-posta/şifre, doğrulama ya da iki adımlı girişi burada tamamla; oturum alınınca otomatik doğrulanır.</string>
+    <string name="signin_deezer_web_working">Giriş alındı, doğrulanıyor</string>
+    <string name="signin_deezer_web_error">Deezer giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_web_url">deezer.com/login</string>
+    <string name="signin_deezer_web_host">Deezer hesabına giriş yap</string>
+    <string name="signin_deezer_web_body">Deezer\'ın sayfası burada açılır. Google/Apple/Facebook ile giriş burada çalışmazsa ARL yöntemini kullan.</string>
+    <string name="signin_deezer_web_close">Kapat</string>
+    <string name="signin_deezer_web_unavailable">Bu cihazda Deezer giriş sayfası açılamıyor; Diğer yöntemler altından ARL ile giriş yapabilirsin.</string>
+    <string name="signin_deezer_email_section">E-posta ve şifreyle giriş</string>
     <string name="signin_deezer_email_label">E-posta</string>
+    <string name="signin_deezer_email_placeholder">hesap@ornek.com</string>
     <string name="signin_deezer_password_label">Şifre</string>
+    <string name="signin_deezer_password_placeholder">••••••••••</string>
     <string name="signin_deezer_sign_in">Giriş yap</string>
     <string name="signin_deezer_working">Deezer doğrulanıyor…</string>
     <string name="signin_deezer_stage_auth_page">Deezer oturumu açılıyor…</string>
@@ -434,35 +455,31 @@
     <string name="signin_deezer_failure_code">Kod: %1$s</string>
     <string name="signin_deezer_show_password">Şifreyi göster</string>
     <string name="signin_deezer_hide_password">Şifreyi gizle</string>
-    <string name="signin_deezer_web_open">Deezer sayfasından giriş yap</string>
-    <string name="signin_deezer_web_title">Deezer sayfasından giriş</string>
-    <string name="signin_deezer_web_hint">Deezer\'ın kendi giriş sayfası uygulama içinde açılır. E-posta/şifre, doğrulama veya iki adımlı girişi sayfada tamamla; oturum giriş bitince otomatik alınır. Google/Apple/Facebook ile sosyal giriş sayfada çalışmayabilir; onun için gelişmiş ARL yöntemini kullan.</string>
-    <string name="signin_deezer_web_working">Giriş alındı, doğrulanıyor…</string>
-    <string name="signin_deezer_web_close">Kapat</string>
-    <string name="signin_deezer_web_unavailable">Bu cihazda Deezer giriş sayfası açılamıyor; gelişmiş bölümden ARL ile giriş yapabilirsin.</string>
+    <string name="signin_deezer_arl_section">ARL ile giriş</string>
+    <string name="signin_deezer_arl_hint">Bilgisayarda deezer.com → F12 → Application → Cookies → arl değerini kopyala.</string>
+    <string name="signin_deezer_arl_label">ARL değeri</string>
+    <string name="signin_deezer_arl_placeholder">••••••••••</string>
+    <string name="signin_deezer_arl_save">ARL ile kaydet</string>
     <string name="signin_deezer_cancel">İptal</string>
     <string name="signin_deezer_retry">Tekrar dene</string>
+    <string name="signin_deezer_suggest_arl">Birkaç deneme başarısız oldu. ARL ile giriş yapmayı dene.</string>
+    <string name="signin_deezer_plan_note">Deezer planın HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
     <string name="signin_deezer_privacy_note">Şifre hiçbir yerde saklanmaz ve loglanmaz. Yalnızca Deezer oturum anahtarı (ARL) bu cihazda şifreli saklanır.</string>
-    <string name="signin_deezer_arl_section">Gelişmiş: ARL ile giriş</string>
-    <string name="signin_deezer_arl_hint">Bilgisayarda deezer.com → F12 → Application → Cookies → arl değerini kopyalayın.</string>
-    <string name="signin_deezer_arl_label">ARL değeri</string>
-    <string name="signin_deezer_arl_save">ARL ile kaydet</string>
-    <string name="signin_deezer_suggest_arl">Birkaç deneme başarısız oldu. Gelişmiş bölümden ARL ile giriş yapmayı deneyin.</string>
-    <string name="signin_deezer_advanced_show">Gelişmiş: ARL ile giriş</string>
-    <string name="signin_deezer_plan_note">Deezer planınız HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
 
     <!-- Tidal girişi -->
     <string name="signin_tidal_title">Tidal girişi</string>
-    <string name="signin_tidal_note">Tidal kodu alın, açılan sayfada (link.tidal.com) kodu onaylayın. Onaydan sonra giriş kendiliğinden tamamlanır.</string>
+    <string name="signin_tidal_head_title">Tidal hesabınla giriş yap</string>
+    <string name="signin_tidal_head_subtitle">Kodu link.tidal.com adresinde onayla; onaydan sonra giriş kendiliğinden tamamlanır.</string>
     <string name="signin_tidal_get_code">Tidal kodu al</string>
     <string name="signin_tidal_new_code">Yeni kod al</string>
     <string name="signin_tidal_starting">Tidal\'a bağlanılıyor…</string>
-    <string name="signin_tidal_code_instruction">Kodu link.tidal.com adresine girin</string>
+    <string name="signin_tidal_code_instruction">Kodu %1$s adresine gir</string>
     <string name="signin_tidal_open">Tidal\'ı aç</string>
-    <string name="signin_tidal_waiting">Onay bekleniyor…</string>
+    <string name="signin_tidal_waiting">Onay bekleniyor</string>
     <string name="signin_tidal_cancel">Vazgeç</string>
-    <string name="signin_tidal_advanced_show">Gelişmiş: refresh token yapıştır</string>
+    <string name="signin_tidal_refresh_section">Refresh token yapıştır</string>
     <string name="signin_tidal_refresh_label">Tidal refresh token</string>
+    <string name="signin_tidal_refresh_placeholder">••••••••••</string>
     <string name="signin_tidal_save">Kaydet</string>
     <string name="signin_tidal_privacy_note">Refresh token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
 
@@ -486,7 +503,7 @@
     <string name="signin_deezer_error_arl_not_returned_code">Deezer anahtar döndürmedi (kod %1$s). Deezer sayfasından giriş yapmayı dene.</string>
     <string name="signin_deezer_error_arl_missing">Deezer bir ARL döndürmedi. Deezer sayfasından giriş yapmayı dene.</string>
     <string name="signin_deezer_error_code_150">Deezer girişi reddetti (kod 150).</string>
-    <string name="signin_deezer_error_captcha">Deezer doğrulama (captcha) istedi. Deezer sayfasından veya ARL ile giriş yapmayı deneyin.</string>
+    <string name="signin_deezer_error_captcha">Deezer doğrulama (captcha) istedi. Deezer sayfasından veya ARL ile giriş yapmayı dene.</string>
     <string name="signin_deezer_error_refused_code">Deezer girişi reddetti (kod %1$s).</string>
     <string name="signin_deezer_error_password_refused">Deezer e-posta veya şifreyi reddetti.</string>
     <string name="signin_deezer_error_redirect_unexpected">Deezer girişi beklenmeyen bir yönlendirme döndürdü (HTTP %1$s).</string>
@@ -498,7 +515,7 @@
     <string name="signin_deezer_error_connect">Deezer giriş sunucusuna bağlanılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
     <string name="signin_deezer_error_network_stage">Deezer\'a ulaşılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
     <string name="signin_deezer_error_rate_limited">Deezer çok fazla deneme gördü. Birkaç dakika sonra tekrar dene.</string>
-    <string name="signin_deezer_error_bot_challenge">Deezer giriş sayfası doğrulama istedi (bot koruması). Deezer sayfasından girişi dene.</string>
+    <string name="signin_deezer_error_bot_challenge">Deezer giriş sayfası doğrulama istedi (bot koruması). Deezer sayfasından giriş yapmayı dene.</string>
 
     <!-- Giriş hataları (Tidal) -->
     <string name="signin_tidal_error_token_blank">Refresh token alanı boş.</string>

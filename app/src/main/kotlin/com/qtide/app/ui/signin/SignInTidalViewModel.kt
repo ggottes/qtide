@@ -17,6 +17,7 @@ import com.qtide.core.sources.tidal.DeviceLogin
 import com.qtide.core.sources.tidal.DevicePoll
 import com.qtide.core.sources.tidal.TidalAuth
 import com.qtide.core.util.AccountLabel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -71,7 +72,15 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
         pollJob = null
         _state.value = TidalSignInState.Starting
         viewModelScope.launch {
-            val begin = withContext(Dispatchers.IO) { beginCode(fresh) }
+            // Never let an unexpected failure inside the request crash the app: show the
+            // regular "could not get a code" state instead.
+            val begin = try {
+                withContext(Dispatchers.IO) { beginCode(fresh) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BeginOutcome.Failed(R.string.signin_tidal_error_code_failed)
+            }
             when (begin) {
                 is BeginOutcome.Ready -> {
                     _state.value = TidalSignInState.Code(begin.login)
@@ -123,7 +132,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
         if (!fresh) {
             val device = settings.tidalPending(SettingsStore.TIDAL_DEVICE_CODE)
             val user = settings.tidalPending(SettingsStore.TIDAL_USER_CODE)
-            val until = settings.tidalPending(SettingsStore.TIDAL_EXPIRES_AT)?.toLongOrNull()
+            val until = settings.tidalPendingLong(SettingsStore.TIDAL_EXPIRES_AT)
             val link = settings.tidalPending(SettingsStore.TIDAL_LINK)
             if (!device.isNullOrBlank() && !user.isNullOrBlank() && until != null && now < until) {
                 return BeginOutcome.Ready(
@@ -140,7 +149,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         // 30 s re-request guard: never hammer Tidal's device endpoint (fresh or not).
-        val asked = settings.tidalPending(SettingsStore.TIDAL_REQUESTED_AT)?.toLongOrNull()
+        val asked = settings.tidalPendingLong(SettingsStore.TIDAL_REQUESTED_AT)
         if (asked != null && now - asked < REQUEST_GUARD_MS) {
             return BeginOutcome.Failed(R.string.signin_tidal_error_recent_request)
         }
