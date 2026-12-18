@@ -76,6 +76,10 @@ fun StaggeredAppear(
         modifier = modifier,
         enter = fadeIn(tween(260)) + slideInVertically(tween(260)) { offsetPx },
     ) {
-        content()
+        // AnimatedVisibility lays its content out in a Box, so multiple children must be
+        // stacked in a Column here or they would overlap each other.
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
+        }
     }
 }

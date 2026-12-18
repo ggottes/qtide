@@ -1,7 +1,6 @@
 package com.qtide.app.ui.navigation
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ShortNavigationBar
@@ -46,7 +45,10 @@ fun QtideBottomBar(
     onSelect: (RootTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ShortNavigationBar(modifier = modifier.fillMaxWidth()) {
+    // No fillMaxWidth() here: ShortNavigationBar's Surface propagates min constraints and its
+    // equal-weight measure policy calls Constraints.constrain(fixed(itemWidth)), which would
+    // clamp every item to the full bar width and push all but the first item off-screen.
+    ShortNavigationBar(modifier = modifier) {
         for (tab in RootTab.entries) {
             ShortNavigationBarItem(
                 selected = tab == selected,
