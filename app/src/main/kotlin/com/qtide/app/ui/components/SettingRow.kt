@@ -1,6 +1,8 @@
 package com.qtide.app.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -8,9 +10,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 
 /** List row with an optional icon, supporting text and a short trailing value or chevron. */
 @Composable
@@ -23,26 +27,30 @@ fun SettingRow(
     trailingIcon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val trailing: (@Composable () -> Unit)? = when {
-        trailingIcon != null -> {
-            {
-                Icon(
-                    imageVector = trailingIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || trailingText != null) {
+        {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (trailingText != null) {
+                    Text(
+                        text = trailingText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (trailingIcon != null) {
+                    Icon(
+                        imageVector = trailingIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-        trailingText != null -> {
-            {
-                Text(
-                    text = trailingText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        else -> null
+    } else {
+        null
     }
     ListItem(
         headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },

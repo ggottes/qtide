@@ -1,5 +1,6 @@
 package com.qtide.app
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,8 +18,13 @@ import com.qtide.app.service.ServerController
 import com.qtide.app.ui.navigation.QtideNavHost
 import com.qtide.app.ui.theme.QtideTheme
 import com.qtide.app.ui.theme.ThemeMode
+import com.qtide.app.util.AppLocale
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),

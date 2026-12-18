@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /** Semantic tones for the single emphasized surface on a page. */
-enum class EmphasizedTone { HERO, PRIMARY, ERROR }
+enum class EmphasizedTone { HERO, PRIMARY, SUCCESS, ERROR }
 
 /**
  * The one emphasized surface allowed per page: `extraLarge` (28 dp) corners, 20 dp inner
@@ -29,11 +29,13 @@ fun EmphasizedCard(
     val container = when (tone) {
         EmphasizedTone.HERO -> scheme.surfaceContainerHigh
         EmphasizedTone.PRIMARY -> scheme.primaryContainer
+        EmphasizedTone.SUCCESS -> scheme.secondaryContainer
         EmphasizedTone.ERROR -> scheme.errorContainer
     }
     val contentColor = when (tone) {
         EmphasizedTone.HERO -> scheme.onSurface
         EmphasizedTone.PRIMARY -> scheme.onPrimaryContainer
+        EmphasizedTone.SUCCESS -> scheme.onSecondaryContainer
         EmphasizedTone.ERROR -> scheme.onErrorContainer
     }
     val shape = MaterialTheme.shapes.extraLarge

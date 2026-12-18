@@ -16,6 +16,7 @@ import com.qtide.app.QtideApplication
 import com.qtide.app.R
 import com.qtide.app.server.ProtocolService
 import com.qtide.app.server.ServiceRegistry
+import com.qtide.app.util.AppLocale
 import com.qtide.core.server.AudioCache
 import com.qtide.core.server.RequestLogMasker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,10 @@ class LocalServerService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
 
     private val activeRequests = AtomicInteger(0)
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

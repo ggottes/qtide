@@ -6,13 +6,18 @@ import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -23,6 +28,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +40,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
@@ -44,11 +51,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,9 +73,11 @@ import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.SettingRow
 import com.qtide.app.ui.components.StepperRow
 import com.qtide.app.ui.components.SwitchRow
+import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.home.HomeViewModel
 import com.qtide.app.ui.theme.ThemeMode
+import com.qtide.app.util.AppLocale
 import com.qtide.core.util.QtideVersion
 
 /** Title above an M3 ListItem group card. */
@@ -101,6 +112,8 @@ fun SettingsScreen(
     var cacheTick by remember { mutableIntStateOf(0) }
     var confirmClearCache by rememberSaveable { mutableStateOf(false) }
     var privacyOpen by rememberSaveable { mutableStateOf(false) }
+    var languageOpen by rememberSaveable { mutableStateOf(false) }
+    var pendingLanguage by rememberSaveable { mutableStateOf(AppLocale.ENGLISH) }
     val scrollState = rememberScrollState()
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
@@ -160,6 +173,17 @@ fun SettingsScreen(
                         onCheckedChange = { settings.dynamicColor = it },
                     )
                 }
+                SettingRow(
+                    title = stringResource(R.string.settings_language),
+                    trailingText = stringResource(
+                        if (settings.language == AppLocale.TURKISH) R.string.language_turkish else R.string.language_english,
+                    ),
+                    trailingIcon = Icons.Default.ChevronRight,
+                    onClick = {
+                        pendingLanguage = settings.language
+                        languageOpen = true
+                    },
+                )
             }
 
             SettingsSection(title = stringResource(R.string.settings_server_section)) {
@@ -300,6 +324,43 @@ fun SettingsScreen(
         )
     }
 
+    if (languageOpen) {
+        AlertDialog(
+            onDismissRequest = { languageOpen = false },
+            title = { Text(stringResource(R.string.settings_language)) },
+            text = {
+                Column(modifier = Modifier.selectableGroup()) {
+                    LanguageOption(
+                        label = stringResource(R.string.language_english),
+                        selected = pendingLanguage == AppLocale.ENGLISH,
+                        onClick = { pendingLanguage = AppLocale.ENGLISH },
+                    )
+                    LanguageOption(
+                        label = stringResource(R.string.language_turkish),
+                        selected = pendingLanguage == AppLocale.TURKISH,
+                        onClick = { pendingLanguage = AppLocale.TURKISH },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val chosen = pendingLanguage
+                        languageOpen = false
+                        AppLocale.activity(context)?.let { AppLocale.apply(it, chosen) }
+                    },
+                ) {
+                    Text(stringResource(R.string.language_apply))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { languageOpen = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
     if (privacyOpen) {
         ModalBottomSheet(
             onDismissRequest = { privacyOpen = false },
@@ -328,5 +389,37 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+/** Radio row inside the Settings language dialog (\"English\" / \"Türkçe\"). */
+@Composable
+private fun LanguageOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SymbolIcon(
+            iconRes = if (selected) R.drawable.ic_symbol_check_circle else R.drawable.ic_symbol_radio_button_unchecked,
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }

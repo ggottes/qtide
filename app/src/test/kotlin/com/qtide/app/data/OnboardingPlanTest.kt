@@ -9,6 +9,7 @@ import org.junit.Test
 
 class OnboardingPlanTest {
     private val stepsWithoutSignIn = listOf(
+        OnboardingStep.LANGUAGE,
         OnboardingStep.WELCOME,
         OnboardingStep.TARGETS,
         OnboardingStep.SERVICES,
@@ -20,8 +21,27 @@ class OnboardingPlanTest {
     fun noWantedServicesHasNoSignInStep() {
         val plan = OnboardingPlan()
         assertEquals(stepsWithoutSignIn, plan.steps)
+        assertEquals(6, plan.steps.size)
         assertEquals(emptyList<Service>(), plan.signInQueue)
         assertEquals(OnboardingStep.PERMISSIONS, plan.next(OnboardingStep.SERVICES))
+    }
+
+    @Test
+    fun languageIsAlwaysTheFirstStepOnFreshInstall() {
+        val plan = OnboardingPlan()
+        assertEquals(OnboardingStep.LANGUAGE, plan.steps.first())
+        assertEquals(OnboardingStep.LANGUAGE, plan.previous(OnboardingStep.WELCOME))
+        assertEquals(OnboardingStep.WELCOME, plan.next(OnboardingStep.LANGUAGE))
+        assertNull(plan.previous(OnboardingStep.LANGUAGE))
+    }
+
+    @Test
+    fun rerunSkipsLanguageStep() {
+        val plan = OnboardingPlan(showLanguage = false)
+        assertEquals(stepsWithoutSignIn.drop(1), plan.steps)
+        assertEquals(5, plan.steps.size)
+        assertEquals(OnboardingStep.WELCOME, plan.steps.first())
+        assertNull(plan.previous(OnboardingStep.WELCOME))
     }
 
     @Test
@@ -30,6 +50,7 @@ class OnboardingPlanTest {
         assertEquals(listOf(Service.DEEZER, Service.TIDAL), plan.signInQueue)
         assertEquals(
             listOf(
+                OnboardingStep.LANGUAGE,
                 OnboardingStep.WELCOME,
                 OnboardingStep.TARGETS,
                 OnboardingStep.SERVICES,
@@ -39,6 +60,7 @@ class OnboardingPlanTest {
             ),
             plan.steps,
         )
+        assertEquals(7, plan.steps.size)
     }
 
     @Test
@@ -75,12 +97,13 @@ class OnboardingPlanTest {
     }
 
     @Test
-    fun rerunWithAllConnectedSkipsSignInStep() {
+    fun rerunWithAllConnectedSkipsLanguageAndSignInSteps() {
         val plan = OnboardingPlan(
             wantedServices = Service.entries.toSet(),
             signedIn = Service.entries.toSet(),
+            showLanguage = false,
         )
-        assertEquals(stepsWithoutSignIn, plan.steps)
+        assertEquals(stepsWithoutSignIn.drop(1), plan.steps)
         assertEquals(emptyList<Service>(), plan.signInQueue)
     }
 
@@ -91,7 +114,8 @@ class OnboardingPlanTest {
         assertEquals(OnboardingStep.SERVICES, plan.next(OnboardingStep.TARGETS))
         assertEquals(OnboardingStep.PERMISSIONS, plan.next(OnboardingStep.SERVICES))
         assertEquals(OnboardingStep.PERMISSIONS, plan.previous(OnboardingStep.FINISH))
-        assertNull(plan.previous(OnboardingStep.WELCOME))
+        assertEquals(OnboardingStep.LANGUAGE, plan.previous(OnboardingStep.WELCOME))
+        assertNull(plan.previous(OnboardingStep.LANGUAGE))
         assertFalse(OnboardingStep.SIGN_IN in plan.steps)
     }
 
@@ -109,6 +133,12 @@ class OnboardingPlanTest {
         val plan = OnboardingPlan(wantedServices = setOf(Service.DEEZER), signedIn = setOf(Service.DEEZER))
         assertEquals(OnboardingStep.SERVICES, plan.nearest(OnboardingStep.SIGN_IN))
         assertEquals(OnboardingStep.TARGETS, plan.nearest(OnboardingStep.TARGETS))
+    }
+
+    @Test
+    fun nearestFallsBackToWelcomeWhenLanguageIsHiddenOnRerun() {
+        val plan = OnboardingPlan(showLanguage = false)
+        assertEquals(OnboardingStep.WELCOME, plan.nearest(OnboardingStep.LANGUAGE))
     }
 
     @Test

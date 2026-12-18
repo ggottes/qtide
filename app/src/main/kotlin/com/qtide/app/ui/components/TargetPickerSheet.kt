@@ -1,10 +1,14 @@
 package com.qtide.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -142,7 +148,10 @@ fun TargetSelectRow(
     installed: InstalledTarget?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    highlightSelected: Boolean = false,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val glyph = when (target) {
         TargetApp.MOCHY -> BrandGlyph.MOCHY
         TargetApp.BITCHORD -> BrandGlyph.BITCHORD
@@ -150,16 +159,34 @@ fun TargetSelectRow(
     val bitmap = remember(installed?.packageName) {
         runCatching { installed?.icon?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
     }
+    val selected = highlightSelected && checked
+    val container by animateColorAsState(
+        targetValue = if (selected) scheme.primaryContainer else Color.Transparent,
+        animationSpec = tween(220),
+        label = "targetRowContainer",
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+        animationSpec = tween(220),
+        label = "targetRowTitle",
+    )
+    val supportColor by animateColorAsState(
+        targetValue = if (selected) scheme.onPrimaryContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant,
+        animationSpec = tween(220),
+        label = "targetRowSupport",
+    )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .defaultMinSize(minHeight = 56.dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(container)
             .toggleable(
                 value = checked,
                 role = Role.Checkbox,
                 onValueChange = onCheckedChange,
             )
-            .padding(vertical = 8.dp),
+            .padding(horizontal = if (highlightSelected) 12.dp else 0.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -178,6 +205,7 @@ fun TargetSelectRow(
             Text(
                 text = installed?.label ?: target.label,
                 style = MaterialTheme.typography.titleMedium,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -188,11 +216,22 @@ fun TargetSelectRow(
                     stringResource(R.string.target_not_installed_note)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = supportColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Checkbox(checked = checked, onCheckedChange = null)
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            colors = if (selected) {
+                CheckboxDefaults.colors(
+                    checkedColor = scheme.onPrimaryContainer,
+                    checkmarkColor = scheme.primaryContainer,
+                )
+            } else {
+                CheckboxDefaults.colors()
+            },
+        )
     }
 }

@@ -13,18 +13,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -38,17 +33,19 @@ import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 import com.qtide.app.data.OnboardingStep
 import com.qtide.app.data.TargetApp
+import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.PageMaxWidth
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.StepProgress
 import com.qtide.core.model.Service
 
 /**
- * Onboarding wizard chrome: expressive top bar with step counter + wavy progress, animated
- * step content and a persistent footer with the primary action. Step order and the
- * conditional sign-in step come from [com.qtide.app.data.OnboardingPlan].
+ * Onboarding wizard chrome: expressive top bar with the step counter on the right, a thin
+ * wavy progress line, animated step content and a persistent footer with the full-width
+ * primary action (plus a centered "Skip for now" on optional steps). Step order and the
+ * conditional language/sign-in steps come from [com.qtide.app.data.OnboardingPlan].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OnboardingFlow(
     ui: OnboardingUi,
@@ -56,12 +53,14 @@ fun OnboardingFlow(
     onExit: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    onLanguageChange: (String) -> Unit,
     onRescan: () -> Unit,
     onTargetsChange: (Set<TargetApp>) -> Unit,
     onToggleService: (Service, Boolean) -> Unit,
     onStartSignIn: (Service) -> Unit,
     onSkipService: (Service) -> Unit,
     onRefreshPermissions: () -> Unit,
+    onJumpTo: (OnboardingStep) -> Unit,
     onFinish: () -> Unit,
     onFinishAnyway: () -> Unit,
 ) {
@@ -80,8 +79,17 @@ fun OnboardingFlow(
             Column {
                 ExpressiveTopBar(
                     title = stringResource(stepTitleRes(step)),
-                    subtitle = stringResource(R.string.onboarding_step_of, ui.stepNumber, ui.stepCount),
                     onBack = backAction,
+                    actions = {
+                        Text(
+                            text = stringResource(R.string.onboarding_step_of, ui.stepNumber, ui.stepCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(end = 16.dp)
+                                .align(Alignment.CenterVertically),
+                        )
+                    },
                 )
                 StepProgress(
                     progress = ui.stepNumber.toFloat() / ui.stepCount.toFloat(),
@@ -100,14 +108,12 @@ fun OnboardingFlow(
             )
         },
     ) { padding ->
-        Column(
+        CenteredContent(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(padding)
-                .consumeWindowInsets(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .consumeWindowInsets(padding),
         ) {
+            Spacer(Modifier.height(8.dp))
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
@@ -117,17 +123,20 @@ fun OnboardingFlow(
                 label = "onboardingStep",
             ) { current ->
                 when (current) {
+                    OnboardingStep.LANGUAGE -> LanguageStep(
+                        selectedLanguage = ui.language,
+                        onSelectLanguage = onLanguageChange,
+                    )
                     OnboardingStep.WELCOME -> WelcomeStep()
                     OnboardingStep.TARGETS -> TargetsStep(
                         ui = ui,
                         onRescan = onRescan,
                         onTargetsChange = onTargetsChange,
-                        onSkip = onNext,
                     )
                     OnboardingStep.SERVICES -> ServicesStep(ui = ui, onToggle = onToggleService)
                     OnboardingStep.SIGN_IN -> SignInQueueStep(ui = ui)
                     OnboardingStep.PERMISSIONS -> PermissionsStep(ui = ui, onRefresh = onRefreshPermissions)
-                    OnboardingStep.FINISH -> FinishStep(ui = ui)
+                    OnboardingStep.FINISH -> FinishStep(ui = ui, onEditStep = onJumpTo)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -136,6 +145,7 @@ fun OnboardingFlow(
 }
 
 private fun stepTitleRes(step: OnboardingStep): Int = when (step) {
+    OnboardingStep.LANGUAGE -> R.string.onboarding_step_language_title
     OnboardingStep.WELCOME -> R.string.onboarding_step_welcome_title
     OnboardingStep.TARGETS -> R.string.onboarding_step_targets_title
     OnboardingStep.SERVICES -> R.string.onboarding_step_services_title
@@ -144,7 +154,6 @@ private fun stepTitleRes(step: OnboardingStep): Int = when (step) {
     OnboardingStep.FINISH -> R.string.onboarding_step_finish_title
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OnboardingBottomBar(
     ui: OnboardingUi,
@@ -154,36 +163,37 @@ private fun OnboardingBottomBar(
     onFinish: () -> Unit,
     onFinishAnyway: () -> Unit,
 ) {
+    // While the server starts, the wavy indicator lives in the summary's server card only.
+    if (ui.step == OnboardingStep.FINISH && ui.finish is OnboardingFinish.Waiting) return
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .windowInsetsPadding(WindowInsets.navigationBars),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            when (ui.step) {
-                OnboardingStep.WELCOME -> PrimaryButton(R.string.onboarding_start, onNext)
-                OnboardingStep.TARGETS,
-                OnboardingStep.SERVICES,
-                OnboardingStep.PERMISSIONS,
-                -> PrimaryButton(R.string.onboarding_next, onNext)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = PageMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                when (ui.step) {
+                    OnboardingStep.LANGUAGE -> PrimaryButton(R.string.onboarding_continue, onNext)
+                    OnboardingStep.WELCOME -> PrimaryButton(R.string.onboarding_start, onNext)
+                    OnboardingStep.TARGETS,
+                    OnboardingStep.SERVICES,
+                    -> {
+                        PrimaryButton(R.string.onboarding_next, onNext)
+                        SkipForNow(R.string.onboarding_targets_skip, onNext)
+                    }
 
-                OnboardingStep.SIGN_IN -> {
-                    val first = ui.plan.signInQueue.firstOrNull()
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (first != null) {
-                            TextButton(onClick = { onSkipService(first) }) {
-                                Text(stringResource(R.string.onboarding_signin_skip))
-                            }
-                        }
-                        Spacer(Modifier.weight(1f))
+                    OnboardingStep.SIGN_IN -> {
+                        val first = ui.plan.signInQueue.firstOrNull()
                         Button(
                             onClick = { first?.let(onStartSignIn) },
                             enabled = first != null,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
                                 if (first != null) {
@@ -193,14 +203,18 @@ private fun OnboardingBottomBar(
                                 },
                             )
                         }
+                        if (first != null) {
+                            SkipForNow(R.string.onboarding_signin_skip) { onSkipService(first) }
+                        }
                     }
-                }
 
-                OnboardingStep.FINISH -> FinishActions(
-                    ui = ui,
-                    onFinish = onFinish,
-                    onFinishAnyway = onFinishAnyway,
-                )
+                    OnboardingStep.PERMISSIONS -> PrimaryButton(R.string.onboarding_next, onNext)
+                    OnboardingStep.FINISH -> FinishActions(
+                        ui = ui,
+                        onFinish = onFinish,
+                        onFinishAnyway = onFinishAnyway,
+                    )
+                }
             }
         }
     }
@@ -213,7 +227,22 @@ private fun PrimaryButton(labelRes: Int, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Small centered text button below the primary action on optional steps. */
+@Composable
+private fun SkipForNow(labelRes: Int, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        TextButton(onClick = onClick) {
+            Text(
+                text = stringResource(labelRes),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
 @Composable
 private fun FinishActions(
     ui: OnboardingUi,
@@ -221,20 +250,6 @@ private fun FinishActions(
     onFinishAnyway: () -> Unit,
 ) {
     when (ui.finish) {
-        OnboardingFinish.Waiting -> Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-        ) {
-            CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
-            Text(
-                text = stringResource(R.string.onboarding_finish_waiting),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
         is OnboardingFinish.PortBusy,
         is OnboardingFinish.Error,
         OnboardingFinish.Timeout,

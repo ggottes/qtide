@@ -44,23 +44,45 @@ fun ExpressiveTopBar(
             }
         }
     }
+    // Pass navigationIcon only when there is a back action so the title stays flush left on
+    // first steps (no reserved 48 dp slot).
     if (large) {
-        LargeFlexibleTopAppBar(
-            title = titleContent,
-            modifier = modifier,
-            subtitle = subtitleContent,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            scrollBehavior = scrollBehavior,
-        )
+        if (onBack != null) {
+            LargeFlexibleTopAppBar(
+                title = titleContent,
+                modifier = modifier,
+                subtitle = subtitleContent,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+            )
+        } else {
+            LargeFlexibleTopAppBar(
+                title = titleContent,
+                modifier = modifier,
+                subtitle = subtitleContent,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+            )
+        }
     } else {
-        MediumFlexibleTopAppBar(
-            title = titleContent,
-            modifier = modifier,
-            subtitle = subtitleContent,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            scrollBehavior = scrollBehavior,
-        )
+        if (onBack != null) {
+            MediumFlexibleTopAppBar(
+                title = titleContent,
+                modifier = modifier,
+                subtitle = subtitleContent,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+            )
+        } else {
+            MediumFlexibleTopAppBar(
+                title = titleContent,
+                modifier = modifier,
+                subtitle = subtitleContent,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+            )
+        }
     }
 }

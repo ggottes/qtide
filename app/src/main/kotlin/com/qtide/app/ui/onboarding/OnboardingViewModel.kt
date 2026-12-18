@@ -40,15 +40,18 @@ data class OnboardingUi(
     val installed: Map<TargetApp, InstalledTarget?>,
     val rerun: Boolean,
     val finish: OnboardingFinish,
+    val serverState: ServerState,
+    val language: String,
     val stepNumber: Int,
     val stepCount: Int,
 )
 
 /**
  * Drives the onboarding wizard: step navigation, persisted selections (targets/services live in
- * [SettingsStore], the step and skipped services in [SavedStateHandle] so rotation and process
- * death resume in place), the sign-in queue and the final server start. Accounts are only ever
- * read here; re-running onboarding never clears them.
+ * [SettingsStore], the step and skipped services in [SavedStateHandle] so rotation, language
+ * changes and process death resume in place), the sign-in queue and the final server start.
+ * Accounts are only ever read here; re-running onboarding never clears them. A re-run skips
+ * the language step (language lives in Settings) so the wizard shows 5/6 steps instead of 6/7.
  */
 class OnboardingViewModel(app: Application, private val handle: SavedStateHandle) : AndroidViewModel(app) {
     private val container = (app as QtideApplication).container
@@ -66,6 +69,12 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
 
     private val _ui = MutableStateFlow(buildUi())
     val ui: StateFlow<OnboardingUi> = _ui.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            ServerController.state.collect { recompute() }
+        }
+    }
 
     private fun scanTargets(): Map<TargetApp, InstalledTarget?> =
         runCatching { TargetApps.scan(getApplication<Application>().packageManager) }
@@ -95,7 +104,7 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
         val saved = handle.get<String>(KEY_STEP)?.let { name ->
             OnboardingStep.entries.firstOrNull { it.name == name }
         }
-        return saved ?: if (rerun) OnboardingStep.TARGETS else OnboardingStep.WELCOME
+        return saved ?: if (rerun) OnboardingStep.WELCOME else OnboardingStep.LANGUAGE
     }
 
     private fun signedIn(): Set<Service> =
@@ -119,6 +128,7 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
             skippedServices = skipped,
             notificationsGranted = notificationsAllowed(),
             batteryExempt = batteryExempt(),
+            showLanguage = !rerun,
         )
         val step = plan.nearest(currentStep)
         if (step != currentStep) {
@@ -131,6 +141,8 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
             installed = installedNow,
             rerun = rerun,
             finish = finishState,
+            serverState = ServerController.state.value,
+            language = settings.language,
             stepNumber = plan.steps.indexOf(step) + 1,
             stepCount = plan.steps.size,
         )
@@ -146,6 +158,20 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
         if (step != OnboardingStep.FINISH && finishState !is OnboardingFinish.Waiting) {
             finishState = OnboardingFinish.Idle
         }
+        recompute()
+    }
+
+    /** Jumps to [step] when it is part of the current plan (summary rows editing a choice). */
+    fun jumpTo(step: OnboardingStep) {
+        if (finishState is OnboardingFinish.Waiting) return
+        if (step in _ui.value.plan.steps) goTo(step)
+    }
+
+    // --- Language step ---
+
+    /** Persists the chosen language; the screen applies it and recreates the activity. */
+    fun setLanguage(tag: String) {
+        settings.language = tag
         recompute()
     }
 

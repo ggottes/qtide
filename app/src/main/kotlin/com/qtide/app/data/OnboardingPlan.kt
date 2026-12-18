@@ -4,6 +4,7 @@ import com.qtide.core.model.Service
 
 /** Ordered steps of the onboarding wizard. */
 enum class OnboardingStep {
+    LANGUAGE,
     WELCOME,
     TARGETS,
     SERVICES,
@@ -26,8 +27,9 @@ data class OnboardingSummary(
 /**
  * Pure onboarding state machine (no Android types): derives the visible steps, the sign-in
  * queue and the summary from the current selections. [OnboardingStep.SIGN_IN] only appears
- * while [signInQueue] is not empty, so skipped or already connected services never leave an
- * empty step behind.
+ * while [signInQueue] is not empty and [OnboardingStep.LANGUAGE] is skipped when onboarding
+ * is re-run from Settings (the language is changed in Settings), so the counter is 6/7 steps
+ * on a fresh install and 5/6 on a re-run.
  */
 data class OnboardingPlan(
     val installed: Set<TargetApp> = emptySet(),
@@ -37,14 +39,16 @@ data class OnboardingPlan(
     val skippedServices: Set<Service> = emptySet(),
     val notificationsGranted: Boolean = false,
     val batteryExempt: Boolean = false,
+    val showLanguage: Boolean = true,
 ) {
     /** Services the user wants that are not connected yet and not skipped, in tab order. */
     val signInQueue: List<Service> = Service.entries.filter {
         it in wantedServices && it !in signedIn && it !in skippedServices
     }
 
-    /** Visible steps in order; SIGN_IN is conditional on a non-empty queue. */
+    /** Visible steps in order; LANGUAGE and SIGN_IN are conditional. */
     val steps: List<OnboardingStep> = buildList {
+        if (showLanguage) add(OnboardingStep.LANGUAGE)
         add(OnboardingStep.WELCOME)
         add(OnboardingStep.TARGETS)
         add(OnboardingStep.SERVICES)
@@ -67,7 +71,7 @@ data class OnboardingPlan(
 
     /** The step to land on when [step] disappeared from [steps] (e.g. the queue emptied). */
     fun nearest(step: OnboardingStep): OnboardingStep =
-        if (step in steps) step else steps.lastOrNull { it.ordinal <= step.ordinal } ?: OnboardingStep.WELCOME
+        if (step in steps) step else steps.lastOrNull { it.ordinal <= step.ordinal } ?: steps.first()
 
     val summary: OnboardingSummary = OnboardingSummary(
         targets = TargetApp.entries.filter { it in selectedTargets },

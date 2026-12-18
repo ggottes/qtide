@@ -2,6 +2,7 @@ package com.qtide.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.qtide.app.util.AppLocale
 import com.qtide.core.model.Service
 import com.qtide.core.util.Hash
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +80,11 @@ class SettingsStore(context: Context) {
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         set(value) = edited { it.putBoolean(KEY_ONBOARDING_DONE, value) }
+
+    /** App language: [AppLocale.ENGLISH] (default) or [AppLocale.TURKISH]. */
+    var language: String
+        get() = AppLocale.sanitize(prefs.getString(AppLocale.PREF_KEY_LANGUAGE, AppLocale.DEFAULT))
+        set(value) = edited { it.putString(AppLocale.PREF_KEY_LANGUAGE, AppLocale.sanitize(value)) }
 
     /** Appearance mode: "system", "light" or "dark". */
     var themeMode: String
