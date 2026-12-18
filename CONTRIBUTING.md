@@ -22,8 +22,8 @@ Open an issue with:
 - which target app (Mochy, BitChord or LastWave) and which service (Deezer, Qobuz, Tidal) is
   affected
 - clear steps to reproduce and what you expected to happen
-- a **Diagnostics → Copy report** output if relevant — the report masks secrets, but review it
-  once before posting
+- a **Diagnostics → Copy report** output (the copy icon in the Results header) if relevant — the
+  report masks secrets, but review it once before posting
 - screenshots or screen recordings where useful (sign-in screens block capture by design)
 
 ## Development setup
@@ -60,8 +60,8 @@ Before opening a pull request, run at least:
   JSON builders (`protocol/`), service clients (`sources/deezer`, `sources/qobuz`,
   `sources/tidal`), BitChord verification (`auth/`) and shared utilities (`util/`, `net/`).
 - `app/` — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
-  (`service/`), encrypted secret storage (`data/`), Qobuz WebView sign-in (`web/`), target app
-  definitions and link generation (`util/`).
+  (`service/`), encrypted secret storage (`data/`), in-app browser sign-in for Deezer and Qobuz
+  (`web/`), target app definitions and link generation (`util/`).
 - `docs/` — user documentation in English, plus brand assets under `docs/assets/`.
 
 ## Coding guidelines

@@ -91,9 +91,9 @@ class HelpDocumentTest {
             }
             assertTrue("$name should mention LastWave", markdown.contains("LastWave"))
             val expectedTopics = if (name == "help_tr.md") {
-                listOf("Sunucu ve bağlantı", "Hesaplar", "Uygulamalar ve bağlantılar", "BitChord", "Gizlilik ve veriler")
+                listOf("Sunucu ve bağlantı", "Hesaplar", "Uygulamalar ve eklentiler", "BitChord", "Gizlilik ve veriler")
             } else {
-                listOf("Server and connection", "Accounts", "Apps and connections", "BitChord", "Privacy and data")
+                listOf("Server and connection", "Accounts", "Apps and add-ons", "BitChord", "Privacy and data")
             }
             assertEquals(expectedTopics, topics.map { it.title })
             if (name == "help_tr.md") {

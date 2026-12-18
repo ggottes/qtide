@@ -41,7 +41,7 @@
 - Servis sayfasında yeniden **Giriş yap**'ı seç ya da **Çıkış yap**'ıp girişi yinele.
 - Servis sayfasında **Hesabı doğrula**'yı çalıştır; **Tanılama**'dan ilgili servis testlerini ve **Son hatalar** bölümünü kontrol et (gizli bilgi içermez).
 
-## Uygulamalar ve bağlantılar
+## Uygulamalar ve eklentiler
 
 ### Mochy bağlanmıyor
 - Mochy → **Settings → Security & privacy → Allow HTTP** açık olmalı.

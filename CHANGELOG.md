@@ -3,6 +3,43 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.3.2 - 18.12.2026
+
+Version `1.3.2` / `versionCode 9` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Mockup refresh:** all screens follow the approved mockups: floating bottom navigation bar,
+  Home with server status card and statistics, Services list and service detail, sign-in
+  screens, Settings, Updates, Backup & restore, Help, Diagnostics, Logs, Donate and the
+  onboarding wizard.
+- **Sign-in:** Deezer and Qobuz open the service's own login page in the in-app browser; e-mail
+  + password, ARL, user token and app id:secret live under **Other methods**. Tidal keeps the
+  device code with a refresh token under **Other methods**.
+- **Settings:** the screen is a short grouped list; General, Server, Data and About open as
+  full-screen sub-pages (appearance, language, updates, startup switches, diagnostics, logs,
+  cache, backups, privacy, help, donate, GitHub and setup wizard).
+- **Add-ons:** the "Connections" tab is now **Add-ons** / **Eklentiler**; target apps are round
+  open buttons with a **Change** picker, services are collapsible rows and each link box copies
+  with one tap.
+- **Onboarding:** seven steps (language, welcome, apps, services, sign-in, permissions,
+  summary); Türkçe is listed first; the sign-in step highlights the next service; permissions
+  show live status pills; the summary rows for Apps and Services jump back to those steps.
+- **Home, Services and Services detail:** refreshed layouts, status pills, activity list and
+  quality explanation.
+- **Updates:** one morphing lifecycle card (available → downloading → ready to install) with
+  release notes and a GitHub link.
+- **Backup & restore:** emphasized export card, import block and a "What's in a backup?"
+  expandable summary.
+- **Help:** rounded search field, accordion topics, search snippets and rewritten help docs
+  (EN/TR).
+- **Diagnostics:** status line, test blocks, copy/save/share/clear result actions, recent
+  errors, server statistics accordion and reset confirmation.
+- **Logs:** copy, share and clear actions moved to the top bar; search field stays.
+- **Donate:** five verified addresses (BTC, ETH, USDT, SOL, LTC) with one-tap copy boxes, a
+  USDT network warning and a plain footnote; no QR codes.
+- **Docs and cleanup:** README, Setup Guide, Troubleshooting, Privacy note and Contributing
+  updated for Add-ons, browser sign-in and the Settings sub-pages; unused drawables removed.
+
 ## 1.3.1 - 18.12.2026
 
 Version `1.3.1` / `versionCode 8` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

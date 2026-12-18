@@ -41,7 +41,7 @@
 - On the service page choose **Sign in** again, or **Sign out** and repeat the sign-in.
 - Run **Verify account** on the service page; check **Diagnostics** for the service tests and the **Recent errors** section (it contains no secrets).
 
-## Apps and connections
+## Apps and add-ons
 
 ### Mochy does not connect
 - Mochy → **Settings → Security & privacy → Allow HTTP** must be on.

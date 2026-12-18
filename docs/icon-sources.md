@@ -27,37 +27,35 @@ Rules:
   whose stroke/fill are tinted the same way so it stays readable at 24 dp.
 - Target app icons (Mochy, BitChord, LastWave) are not launcher icons; they appear only inside
   `BrandTile` in the interface. All `ic_brand_*` files are regenerated from their SVG sources.
+- Donate page coins use the `ic_coin_*` drawables (BTC, ETH, USDT, SOL, LTC).
 
 ## Material Symbols Rounded
 
 Generic icons are bundled as `res/drawable/ic_symbol_<name>.xml` from the Material Symbols
-Rounded family (Outlined style unless noted), source `https://fonts.google.com/icons`
+Rounded family (Outlined style), source `https://fonts.google.com/icons`
 (`google/material-design-icons`), Apache License 2.0.
 
 | Purpose | Symbol | Purpose | Symbol |
 | --- | --- | --- | --- |
-| Home tab | `home` / `home_filled` | Services tab | `graphic_eq` / `graphic_eq_filled` |
-| Connections tab | `link` / `link_filled` | Back | `arrow_back` |
-| Diagnostics | `bug_report` | Settings | `settings` |
+| Home tab | `home` | Services tab | `graphic_eq` |
+| Add-ons tab | `extension` | Diagnostics | `bug_report` |
+| Settings | `settings` | Back / next | `chevron_right` |
 | Server start | `play_arrow` | Server stop | `stop` |
-| Verify account | `verified_user` | Diagnostics tests | `science` |
-| Copy | `content_copy` | Copied / done | `check` / `check_circle` |
-| Next / detail | `chevron_right` | Expand / collapse | `keyboard_arrow_down` / `keyboard_arrow_up` |
-| Update / download | `download` | Export | `upload` |
-| Install | `install_mobile` | Delete / clear | `delete` |
-| Save | `save` | Share | `share` |
-| Search | `search` | Visibility | `visibility` / `visibility_off` |
-| Donate / support | `favorite` | QR | `qr_code_2` |
-| Info | `info` | Warning | `warning` |
-| Error | `error` | Checked | `check_circle` |
-| Unchecked | `radio_button_unchecked` | Locked | `lock` |
-| Notifications | `notifications` | Battery | `battery_charging_full` |
-| Language | `translate` | Theme | `palette` |
-| Target apps | `apps` | Wallet | `account_balance_wallet` |
-| Terminal / logs | `terminal` | Help | `help` |
-| Security / backup | `shield` | Open external | `open_in_new` |
-| Refresh / rescan | `refresh` | Close | `close` |
-| Verified | `verified` | Crypto / donate | `currency_bitcoin` |
+| Diagnostics tests | `science` | Copy | `content_copy` |
+| Copied / done | `check` | Done / signed in | `check_circle` |
+| Expand | `keyboard_arrow_down` | Close / clear | `close` |
+| Update / download | `download` | Export / import | `upload` |
+| Save report | `save` | Share | `share` |
+| Delete / clear | `delete` | Search | `search` |
+| Show / hide password | `visibility` / `visibility_off` | Support / donate | `favorite` |
+| Wallet / donate | `account_balance_wallet` | Info | `info` |
+| Warning | `warning` | Error | `error` |
+| Radio selected | `radio_button_checked` | Radio unselected / pending | `radio_button_unchecked` |
+| Locked / privacy | `lock` | Notifications | `notifications` |
+| Battery | `battery_charging_full` | Target apps | `apps` |
+| Logs | `terminal` | Help | `help` |
+| Security / data | `shield` | Open external | `open_in_new` |
+| Refresh / rescan | `refresh` | Verified | `verified` |
 
 New icons must come from the same family (Material Symbols Rounded) and be added to this table.
 Emoji and hand-drawn custom icons are not used. The `[DOT]` status dot (`StatusPill`) and the

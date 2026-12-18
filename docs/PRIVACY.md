@@ -23,9 +23,8 @@
 - Android backup and device transfer are disabled: `allowBackup=false`, `dataExtractionRules`
   and `fullBackupContent` exclude all app data. Secrets do not move to cloud backup or a new
   device.
-- **Sign out / remove account** on the account card deletes the saved tokens and account labels;
-  the relevant endpoints behave as if there were no sign-in (`/search` empty, `/stream` 404
-  `signed_out`).
+- **Sign out** on the service page deletes the saved tokens and account labels; the relevant
+  endpoints behave as if there were no sign-in (`/search` empty, `/stream` 404 `signed_out`).
 - **Clear cache** deletes all downloaded audio files from disk.
 
 ## Network traffic
@@ -38,9 +37,11 @@
   - Qobuz API (sign-in token exchange/verification, search, track info, signed file URL, audio file)
   - Tidal API and media CDN (device-code sign-in, search, playback info, DASH/BTS streaming)
   - BitChord's JWKS endpoint when BitChord addon authentication is enabled (public keys only)
-- Qobuz sign-in happens in an embedded WebView: only `https` and `qobuz.com` / `*.qobuz.com`
-  addresses are allowed; file/content access is disabled, form data is not saved and the view is
-  destroyed when the screen is left. Your Qobuz password is never seen by Qtide.
+- Deezer and Qobuz sign-in open the services' own login pages in an embedded WebView: only
+  `https` `deezer.com` / `*.deezer.com` and `qobuz.com` / `*.qobuz.com` addresses are allowed;
+  file/content access and mixed content are disabled, form data is not saved, and cookies (and
+  Qobuz web storage) are cleared and the view destroyed when the screen is left. Your Deezer
+  and Qobuz passwords are never seen or stored by Qtide.
 
 ## Logs and diagnostics
 

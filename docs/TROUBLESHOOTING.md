@@ -10,9 +10,9 @@
 ### Server off / "Server stopped"
 - Tap **Start server** on the server card on Home. The notification should show "Qtide is
   running".
-- Make sure Settings → **Start when the app opens** is on. If the server does not start by
-  itself after a phone restart (experimental feature), opening Qtide once is enough.
-- If battery optimization restricts Qtide: Settings → Advanced → **Show onboarding again** →
+- Make sure **Settings → Server → Start when the app opens** is on. If the server does not
+  start by itself after a phone restart (experimental feature), opening Qtide once is enough.
+- If battery optimization restricts Qtide: **Settings → About → Show setup wizard again** →
   repeat **Open battery settings** on the Permissions step, or System Settings → Battery →
   Qtide → Unrestricted.
 - If the title or content sits under the system bar/notification panel: fully close and reopen
@@ -26,7 +26,8 @@
 2. Is Mochy → **Settings → Security & privacy → Allow HTTP** on? (If off, Mochy cannot connect
    to `http://127.0.0.1:8765/...`.)
 3. Is the link correct? It must look like `http://127.0.0.1:8765/<K>/deezer` and end with
-   `/deezer`, `/qobuz` or `/tidal`. Copy the **Mochy link** from Qtide's **Connections** tab.
+   `/deezer`, `/qobuz` or `/tidal`. Open Qtide's **Add-ons** tab, expand the service and copy
+   the **Mochy link** box.
 4. Check Diagnostics → the relevant service tests (search/stream/Range) and the **Recent
    errors** list.
 
@@ -41,8 +42,8 @@
 
 ### Unknown `pathKey` / 404
 - The `<K>` may have changed while copying the link, or app data may have been cleared
-  (`pathKey` is regenerated after a reinstall). Copy the link from Qtide again and update the
-  module/addon in Mochy, BitChord or LastWave.
+  (`pathKey` is regenerated after a reinstall). Copy the link from Qtide's **Add-ons** tab
+  again and update the module/addon in Mochy, BitChord or LastWave.
 
 ## Accounts
 
@@ -53,43 +54,49 @@ The sign-in screen shows what happened on every error and at which stage it stop
 | Shown on screen | Meaning / what to do |
 | --- | --- |
 | "Incorrect email or password." (Code 160) | Wrong e-mail or password. Check the password with the eye icon and re-enter it; after 3 password failures the ARL path is suggested. |
-| "Deezer refused the sign-in (code 150)." | Deezer refused this client form (hash/aid mismatch). Tap **Sign in on deezer.com instead**. |
-| "Deezer asked for verification (captcha)…" | Deezer bot protection is active. Use **Sign in on deezer.com instead** and complete verification on the page. |
-| "Could not reach the Deezer sign-in server (connect.deezer.com)…" | The network/private DNS is blocking `connect.deezer.com`. Use the **Sign in on deezer.com instead** fallback. |
+| "Deezer refused the sign-in (code 150)." | Deezer refused this client form (hash/aid mismatch). Use **Sign in with Deezer** on the in-app page, or **Other methods → Sign in with ARL**. |
+| "Deezer asked for verification (captcha)…" | Deezer bot protection is active. Use **Sign in with Deezer** (in-app login page) or **Other methods → Sign in with ARL**. |
+| "Could not reach the Deezer sign-in server (connect.deezer.com)…" | The network/private DNS is blocking `connect.deezer.com`. Use **Sign in with Deezer** or an ARL instead. |
 | "Deezer saw too many attempts…" (Code 429) | Wait a few minutes and try again. |
-| "Deezer sign-in timed out…" | The connection is slow; try again or sign in on deezer.com instead. |
+| "Deezer sign-in timed out…" | The connection is slow; try again or use **Sign in with Deezer**. |
 
-- **Sign in on deezer.com instead** (recommended fallback): Deezer's own login page opens
-  in-app; you complete e-mail/password, captcha and two-step verification on the page. When
-  sign-in finishes, the session is captured and verified automatically. Social sign-in with
-  Google/Apple/Facebook may not work in this view; use the advanced ARL method for those
-  accounts. Deezer cookies are deleted from the device when you leave the page.
-- **Advanced: sign in with ARL**: on a computer go to `deezer.com` → F12 → Application →
+- **Sign in with Deezer** (main path): Deezer's own login page opens in the in-app browser;
+  you complete e-mail/password, captcha and two-step verification on the page. When sign-in
+  finishes, the session is captured and verified automatically. Social sign-in with
+  Google/Apple/Facebook may not work in this view; use the ARL method for those accounts.
+  Deezer cookies are deleted from the device when you leave the page.
+- **Other methods → Sign in with email and password**: only the session key (ARL) is stored
+  encrypted on the device; the password is never stored or logged.
+- **Other methods → Sign in with ARL**: on a computer go to `deezer.com` → F12 → Application →
   Cookies → copy the `arl` value and paste it.
-- If it says "Sign-in required again": Services → Deezer → **Sign in** (or a new ARL).
+- If it says "Sign-in required again": Services → Deezer → **Sign in** (or sign in with a new
+  ARL).
 - If the plan is not HiFi, MP3 is returned instead of FLAC; this is not an error.
 - 30-second previews are never used; a preview response is reported as an error.
 - `account` logs contain only `deezer login: stage=… result=failed code=…` lines; e-mail,
   password, hash, `sid`, token or ARL are never written to logs.
 
-### Qobuz: "at least 1024 pixels wide" warning / embedded sign-in does not open
+### Qobuz: login page does not open / token errors
+- The main path is **Sign in with Qobuz**: Qobuz's own login page opens in the in-app browser
+  and the session is captured when sign-in finishes. If the page does not open or Qobuz shows
+  a warning, use the token method:
 - Sign in to Qobuz in your phone's or computer's browser, open the web player's developer tools
-  → Network, copy the `X-User-Auth-Token` request header value, paste it into the **Qobuz user
-  token** field in Qtide's advanced section → **Save**.
+  → Network, copy the `X-User-Auth-Token` request header value, then open **Other methods →
+  Paste token** and paste it into the **Qobuz user token** field → **Save**.
 - If it says "Qobuz did not accept this token", copy the token again (make sure it is complete
   and has no trailing newline).
 
 ### Tidal code expired / confirmation page did not open
 - Tap **Get new code**. Enter the code at `link.tidal.com` and confirm it; Qtide checks for
   confirmation itself. The code must be used within a few minutes.
-- After confirming, wait a few seconds; "Waiting for confirmation…" disappears and it becomes
-  "Connected".
-- Alternative: paste a refresh token from the advanced section.
+- After confirming, wait a few seconds; "Waiting for approval" disappears and the account
+  becomes connected.
+- Alternative: open **Other methods → Paste refresh token** and paste a refresh token.
 
-### Account is not "Connected" / "Sign-in required again"
-- **Sign out / remove account** → sign in again.
-- Check Diagnostics → the relevant service tests and the **Recent errors** list (contains no
-  secrets).
+### Account is not connected / "Sign-in required again"
+- On the service page choose **Sign in**, or **Sign out** and repeat the sign-in.
+- Run **Verify account** on the service page; check Diagnostics → the relevant service tests
+  and the **Recent errors** list (contains no secrets).
 
 ## BitChord
 
@@ -99,20 +106,20 @@ The sign-in screen shows what happened on every error and at which stage it stop
   link/share code from Qtide.
 - The manifest cache can be kept for up to 10 minutes; adding the addon again bypasses the
   cache.
-- Settings → **BitChord authentication (experimental)** should only be enabled if your BitChord
-  version sends signature headers. The Diagnostics → **BitChord auth test** line shows what is
-  going on: the manifest `bitchordAuth` field and the unauthenticated search request are
-  expected to return 200 (flag off) or 401 `missing` (flag on).
+- **Settings → Server → Advanced → BitChord authentication (experimental)** should only be
+  enabled if your BitChord version sends signature headers. The Diagnostics → **BitChord auth
+  test** line shows what is going on: the manifest `bitchordAuth` field and the unauthenticated
+  search request are expected to return 200 (flag off) or 401 `missing` (flag on).
 
 ### BitChord search finds nothing / does not play
 - Is the BitChord link in the form `.../<K>/bc/deezer`? (The Mochy link is `.../<K>/deezer`;
   the BitChord addon does not work without `/bc`.)
 - Is the server **Running**? An old `.../bc/...` link stops working when `pathKey` changes; add
-  it again.
+  it again from the **Add-ons** tab.
 
 ### Download fails
 - Check the internet connection; the operation is retried automatically once. If disk space is
-  low, free some up; Settings → **Clear cache** makes room.
+  low, free some up; **Settings → Data → Clear cache** makes room.
 - Deezer downloads keep memory usage low even for big FLAC files; if the operation cannot finish
   in 120 seconds it returns "busy" (503) and can be retried afterwards.
 
@@ -127,8 +134,8 @@ The sign-in screen shows what happened on every error and at which stage it stop
   notification permission.
 
 ### Cache is full / I want to free space
-- Settings → **Cache**: shows the limit in MB, file count and used space. When the limit is
-  exceeded, the oldest unused files are deleted.
+- **Settings → Data → Storage**: shows the limit in MB, file count and used space. When the
+  limit is exceeded, the oldest unused files are deleted.
 - **Clear cache** deletes all downloaded audio; the track is downloaded again on the next
   playback.
 
@@ -143,17 +150,23 @@ The sign-in screen shows what happened on every error and at which stage it stop
   settings. Qtide only queries the Mochy, BitChord and LastWave package names with `<queries>`
   (no full app list is requested).
 - If the app still does not appear you can still select it manually; the links in the
-  Connections tab work in any case.
+  **Add-ons** tab work in any case.
 
 ### Onboarding says "Port 8765 is in use" or the server did not start in 3 seconds
 - Close the other app and tap **Try again**. If you prefer, use **Finish anyway** to complete
   onboarding and start the server later from Home. Choices and accounts are kept.
 
 ### Reopening onboarding / changing settings
-- Settings → Advanced → **Show onboarding again**: target apps, services and connected accounts
+- **Settings → About → Show setup wizard again**: target apps, services and connected accounts
   are pre-filled; accounts are not deleted and a running server is not restarted.
-- Switch between Mochy | BitChord | LastWave in the Connections tab to see only the links for
-  the target you want; the target choice is persistent.
+- In the **Add-ons** tab, each service row lists one link box per selected target (Mochy,
+  BitChord, LastWave). Tap **Target apps → Change** to choose which targets are shown; the
+  round buttons above the list open the selected target apps, and the target choice is
+  persistent.
+- Other settings live on their own pages: **Settings → General** (theme, dynamic color,
+  language, updates), **Settings → Server** (start switches, Diagnostics, Logs, log file,
+  BitChord authentication), **Settings → Data** (cache, backup, privacy note) and
+  **Settings → About** (help, donate, GitHub, setup wizard, version).
 
 ## General
 
@@ -162,6 +175,6 @@ The sign-in screen shows what happened on every error and at which stage it stop
   keep playing. Errors return quickly as 502/504.
 
 ### Logs / support report
-- Diagnostics → **Copy report** (or Settings → **Copy logs to clipboard**) masks secrets; you
-  can share the report safely. Still, if you do not want to share your account names, review the
-  lines first.
+- Diagnostics → **Copy report** (the copy icon in the Results header) masks secrets; you can
+  share the report safely. The **Logs** screen has copy, share and clear actions in its top bar.
+  Still, if you do not want to share your account names, review the lines first.

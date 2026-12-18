@@ -100,14 +100,17 @@ running only on `127.0.0.1:8765`.
     <td width="50%" valign="top">
 
 #### Experience
-- **Material 3 Expressive** — Home, Services and Connections tabs, Settings and Diagnostics,
-  dynamic color on Android 12+, Light / Dark / System themes.
+- **Material 3 Expressive** — Home, Services and Add-ons tabs with a floating bottom bar,
+  Settings categories that open full-screen pages (General, Server, Data, About) and
+  Diagnostics, dynamic color on Android 12+, Light / Dark / System themes.
 - **English & Türkçe** — onboarding starts with a language step; all strings are localized in
   both languages.
 - **Diagnostics built in** — per-service search, stream, Range and auth tests, live server
   statistics, recent errors and a secret-masked support report.
-- **Guided onboarding** — connect accounts, choose target apps, grant optional permissions and
-  start the server in one flow.
+- **Guided onboarding** — seven steps: language, welcome, target apps, services, sign-in,
+  optional permissions and a summary that starts the server.
+- **Support the project** — the Donate page lists verified BTC, ETH, USDT, SOL and LTC
+  addresses with one-tap copy; donations unlock nothing.
 
     </td>
   </tr>
@@ -131,7 +134,9 @@ Sideloading requires enabling **Install unknown apps** for the app you use to op
 1. **Install Qtide** and open it.
 2. Follow the onboarding wizard: choose your language, pick your target apps, select your
    services and sign in — or skip anything and do it later.
-3. Open **Connections**, select a target app and copy its link for each service you use.
+3. Open **Add-ons**, expand the service you use and copy its link box for each target app you
+   selected (the target apps' round buttons at the top open the apps, and **Change** picks the
+   targets).
 4. Add the link in **Mochy** (Settings → Modules → Add a module; turn on *Allow HTTP* first),
    **BitChord** (Settings → Sources → Add an addon) or **LastWave** (Provider Modules → Addon
    URL → Test connection).
@@ -168,9 +173,9 @@ The `/health` endpoint needs no key and only reports that the server is running.
 
 | Service | Sign-in | Highlights |
 | --- | --- | --- |
-| **Deezer** | E-mail + password, deezer.com page fallback or ARL | FLAC on HiFi accounts, MP3 fallback; in-app decryption for downloads |
-| **Qobuz** | Embedded Qobuz page or user token | FLAC 16/44.1, up to 24-bit on Studio accounts |
-| **Tidal** | Device code (link.tidal.com) or refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
+| **Deezer** | In-app browser sign-in (deezer.com); under **Other methods** e-mail + password or ARL | FLAC on HiFi accounts, MP3 fallback; in-app decryption for downloads |
+| **Qobuz** | In-app browser sign-in (qobuz.com); under **Other methods** user token or app id:secret | FLAC 16/44.1, up to 24-bit on Studio accounts |
+| **Tidal** | Device code (link.tidal.com); under **Other methods** refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
 
 ---
 
@@ -185,9 +190,10 @@ The `/health` endpoint needs no key and only reports that the server is running.
 - **No cloud, no tracking.** No account creation, analytics, ads or third-party SDKs.
 - **Strict transport.** Cleartext HTTP is allowed only for loopback (`127.0.0.1` / `localhost`);
   all outbound traffic uses HTTPS.
-- **Safe sign-in.** Sign-in screens block screenshots and recordings; the Deezer password is
-  never stored or logged, and Qobuz sign-in happens on Qobuz's own page inside a locked-down
-  WebView.
+- **Safe sign-in.** Sign-in screens block screenshots and recordings; Deezer and Qobuz sign-in
+  open the services' own login pages in a locked-down in-app browser (only `deezer.com` /
+  `qobuz.com` over HTTPS; file access is off and cookies are cleared when you leave). The
+  Deezer password is never stored or logged.
 
 Read the full [Privacy and Security Note](docs/PRIVACY.md).
 
@@ -226,8 +232,8 @@ LastWave  ──┘        (this phone only)              server   ├──► 
   builders (`protocol/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`),
   BitChord signature verification (`auth/`) and shared utilities (`util/`, `net/`).
 - **`:app`** — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
-  (`service/`), encrypted secret store (`data/`), Qobuz WebView sign-in (`web/`), target app
-  detection and link generation (`util/`).
+  (`service/`), encrypted secret store (`data/`), in-app browser sign-in for Deezer and Qobuz
+  (`web/`), target app detection and link generation (`util/`).
 - **Streaming** — `/stream/<id>` resolves to a cached file, a proxied upstream URL or a Tidal
   DASH manifest (`.mpd`); large files are written to `AudioCache` as `.part` and renamed
   atomically. BitChord addon authentication verifies Ed25519 JWT + P-256 proof headers.
