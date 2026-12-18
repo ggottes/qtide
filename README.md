@@ -15,7 +15,7 @@ running only on `127.0.0.1:8765`.
 [![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=0d1117&logo=android&logoColor=white)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&labelColor=0d1117&logo=kotlin&logoColor=white)](#architecture)
 
-[**Install**](#install) · [**Features**](#features) · [**Supported apps**](#supported-apps) · [**Privacy**](#privacy-and-security) · [**Docs**](#documentation) · [**Contributing**](#contributing)
+[**Install**](#install) · [**Features**](#features) · [**Supported apps**](#supported-apps) · [**Privacy**](#privacy-and-security) · [**Docs**](#documentation) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer--legal)
 
 <br>
 
@@ -283,13 +283,57 @@ issues, logs or commits.
 
 <div align="center">
 
+<h2><a id="disclaimer--legal"></a>Disclaimer &amp; Legal</h2>
+
+</div>
+
+> [!WARNING]
+> **Qtide is for personal, educational use only.** By downloading, installing or using Qtide
+> you accept full responsibility for how you use it and for complying with all applicable laws
+> and the terms of service of every app and service you connect.
+
+- **No affiliation.** Qtide is an independent, community-made project. It is not affiliated
+  with, endorsed by, sponsored by or supported by **Mochy**, **BitChord**, **LastWave**,
+  **Deezer**, **Qobuz**, **Tidal** or any of their parent companies or affiliates. Any live
+  build, mirror or fork published by someone else is not associated with this repository.
+- **No media hosting.** This repository does not contain, host, upload or distribute any
+  copyrighted music, audio files, account credentials or streams. Qtide is not a content
+  source: it only talks to the service APIs you are signed in to, using your own account, and
+  passes the resulting audio to apps running on your own device.
+- **Your accounts, your responsibility.** You need your own active accounts and subscriptions
+  with Deezer, Qobuz or Tidal; available quality, features and limits depend on your plan and
+  region. You are solely responsible for keeping your credentials private and for using Qtide
+  only with accounts you are entitled to use.
+- **Terms of service and copyright.** Your use of Deezer, Qobuz, Tidal, Mochy, BitChord and
+  LastWave is governed by their own terms of service and privacy policies. Depending on your
+  country, downloading, caching or converting audio may be restricted or illegal. Use Qtide
+  only for content you are legally entitled to access, and respect the rights of artists,
+  authors and rights holders.
+- **Personal use only.** Audio downloaded or cached by Qtide or by BitChord through Qtide is
+  stored only on your device and is intended for your private, personal use. Do not share,
+  upload, redistribute, sell or make it publicly available. Do not use Qtide to distribute or
+  pirate music.
+- **No DRM bypassing for piracy.** Qtide does not exist to circumvent payments or unlock
+  content you have not paid for; it is not a tool for mass downloading or redistribution of
+  catalogues. Feature availability follows what your own account can legitimately access.
+- **Third-party trademarks.** Names and logos of Mochy, BitChord, LastWave, Deezer, Qobuz and
+  Tidal are the property of their respective owners and are used only to identify the
+  supported apps and services.
+- **No warranty and limitation of liability.** Qtide is provided **"as is"**, without warranty
+  of any kind, express or implied, to the extent permitted by law (see the GPLv3). The authors
+  and contributors are not liable for any misuse, data loss, account restrictions, service
+  changes, damages or legal consequences arising from the use or inability to use Qtide.
+- **Rights holder notices.** If you are a rights holder and believe that content in this
+  repository infringes your rights, please open an issue or contact the maintainer so it can
+  be reviewed and, where appropriate, removed.
+
+---
+
+<div align="center">
+
 <h2><a id="license"></a>License</h2>
 
 Qtide is free software licensed under the **GNU General Public License v3.0 (GPLv3)**.
 See [LICENSE](LICENSE) for the full text.
-
-Brand names and logos of Mochy, BitChord, LastWave, Deezer, Qobuz and Tidal belong to their
-respective owners and are used only to identify the supported apps and services. Qtide is not
-affiliated with or endorsed by any of them.
 
 </div>
