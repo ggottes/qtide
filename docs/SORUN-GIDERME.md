@@ -8,11 +8,16 @@
 - Port değiştirilemez; Mochy/BitChord linkleri bu porta göredir.
 
 ### Sunucu kapalı / "Sunucu durduruldu"
-- Ana ekranda **Başlat**'a dokunun. Bildirimde "Qtide çalışıyor" görünmeli.
+- Ana Sayfa'daki sunucu kartından **Sunucuyu başlat**'a dokunun. Bildirimde "Qtide
+  çalışıyor" görünmeli.
 - Ayarlar → **Uygulama açılınca başlat** açık olsun. Telefonu yeniden başlattıktan sonra
   sunucu kendiliğinden başlamazsa (deneysel özellik), Qtide'yi bir kez açmanız yeterlidir.
-- Pil optimizasyonu Qtide'yi kısıtlıyorsa: Onboarding'deki **Pil ayarlarını aç** adımını
-  yineleyin veya Sistem Ayarları → Pil → Qtide → Kısıtlanmamış.
+- Pil optimizasyonu Qtide'yi kısıtlıyorsa: Ayarlar → Gelişmiş → **Onboarding'i yeniden
+  göster** → İzinler adımındaki **Pil ayarlarını aç**'ı yineleyin veya Sistem Ayarları → Pil
+  → Qtide → Kısıtlanmamış.
+- Başlık ya da içerik sistem çubuğu/bildirim paneli altında kalıyorsa: uygulamayı tamamen
+  kapatıp açın; sorun sürerse ekran görüntüsünü not edin (tüm ekranlar `QtideScaffold` ile
+  güvenli alan içine yerleşir).
 - Uzun arka plan oynatmasında bağlantı koparsa: Qtide'yi açıp sunucunun **Running**
   olduğunu kontrol edin; parçayı yeniden başlatın.
 
@@ -118,6 +123,26 @@ Giriş ekranı her hatada ne olduğunu ve hangi aşamada takıldığını göste
 ### Tidal "Hi-Res" parça CD'ye düşüyor
 - Hesabınız Hi-Res desteklemiyorsa veya parça Hi-Res değilse sunucu desteklenen en yüksek
   basamağı (FLAC CD veya AAC) kullanır. Bu bir hata değildir.
+
+## Uygulama ve onboarding
+
+### Onboarding'de uygulama "Yüklü değil" görünüyor
+- **Yeniden tara**'ya dokunun; kullanıcı ayarlardan dönünce de liste kendiliğinden taranır.
+  Qtide yalnız Mochy ve BitChord paket adlarını `<queries>` ile sorgular (tüm uygulamalar
+  listesi istenmez).
+- Uygulama yine görünmezse yine de manuel seçebilirsiniz; linkler Bağlantılar sekmesinde
+  her durumda çalışır.
+
+### Onboarding'de "Port 8765 dolu" ya da sunucu 3 saniyede başlamadı
+- Diğer uygulamayı kapatıp **Tekrar dene**'ye dokunun. İsterseniz **Yine de bitir** ile
+  onboarding'i tamamlayıp sunucuyu Ana Sayfa'dan sonra başlatabilirsiniz. Seçimler ve
+  hesaplar korunur.
+
+### Onboarding'i yeniden açmak / ayarları değiştirmek
+- Ayarlar → Gelişmiş → **Onboarding'i yeniden göster**: hedef uygulamalar, servisler ve
+  bağlı hesaplar önceden dolu gelir; hesaplar silinmez, çalışan sunucu yeniden başlatılmaz.
+- Bağlantılar sekmesinde Mochy | BitChord arasında geçiş yaparak yalnız istediğiniz hedefin
+  linkini görürsünüz; hedef seçimi kalıcıdır.
 
 ## Genel
 

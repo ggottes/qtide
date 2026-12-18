@@ -21,14 +21,17 @@ içindedir. Sunucu yalnızca cihazın loopback arayüzünde dinler, internete a�
 
 1. `app-release.apk` dosyasını telefona kopyalayın (USB, sürücü, e-posta vb.).
 2. Dosyalar → APK'ya dokunun → "Bilinmeyen kaynaklara izin ver" → Kur.
-3. Uygulamayı açın ve onboarding adımlarını izleyin: bildirim izni → (önerilen) pil
-   optimizasyonu muafiyeti → **Sunucuyu başlat ve devam et**.
+3. Uygulamayı açın ve 6 adımlı onboarding sihirbazını izleyin: Hoş geldin → hedef
+   uygulamalar (yüklü **Mochy** / **BitChord** önceden seçili) → servisler (Deezer, Qobuz,
+   Tidal) → giriş kuyruğu → izinler (bildirim + pil) → özet ve **Sunucuyu başlat ve bitir**.
+   Adımları **Şimdilik atla** ile geçebilirsiniz; onboarding'i sonra **Ayarlar → Onboarding'i
+   yeniden göster** ile tekrar açabilirsiniz (hesaplar silinmez).
 4. Ana ekranda **Running · 127.0.0.1:8765** yazısını görün.
-5. Servis kartlarından hesaplarınıza giriş yapın (Deezer, Qobuz, Tidal).
+5. Hesaplarınıza **Ana Sayfa**'daki servis satırlarından ya da Ayarlar → servislerden giriş yapın.
 6. Mochy'de eski Qtide zip modülleri varsa kaldırın; **Settings → Modules → Add a module**
-   ile Qtide'daki **Mochy linkini** ekleyin.
-7. BitChord'da **Settings → Sources → Add an addon** ile **BitChord linkini** (veya paylaşım
-   kodunu) ekleyin.
+   ile **Bağlantılar** sekmesinden kopyaladığınız **Mochy linkini** ekleyin.
+7. BitChord'da **Settings → Sources → Add an addon** ile **Bağlantılar** sekmesinden
+   kopyaladığınız **BitChord linkini** (veya paylaşım kodunu) ekleyin.
 
 Ayrıntılı adımlar: [docs/KURULUM.md](docs/KURULUM.md)
 
@@ -56,8 +59,13 @@ Ana ekranda her servis için üç şey kopyalanabilir:
 - **Kalite**: istek, uygulama tarafından belirlenir; sunucu desteklediği en yüksek basamağa
   indirir (ör. Deezer HiFi değilse MP3; Tidal'da FLAC öncelikli, yoksa AAC).
 - **Tanılama**: her servis için arama/akış/Range testleri, son hatalar, loglar (maskeli).
-- **Ayarlar**: otomatik başlatma, deneysel cihaz açılışı başlatma, önbellek sınırı ve
-  "Önbelleği temizle", log dosyası, deneysel BitChord doğrulaması.
+- **Arayüz**: alt sekme çubuğuyla **Ana Sayfa** (sunucu hero kartı + servis satırları),
+  **Bağlantılar** (Mochy | BitChord hedef seçici, linkler, paylaşım kodu, kopyalama
+  kılavuzu) ve **Ayarlar**; Material 3 Expressive tasarım, Sistem/Açık/Koyu tema ve Android
+  12+ dinamik renk.
+- **Ayarlar**: tema ve dinamik renk, otomatik başlatma, deneysel cihaz açılışı başlatma,
+  önbellek sınırı ve "Önbelleği temizle", log dosyası, deneysel BitChord doğrulaması,
+  onboarding'i yeniden gösterme.
 
 ## Mimari özet
 

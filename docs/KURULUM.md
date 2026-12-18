@@ -15,26 +15,46 @@ Telefon bağlıysa (opsiyonel): `adb install -r app\build\outputs\apk\release\ap
 
 ## 2. Onboarding
 
-1. **Qtide'a hoş geldiniz** → **Başla**.
-2. **Bildirim izni** (Android 13+): **Bildirim izni ver**. Sunucu çalışırken bildirimde
-   "Qtide çalışıyor" görünür; bu, ön plan servisinin kesilmemesi için önemlidir. İzin
-   vermeseniz de çalışır ama bildirimi görmezsiniz.
-3. **Pil optimizasyonu**: **Pil ayarlarını aç** → Qtide'yi "Kısıtlanmamış" / "Pil
-   optimizasyonundan muaf" yapın. Uzun arka plan oynatması için önerilir.
-4. **Kullanım özeti** → **Sunucuyu başlat ve devam et**.
-5. Ana ekranda **Running · 127.0.0.1:8765** yazmalı. Bildirimde "Qtide çalışıyor · Mochy ve
+Sihirbaz 6 adımdır; üstte adım sayacı ve ilerleme çizgisi, altta **Geri** / ileri düğmesi
+bulunur. Adımlar **Şimdilik atla** ile geçilebilir; hesap girişi yapmadan da bitirilebilir.
+
+1. **Hoş geldin** → gizlilik notunu okuyabilir (uygulama içi özet) → **Başla**.
+2. **Uygulamalar**: yüklü **Mochy** ve **BitChord** gerçek ikonlarıyla "Yüklü" bölümünde
+   önceden seçilidir; istersen yalnız birini seç ya da seçimi kaldır. Kurulu olmayanlar
+   "Yüklü değil" altında görünür. Uygulamayı sonradan kurduysan **Yeniden tara** (ekrana
+   dönünce de otomatik taranır). → **İleri** (veya **Şimdilik atla**).
+3. **Servisler**: Deezer, Qobuz, Tidal'dan kullanacaklarını çoklu seç; daha önce bağlanmış
+   hesaplar "Bağlı" işaretiyle seçili gelir. → **İleri**.
+4. **Giriş**: seçtiğin servisler sırayla açılır; her giriş ekranında "Giriş 1/2 · Deezer"
+   satırı ve **Şimdilik atla** bulunur. Giriş başarılıysa hesabın kaydedildiği doğrulanır
+   ve sıradaki servise geçilir; hepsi bitince izin adımına geçer.
+5. **İzinler**: **Bildirim izni ver** (Android 13+, sunucu çalışırken bildirimde "Qtide
+   çalışıyor" görünür) ve **Pil ayarlarını aç** → Qtide'yi "Kısıtlanmamış" / "Pil
+   optimizasyonundan muaf" yap (uzun arka plan oynatması için önerilir). Durumlar canlı
+   gösterilir; ikisi de isteğe bağlıdır. → **Devam**.
+6. **Özet**: seçimlerin özeti görünür. **Sunucuyu başlat ve bitir** sunucuyu başlatır ve en
+   fazla 3 saniye **Running** olmasını bekler. Port 8765 doluysa, hata olursa ya da zaman
+   aşımında **Tekrar dene** veya **Yine de bitir** seçenekleri sunulur.
+7. Ana ekranda **Running · 127.0.0.1:8765** yazmalı. Bildirimde "Qtide çalışıyor · Mochy ve
    BitChord'a hizmet veriyor" görünür.
-6. Sunucu kapalıysa ana ekrandaki düğmeyle başlatın. Ayarlar → **Uygulama açılınca
-   başlat** (varsayılan açık) ve deneysel **Cihaz açılışında başlat** seçenekleri vardır.
+8. Sunucu kapalıysa ana ekrandaki **Sunucuyu başlat** düğmesiyle başlatın; çalışırken
+   **Durdur** ve menüden **Yeniden başlat / Tanılama / Sunucu ayarları** açılır. Ayarlar →
+   **Uygulama açılınca başlat** (varsayılan açık) ve deneysel **Cihaz açılışında başlat**
+   seçenekleri vardır.
+
+Onboarding'i sonradan tekrar açmak için: **Ayarlar → Gelişmiş → Onboarding'i yeniden
+göster**. Mevcut seçimler önceden dolu gelir; **Kaydet ve bitir** çalışan sunucuyu yeniden
+başlatmaz ve hesaplar hiçbir zaman silinmez.
 
 ## 3. Hesap girişleri
 
-Her servis kartındaki **Hesap** düğmesine dokunun. Giriş ekranları `FLAG_SECURE` ile ekran
-görüntüsüne ve kayıt almaya kapalıdır.
+**Ana Sayfa**'daki servis satırından (giriş yoksa **Giriş yap**) ya da ilgili servis
+detayından giriş ekranına gidin. Giriş ekranları `FLAG_SECURE` ile ekran görüntüsüne ve
+kayıt almaya kapalıdır.
 
 ### 3.1 Deezer
 
-1. Servis kartı → **Hesap** → **Giriş yap**.
+1. Ana Sayfa'daki servis satırı → **Giriş yap**.
 2. E-posta ve şifrenizi girin → **Giriş yap**. Şifre hiçbir yerde saklanmaz; yalnızca oturum
    anahtarı (ARL) cihazda şifreli saklanır.
 3. "Bağlı · <hesap> · <plan> · <ülke>" satırı görünmeli.
@@ -46,7 +66,7 @@ görüntüsüne ve kayıt almaya kapalıdır.
 
 ### 3.2 Qobuz
 
-1. Servis kartı → **Hesap** → **Giriş yap**.
+1. Ana Sayfa'daki servis satırı → **Giriş yap**.
 2. **Qobuz ile giriş yap** gömülü görünümü kullanın; giriş Qobuz'un kendi sayfasında yapılır.
    Yalnızca `qobuz.com` HTTPS sayfalarına izin verilir; callback adresi yakalandığında token
    otomatik alınır.
@@ -59,7 +79,7 @@ görüntüsüne ve kayıt almaya kapalıdır.
 
 ### 3.3 Tidal
 
-1. Servis kartı → **Hesap** → **Giriş yap**.
+1. Ana Sayfa'daki servis satırı → **Giriş yap**.
 2. **Tidal kodu al** → ekranda büyük bir kod görünür → **Tidal'ı aç** (veya tarayıcıda
    `link.tidal.com` adresine gidin) → kodu onaylayın.
 3. Qtide onayı aralıklarla kontrol eder; onaydan sonra giriş kendiliğinden tamamlanır.
@@ -72,8 +92,9 @@ görüntüsüne ve kayıt almaya kapalıdır.
 2. Eski **Qtide Deezer / Qtide Qobuz / Qtide Tidal** zip (kod) modülleri kuruluysa:
    Mochy → **Settings → Modules** → ilgili modül → kaldırın. Yeni mimaride bu zip'ler
    kullanılmaz.
-3. Qtide ana ekranında ilgili servis kartındaki **Mochy linki**ni kopyalayın
-   (`http://127.0.0.1:8765/<K>/deezer`, `.../qobuz`, `.../tidal`).
+3. Qtide'da **Bağlantılar** sekmesini açın; hedef **Mochy** seçiliyken ilgili servisin
+   **Mochy linkini** kopyalayın (`http://127.0.0.1:8765/<K>/deezer`, `.../qobuz`,
+   `.../tidal`).
 4. Mochy → **Settings → Modules → Add a module** → linki yapıştırın. Mochy `manifest.json`
    dosyasını kendisi çeker; modül **Qtide Deezer**, **Qtide Qobuz** veya **Qtide Tidal**
    adıyla eklenir.
@@ -83,9 +104,10 @@ görüntüsüne ve kayıt almaya kapalıdır.
 
 ## 5. BitChord kurulumu
 
-1. BitChord → **Settings → Sources → Add an addon**.
-2. Qtide'da ilgili karttaki **BitChord linki**ni (`http://127.0.0.1:8765/<K>/bc/deezer`,
-   `.../bc/qobuz`, `.../bc/tidal`) ya da **Paylaşım kodu**nu yapıştırın.
+1. Qtide'da **Bağlantılar** sekmesinde hedef **BitChord**'ı seçin; ilgili servisin
+   **BitChord linkini** (`http://127.0.0.1:8765/<K>/bc/deezer`, `.../bc/qobuz`,
+   `.../bc/tidal`) ya da **Paylaşım kodu**nu kopyalayın.
+2. BitChord → **Settings → Sources → Add an addon** → kopyaladığınız linki/kodu yapıştırın.
 3. BitChord kaynağı sağlık kontrolünden geçirir; `Qtide Deezer` satırı görünür.
 4. Kaynağın kalite seçeneğini belirleyin: `Lossless (FLAC where available)` (önerilen),
    `High (MP3 320)`, `Data saver (MP3 128)`.
