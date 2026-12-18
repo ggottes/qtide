@@ -118,6 +118,48 @@ class JsonShapeTest {
     }
 
     @Test
+    fun atmosAndAudioModeFieldsAreAdditiveAndBooleanWhenSet() {
+        val track = TrackCandidate(
+            id = "112",
+            title = "Blinding Lights",
+            format = "eac3-joc",
+            audioQuality = "DOLBY_ATMOS",
+            audioMode = "DOLBY_ATMOS",
+            audioModes = listOf("DOLBY_ATMOS"),
+            atmos = true,
+        )
+        val tj = CombinedJson.track(track)
+        assertEquals("DOLBY_ATMOS", tj["audioMode"]!!.jsonPrimitive.content)
+        assertEquals(1, (tj["audioModes"] as kotlinx.serialization.json.JsonArray).size)
+        assertEquals("DOLBY_ATMOS", (tj["audioModes"] as kotlinx.serialization.json.JsonArray)[0].jsonPrimitive.content)
+        assertTrue(tj["atmos"]!!.jsonPrimitive.boolean)
+        assertFalse(tj["atmos"]!!.jsonPrimitive.isString)
+
+        val meta = StreamMeta(
+            format = "dash",
+            codec = "eac3-joc",
+            container = "mp4",
+            manifest = "dash",
+            quality = "Dolby Atmos · E-AC-3 JOC",
+            sampleRate = 48000,
+            contentType = "application/dash+xml",
+            audioMode = "DOLBY_ATMOS",
+            audioModes = listOf("DOLBY_ATMOS"),
+            atmos = true,
+            audioQuality = "DOLBY_ATMOS",
+        )
+        val text = CombinedJson.streamResponse("http://127.0.0.1:8765/k/audio/x.mpd", meta).toJsonString()
+        val sj = parse(text)
+        assertEquals("DOLBY_ATMOS", sj["audioQuality"]!!.jsonPrimitive.content)
+        assertEquals("DOLBY_ATMOS", sj["audioMode"]!!.jsonPrimitive.content)
+        assertEquals("DOLBY_ATMOS", (sj["audioModes"] as kotlinx.serialization.json.JsonArray)[0].jsonPrimitive.content)
+        assertTrue(sj["atmos"]!!.jsonPrimitive.boolean)
+        assertTrue(text.contains("\"encrypted\":false"))
+        assertEquals("dash", sj["manifest"]!!.jsonPrimitive.content)
+        assertEquals("eac3-joc", sj["codec"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun healthResponseShape() {
         val json = parse(CombinedJson.healthResponse("0.1.0").toJsonString())
         assertEquals("ok", json["status"]!!.jsonPrimitive.content)

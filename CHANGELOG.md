@@ -3,6 +3,64 @@
 Tüm önemli değişiklikler bu dosyada listelenir. Sürüm numarası `app/build.gradle.kts`
 (`versionName`) ve `core/.../util/Version.kt` (`QtideVersion.MANIFEST`) ile senkron tutulur.
 
+## 1.2.0 - 18.12.2026
+
+Tidal Hi-Res oynatma düzeltmesi ve Dolby Atmos desteği. Mochy kodu, `/<K>/<svc>` ve
+`/<K>/bc/<svc>` protokolü, manifest `quality` seçenekleri, hesap/token saklama, `pathKey`,
+ayarlar ve önbellek değişmez; yeni protokol alanları additive'dir. Plan: `14-tidal-atmos.md`.
+
+### Tidal Hi-Res düzeltmesi
+- **Hi-Res istemci çifti:** `TidalAuth.HIRES_SECRET` kanonik 44 karakterlik public değerle
+  düzeltildi (önceki 45 karakterlik değer token değişimini 400'e düşürüyor, sessizce CD token'ına
+  iniyordu → Hi-Res basamağı AAC 256 dönüyordu). Token eşlemesi: `HI_RES*`/`HIGH` → Hi-Res token,
+  `LOSSLESS`/`LOW` → CD token; OpenAPI `trackManifests` Hi-Res token kullanır.
+- **Katalog modları:** `/v1/tracks/{id}` hem üst düzey nesne hem eski `data` dizisi olarak okunur;
+  `audioModes`/`audioMode`/`audioQuality` planlamaya girer (`HIRES_LOSSLESS`+`LOSSLESS`,
+  `LOSSLESS`, `STEREO`, `DOLBY_ATMOS`).
+- **Codec-farkındal DASH:** `TidalDash` güvenli XML ayrıştırır (DOCTYPE/entity kapalı),
+  `ContentProtection` reddeder, namespace-prefix'li etiketleri, AdaptationSet mirasını ve
+  representation id desenini (`FLAC…,rate,depth`) okur; en iyi audio representation'dan
+  `codec`/`sampleRate`/`bitDepth`/`channels` seçer. Etiket ve `codec` artık gerçek codec'i söyler
+  (`flac`, `eac3-joc`, `aac`, `alac`); eski Hi-Res DASH'leri (codec attribute'u yok) Hi-Res grant
+  ile FLAC sayılır. `<BaseURL>`/`initialization`/`media` göreli değerleri absolute URL'e çevrilir;
+  DASH `/audio/<token>.mpd` üzerinden sunulur, `data:` URL asla cevaba yazılmaz.
+- **OpenAPI Hi-Res yedeği:** Standart basamak Hi-Res isteğinde hiç FLAC veremezse
+  `trackManifests` `FLAC_HIRES`/`FLAC` (data-URI DASH) denenir; `DOWNLOAD` → `PLAYBACK`,
+  `PREREQUISITE_MISSING`/403/404/405 yeniden deneme, `PREVIEW` reddi, 401 asset-not-ready
+  (`subStatus 4005` / "not ready") tekrarı ve tek seferlik oturum yenileme uygulanır.
+
+### Dolby Atmos (Tidal)
+- `/stream?atmos=auto|on|1|true` (BitChord `auto`, Mochy mix çipi) + parça `DOLBY_ATMOS`
+  katalogluysa OpenAPI `trackManifests` `formats=EAC3_JOC` ile E-AC-3 JOC DASH alınır; data-URI
+  sıkı base64/boyut/UTF-8 kurallarıyla çözülür. Cevap: `format: "dash"`, `codec: "eac3-joc"`,
+  `container: "mp4"`, `manifest: "dash"`, `quality: "Dolby Atmos · E-AC-3 JOC"`,
+  `audioQuality/audioMode: "DOLBY_ATMOS"`, `audioModes: ["DOLBY_ATMOS"]`, `atmos: true`.
+- Atmos mix'i yoksa, manifest alınamazsa/DRM'liyse veya `atmos` kapalıysa normal stereo basamağa
+  düşülür (hata yok). `CLIENT_NOT_ENTITLED`/4022 kalıcı red, 429 rate-limit → stereo düşüşü.
+- `/search` satırlarına `audioMode`, `audioModes`, `atmos` alanları eklendi; Atmos satırı
+  `format: "eac3-joc"`, `audioQuality: "DOLBY_ATMOS"`, `audioMode: "DOLBY_ATMOS"`,
+  `audioModes: ["DOLBY_ATMOS"]`, `atmos: true` taşır. Stereo/Atmos twin'leri ayrı kalır; aynı
+  mix'in yinelenen katalog satırları (title+sanatçı+süre+kalite+mod) tekilleştirilir.
+- `/stream` cevabına additive `audioQuality`, `audioMode`, `audioModes`, `atmos` alanları eklendi
+  (değer yoksa yazılmaz). Manifest'te `atmos` setting'i tanımlanmaz; BitChord `atmos=auto`'yu
+  cihaz destekliyorsa kendisi ekler, `quality` option'ları (`hires,lossless,high,low`) aynıdır.
+- `ServiceBackend.resolveStream(trackId, quality, atmosWanted)` varsayılanı eski 2 argümanlı
+  metoda düşer; Deezer/Qobuz/Dummy etkilenmez.
+
+### Tanılama ve sürüm
+- Tanılama → Tidal Ara çıktısı satır/Atmos/Hi-Res sayıları ve ilk satırın kalite/mod/atmos
+  bilgisini; Tidal Stream testi `atmos=auto` ile `audioQuality`/`audioMode`/`audioModes`/`atmos`
+  ve namespace-prefix'li `BaseURL` sayımını gösterir (token/hesap değeri içermez).
+- Tidal servis açıklamaları Dolby Atmos'u anar. Sürüm `1.2.0` / `versionCode 5`
+  (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
+
+### Test
+- Yeni: `TidalAtmosTest` (9 test), `TidalDashTest` genişletmeleri, arama twin/tekilleştirme,
+  istemci çifti uzunluk/ayrıklık, JSON additive alanları, `atmos` query yönlendirmesi.
+- `:core:test` 241 test (1 canlı test atlanır), `:app:testDebugUnitTest` 42 test;
+  `:app:assembleDebug`, `:app:assembleRelease` (imzalı, v2, aynı sertifika), `:app:lintDebug`
+  0 hata / 17 uyarı.
+
 ## 1.1.0 - 18.12.2026
 
 Material 3 Expressive arayüz yenilemesi, yeni navigasyon ve 6 adımlı onboarding. Mochy kodu,

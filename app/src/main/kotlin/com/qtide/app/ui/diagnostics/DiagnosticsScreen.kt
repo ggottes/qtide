@@ -329,8 +329,16 @@ private suspend fun executeTidalSearch(base: String): Pair<List<String>, String?
             val n = arr?.length() ?: 0
             val first = if (n > 0) arr?.optJSONObject(0) else null
             val id = first?.optString("id")?.takeIf { it.isNotBlank() }
+            var atmosCount = 0
+            var hiresCount = 0
+            for (i in 0 until n) {
+                val row = arr?.optJSONObject(i) ?: continue
+                if (row.optBoolean("atmos") || row.optString("audioQuality") == "DOLBY_ATMOS") atmosCount++
+                if (row.optString("audioQuality").contains("HI_RES", ignoreCase = true)) hiresCount++
+            }
             if (first != null && id != null) {
-                out += "Tidal arama: 200 · $n parça · ilk: ${first.optString("title")} — ${first.optString("artist")} ($id)"
+                out += "Tidal arama: 200 · $n parça · ilk: ${first.optString("title")} — ${first.optString("artist")} ($id) · Atmos=$atmosCount · Hi-Res=$hiresCount"
+                out += "Tidal ilk satır: quality=${first.optString("audioQuality")} · mode=${first.optString("audioMode")} · modes=${first.optJSONArray("audioModes")} · atmos=${first.optBoolean("atmos")}"
             } else {
                 out += "Tidal arama: 200 · 0 parça (giriş yapılmadı olabilir)"
             }
@@ -345,7 +353,7 @@ private suspend fun executeTidalStream(base: String, trackId: String): Pair<List
     withContext(Dispatchers.IO) {
         try {
             val out = ArrayList<String>()
-            val s = fetch("$base/tidal/stream/$trackId?quality=hires")
+            val s = fetch("$base/tidal/stream/$trackId?quality=hires&atmos=auto")
             if (s.code != 200) {
                 out += "Tidal stream: ${s.code} ${s.bodyText.take(120)}"
                 out to null
@@ -354,14 +362,14 @@ private suspend fun executeTidalStream(base: String, trackId: String): Pair<List
                 val url = j.optString("url").takeIf { it.startsWith("http://127.0.0.1:") }
                 val format = j.optString("format")
                 val manifest = j.optString("manifest")
-                out += "Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=$format · codec=${j.optString("codec")} · container=${j.optString("container")} · manifest=$manifest · quality=${j.optString("quality")} · sampleRate=${j.optInt("sampleRate")} · bitDepth=${j.optInt("bitDepth")}"
+                out += "Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=$format · codec=${j.optString("codec")} · container=${j.optString("container")} · manifest=$manifest · quality=${j.optString("quality")} · audioQuality=${j.optString("audioQuality")} · audioMode=${j.optString("audioMode")} · audioModes=${j.optJSONArray("audioModes")} · atmos=${j.optBoolean("atmos")} · sampleRate=${j.optInt("sampleRate")} · bitDepth=${j.optInt("bitDepth")}"
                 if (url != null && (url.endsWith(".mpd") || manifest == "dash")) {
                     val mpd = fetch(url)
                     val xml = mpd.bodyText
                     val firstLine = xml.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(160).orEmpty()
                     val mediaCount = Regex("(?<![A-Za-z])media=\"").findAll(xml).count()
                     val timelineCount = Regex("<S d=\"").findAll(xml).count()
-                    val baseUrls = Regex("<BaseURL>([^<]+)</BaseURL>").findAll(xml).count()
+                    val baseUrls = Regex("<(?:[A-Za-z0-9_.-]+:)?BaseURL>([^<]+)</(?:[A-Za-z0-9_.-]+:)?BaseURL>").findAll(xml).count()
                     out += "Tidal .mpd: ${mpd.code} · ilk satır: ${firstLine.ifBlank { "(boş)" }}"
                     out += "Tidal .mpd: media=$mediaCount · SegmentTimeline satırı=$timelineCount · BaseURL=$baseUrls · data: URL=${xml.contains("data:")}"
                 }

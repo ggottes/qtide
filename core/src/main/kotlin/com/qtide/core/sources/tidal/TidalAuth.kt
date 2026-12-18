@@ -17,7 +17,7 @@ import java.util.Base64
  */
 object TidalAuth {
     const val HIRES_ID = "fX2JxdmntZWK0ixT"
-    const val HIRES_SECRET = "1Nm5AfDAjxrgJFJbKNWLeAyKGVGmINuXPPLHVXAavxAg="
+    const val HIRES_SECRET = "1Nn9AfDAjxrgJFJbKNWLeAyKGVGmINuXPPLHVXAvxAg="
     const val CD_ID = "4N3n6Q1x95LL5K7p"
     const val CD_SECRET = "oKOXfJW371cX6xaZ0PyhgGNBdNLlBZd4AKKYougMjik="
     const val AUTH = "https://auth.tidal.com/v1/oauth2"

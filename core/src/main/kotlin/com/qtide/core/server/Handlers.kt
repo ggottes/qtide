@@ -73,9 +73,10 @@ class Handlers(
             return HttpResponse.error(400, "bad_request")
         }
         val quality = Quality.parse(service, req.queryParam("quality"))
+        val atmosWanted = wantsAtmos(req.queryParam("atmos"))
         val backend = backends(service) ?: return HttpResponse.error(404, "not_found")
         val resolved = try {
-            backend.resolveStream(trackId, quality)
+            backend.resolveStream(trackId, quality, atmosWanted)
         } catch (e: ServiceException) {
             return serviceError(e)
         } catch (e: IOException) {
@@ -292,5 +293,13 @@ class Handlers(
         const val MAX_TRACK_ID: Int = 64
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private val RETRY_AFTER_ONE = mapOf("Retry-After" to "1")
+
+        /** `atmos=auto` / `on` / `1` / `true` ask for Atmos when the track has it; off/absent do not. */
+        private val ATMOS_ON = setOf("auto", "on", "1", "true", "yes", "dolby", "atmos", "eac3-joc", "dolby_atmos")
+
+        internal fun wantsAtmos(raw: String?): Boolean {
+            val key = raw?.trim()?.lowercase() ?: return false
+            return key in ATMOS_ON
+        }
     }
 }

@@ -15,8 +15,8 @@ android {
         applicationId = "com.qtide.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     // Release signing material lives outside the repo: qtide-app/keystore.properties

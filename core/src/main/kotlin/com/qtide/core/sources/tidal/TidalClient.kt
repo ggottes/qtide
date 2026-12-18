@@ -14,14 +14,23 @@ import com.qtide.core.net.HttpResult
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.util.UrlCodec
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+import java.util.Base64
 
 /**
  * Tidal backend: refresh-token session (CD + Hi-Res client pairs), catalog search, a
  * quality ceiling that falls back (`Hi-Res → CD`, `High → Low`) and the stream answer:
- * Hi-Res DASH manifests are served from `/audio/<token>.mpd` (XML absolutized, never a
+ * DASH manifests are served from `/audio/<token>.mpd` (XML absolutized, never a
  * `data:` URL); progressive FLAC/AAC files are proxied from Tidal's CDN.
+ *
+ * Tidal's OpenAPI `trackManifests` endpoint is used for Dolby Atmos (`EAC3_JOC`, only
+ * when the caller sent an `atmos` hint and the track has a `DOLBY_ATMOS` mix) and as a
+ * fallback for Hi-Res FLAC (`FLAC_HIRES`/`FLAC`) when the standard playback endpoint did
+ * not produce a lossless answer. DASH XML is inspected codec-aware: the best audio
+ * representation decides the codec, sample rate, bit depth and label, and DRM-protected
+ * manifests are refused.
  *
  * The client ids/secrets are the public app pairs from the legacy module (plan 06 §4).
  * The user's tokens come live from [SecretSource] and never appear in logs or errors.
@@ -108,16 +117,32 @@ class TidalClient(
         if (response.status !in 200..299) return emptyList()
         val body = parseJsonObject(response.bodyText()) ?: return emptyList()
         val items = body.array("items") ?: return emptyList()
-        return items.mapNotNull { element ->
-            val o = element as? JsonObject ?: return@mapNotNull null
-            val id = o.text("id")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val seenIds = HashSet<String>()
+        val seenKeys = HashSet<String>()
+        val result = ArrayList<TrackCandidate>()
+        for (element in items) {
+            val o = element as? JsonObject ?: continue
+            val id = o.text("id")?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            if (!seenIds.add(id)) continue
+
             val artists = o.array("artists")
                 ?.mapNotNull { artist -> (artist as? JsonObject).text("name")?.takeIf { it.isNotBlank() } }
                 ?.joinToString(", ")
                 .orEmpty()
             val artist = artists.ifBlank { o.obj("artist").text("name").orEmpty() }
             val album = o.obj("album")
-            TrackCandidate(
+
+            val rawModes = LinkedHashSet<String>()
+            o.stringList("audioModes").forEach { rawModes += it.uppercase() }
+            o.text("audioMode")?.trim()?.takeIf { it.isNotEmpty() }?.let { rawModes += it.uppercase() }
+            val rawQuality = o.text("audioQuality")?.trim()?.takeIf { it.isNotEmpty() }
+            val qualityUpper = rawQuality?.uppercase()
+            val atmos = rawModes.any { it == "DOLBY_ATMOS" } ||
+                qualityUpper == "DOLBY_ATMOS" ||
+                o.bool("atmos") == true
+            if (atmos) rawModes += "DOLBY_ATMOS"
+
+            val candidate = TrackCandidate(
                 id = id,
                 title = o.text("title").orEmpty(),
                 artist = artist.takeIf { it.isNotBlank() },
@@ -125,10 +150,36 @@ class TidalClient(
                 durationSec = o.long("duration")?.toDouble(),
                 isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
                 artworkUrl = normalizeArtwork(album.text("cover")),
-                format = null,
-                audioQuality = o.text("audioQuality")?.takeIf { it.isNotBlank() },
+                format = when {
+                    atmos -> "eac3-joc"
+                    qualityUpper?.contains("LOSSLESS") == true || qualityUpper == "HI_RES" -> "flac"
+                    else -> null
+                },
+                audioQuality = when {
+                    atmos -> "DOLBY_ATMOS"
+                    else -> rawQuality
+                },
+                audioMode = when {
+                    atmos -> "DOLBY_ATMOS"
+                    "STEREO" in rawModes -> "STEREO"
+                    else -> rawModes.firstOrNull()
+                },
+                audioModes = rawModes.toList(),
+                atmos = if (atmos) true else null,
             )
+            // Drop catalogue repeats (single/album edition with the same mix) while keeping
+            // stereo/Atmos twins, which differ in audioQuality/audioModes.
+            val key = listOf(
+                candidate.title.trim().lowercase(),
+                candidate.artist.orEmpty().trim().lowercase(),
+                candidate.durationSec?.let { Math.round(it).toString() }.orEmpty(),
+                candidate.audioQuality.orEmpty().uppercase(),
+                candidate.audioModes.joinToString(","),
+            ).joinToString("|")
+            if (!seenKeys.add(key)) continue
+            result += candidate
         }
+        return result
     }
 
     private fun normalizeArtwork(raw: String?): String? {
@@ -145,36 +196,110 @@ class TidalClient(
 
     private data class Attempt(val found: TidalFound?, val status: Int, val refusal: String = "")
 
-    override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? {
+    private data class TrackInfo(
+        val modes: Set<String>?,
+        val actualModes: List<String>,
+        val audioQuality: String?,
+        val unauthorized: Boolean = false,
+    )
+
+    override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? =
+        resolveStream(trackId, quality, atmosWanted = false)
+
+    override fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? {
         var active = sessionOrThrow()
         lastReason = ""
         lastRefusal = ""
-        val steps = plan(active, trackId, quality)
+        var refreshed = false
+
+        fun refreshOnce(): Boolean {
+            if (refreshed) return false
+            refreshed = true
+            active = sessionOrThrow(force = true)
+            return true
+        }
+
+        // Read the track's own audio modes/quality once (used for planning and the Atmos decision).
+        var track = trackInfo(active, trackId)
+        if (track.unauthorized && refreshOnce()) track = trackInfo(active, trackId)
+        if (track.unauthorized) {
+            reset()
+            throw ServiceException("signed_out", 404)
+        }
+        val modes = track.modes
         val found = ArrayList<TidalFound>()
         var lastStatus = 0
         var lastRefusalText = ""
-        var refreshed = false
+        var lastReasonText = ""
+
+        // 1) Dolby Atmos: OpenAPI trackManifests (EAC3_JOC), only when requested and catalogued.
+        val hasAtmosMode = track.actualModes.any { it == "DOLBY_ATMOS" } ||
+            track.audioQuality?.equals("DOLBY_ATMOS", ignoreCase = true) == true
+        if (atmosWanted && hasAtmosMode) {
+            var outcome = openApiManifest(active, trackId, listOf("EAC3_JOC"))
+            if (outcome.unauthorized && refreshOnce()) {
+                outcome = openApiManifest(active, trackId, listOf("EAC3_JOC"))
+            }
+            if (outcome.unauthorized) {
+                reset()
+                throw ServiceException("signed_out", 404)
+            }
+            if (outcome.status != 0) lastStatus = outcome.status
+            val atmosFound = if (outcome.attrs != null) buildAtmosFound(outcome.attrs) else null
+            if (atmosFound != null) return resolvedFrom(atmosFound)
+            if (lastRefusal.isNotBlank()) lastRefusalText = lastRefusal
+            if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tidal manifest ${outcome.reason}"
+        }
+
+        // 2) Standard playback ladder (Hi-Res → CD → AAC), codec-aware.
+        val steps = planFor(quality, modes)
         for (step in steps) {
             var attempt = one(active, trackId, step)
-            if (attempt.status == 401 && !refreshed) {
-                refreshed = true
-                active = sessionOrThrow(force = true)
+            if (attempt.status == 401 && refreshOnce()) {
                 attempt = one(active, trackId, step)
             }
             if (attempt.status != 0) lastStatus = attempt.status
             if (attempt.refusal.isNotBlank()) lastRefusalText = attempt.refusal
             if (attempt.found != null) {
                 found += attempt.found
-                // Rungs are best-first: the first real FLAC is the one to play.
-                if (attempt.found.codec == "flac") break
+                // Rungs are best-first: the first real lossless answer is the one to play.
+                if (attempt.found.codec == "flac" || attempt.found.codec == "alac") break
             }
             if (attempt.status == 401) break
         }
-        // What was asked for is FLAC: take the first real FLAC and fall back to AAC only
-        // when Tidal had none, with the label saying AAC.
-        val picked = found.firstOrNull { it.codec == "flac" } ?: found.lastOrNull()
+
+        // 3) Hi-Res OpenAPI fallback when the standard endpoint did not yield a lossless answer.
+        var flacFound = found.firstOrNull { it.codec == "flac" || it.codec == "alac" }
+        val losslessPossible = modes == null || modes.isEmpty() ||
+            modes.any { it == "HIRES_LOSSLESS" || it == "LOSSLESS" }
+        if (flacFound == null && quality == Quality.HIRES && losslessPossible &&
+            !modes.isNullOrEmpty() && lastStatus != 401
+        ) {
+            var outcome = openApiManifest(active, trackId, listOf("FLAC_HIRES", "FLAC"))
+            if (outcome.unauthorized && refreshOnce()) {
+                outcome = openApiManifest(active, trackId, listOf("FLAC_HIRES", "FLAC"))
+            }
+            if (outcome.unauthorized) {
+                reset()
+                throw ServiceException("signed_out", 404)
+            }
+            if (outcome.status != 0) lastStatus = outcome.status
+            val hiresFound = if (outcome.attrs != null) buildOpenApiFlacFound(outcome.attrs) else null
+            if (hiresFound != null) {
+                found += hiresFound
+                flacFound = hiresFound
+            } else {
+                if (lastRefusal.isNotBlank()) lastRefusalText = lastRefusal
+                if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tidal manifest ${outcome.reason}"
+            }
+        }
+
+        // What was asked for is lossless: take the first real FLAC and fall back to AAC only
+        // when Tidal had none, with the label saying what it really is.
+        val picked = flacFound ?: found.lastOrNull()
         if (picked == null) {
             lastRefusal = lastRefusalText
+            lastReason = lastReasonText
             if (lastStatus == 401) {
                 reset()
                 throw ServiceException("signed_out", 404)
@@ -182,68 +307,88 @@ class TidalClient(
             if (lastStatus == 404) return null
             lastReason = when {
                 lastRefusal.isNotBlank() -> "Tidal stream refused: $lastRefusal"
+                lastReason.isNotBlank() -> lastReason
                 else -> "Tidal refused every quality step"
             }
             throw ServiceException("stream_unavailable", 404)
         }
+        return resolvedFrom(picked)
+    }
+
+    private fun resolvedFrom(picked: TidalFound): ResolvedStream? {
+        val meta = StreamMeta(
+            format = picked.format,
+            codec = picked.codec,
+            container = picked.container,
+            manifest = picked.manifest,
+            quality = picked.label,
+            sampleRate = picked.sampleRate,
+            bitDepth = picked.bitDepth,
+            bitrate = picked.bitrate,
+            contentType = picked.contentType,
+            audioMode = picked.audioMode,
+            audioModes = picked.audioModes,
+            atmos = picked.atmos,
+            audioQuality = picked.audioQuality,
+        )
         return if (picked.xml != null) {
-            ResolvedStream.Dash(
-                xml = picked.xml,
-                meta = StreamMeta(
-                    format = "dash",
-                    codec = "flac",
-                    container = "dash",
-                    manifest = "dash",
-                    quality = picked.label,
-                    sampleRate = picked.sampleRate,
-                    bitDepth = picked.bitDepth,
-                    contentType = "application/dash+xml",
-                ),
-                baseUrl = picked.baseUrl,
-            )
+            ResolvedStream.Dash(xml = picked.xml, meta = meta, baseUrl = picked.baseUrl)
         } else {
             ResolvedStream.Proxy(
                 upstreamUrl = picked.url ?: return null,
                 headers = emptyMap(),
-                meta = StreamMeta(
-                    format = picked.format,
-                    codec = picked.codec,
-                    container = picked.container,
-                    manifest = picked.manifest,
-                    quality = picked.label,
-                    sampleRate = picked.sampleRate,
-                    bitDepth = picked.bitDepth,
-                    bitrate = picked.bitrate,
-                    contentType = picked.contentType,
-                ),
+                meta = meta,
             )
         }
     }
 
     /**
-     * Asks Tidal which audio modes the track actually has (`audioModes`) and narrows the
-     * chip's ceiling to what the song can deliver. No answer/modes → the plain ladder.
+     * Reads `/v1/tracks/{id}` (top-level object, or the legacy `data` array wrapper) and
+     * turns `audioModes` + `audioQuality` into the planning set: `LOSSLESS`/`HIRES_LOSSLESS`
+     * say which FLAC tiers exist, `STEREO`/`DOLBY_ATMOS` say the track is playable.
      */
-    private fun plan(active: TidalSession, trackId: String, quality: Quality): List<String> {
+    private fun trackInfo(active: TidalSession, trackId: String): TrackInfo {
         val url = "https://api.tidal.com/v1/tracks/$trackId?countryCode=${UrlCodec.percentEncode(active.country)}"
         val response = try {
             get(url, active.accessToken)
         } catch (e: ServiceException) {
-            return baseSteps(quality)
+            return TrackInfo(null, emptyList(), null)
         }
-        if (response.status !in 200..299) return baseSteps(quality)
-        val body = parseJsonObject(response.bodyText()) ?: return baseSteps(quality)
-        val song = body.array("data")?.firstOrNull() as? JsonObject ?: return baseSteps(quality)
-        val listed = song.array("audioModes")
-        val modes: Set<String>? = when {
-            listed != null -> listed.mapNotNull { element ->
-                val p = element as? JsonPrimitive ?: return@mapNotNull null
-                p.content
-            }.toSet()
-            song.text("audioQuality") != null -> setOf(song.text("audioQuality")!!)
-            else -> null
+        if (response.status == 401) return TrackInfo(null, emptyList(), null, unauthorized = true)
+        if (response.status !in 200..299) return TrackInfo(null, emptyList(), null)
+        val body = parseJsonObject(response.bodyText()) ?: return TrackInfo(null, emptyList(), null)
+        val song = (body.array("data")?.firstOrNull() as? JsonObject)
+            ?: body.takeIf {
+                it.text("id") != null || it.array("audioModes") != null ||
+                    it.text("audioMode") != null || it.text("audioQuality") != null
+            }
+            ?: return TrackInfo(null, emptyList(), null)
+
+        val actual = LinkedHashSet<String>()
+        song.stringList("audioModes").forEach { actual += it.uppercase() }
+        song.text("audioMode")?.trim()?.takeIf { it.isNotEmpty() }?.let { actual += it.uppercase() }
+        val rawQuality = song.text("audioQuality")?.trim()?.takeIf { it.isNotEmpty() }
+        val qualityUpper = rawQuality?.uppercase()
+        if (qualityUpper == "DOLBY_ATMOS" || song.bool("atmos") == true) actual += "DOLBY_ATMOS"
+
+        val effective: Set<String>? = if (actual.isEmpty() && qualityUpper == null) {
+            null
+        } else {
+            LinkedHashSet<String>().also { set ->
+                set += actual
+                when {
+                    qualityUpper == null -> {}
+                    qualityUpper.contains("HI_RES") || qualityUpper.contains("HIRES") -> {
+                        set += "HIRES_LOSSLESS"
+                        set += "LOSSLESS"
+                    }
+                    qualityUpper.contains("LOSSLESS") -> set += "LOSSLESS"
+                    qualityUpper == "HIGH" || qualityUpper == "LOW" || qualityUpper == "NORMAL" -> set += "STEREO"
+                    else -> {}
+                }
+            }
         }
-        return planFor(quality, modes)
+        return TrackInfo(effective, actual.toList(), rawQuality)
     }
 
     private fun one(active: TidalSession, trackId: String, step: String): Attempt {
@@ -265,22 +410,10 @@ class TidalClient(
         }
         val mime = body.text("manifestMimeType").orEmpty()
         if (mime.contains("dash", ignoreCase = true) || manifest.trimStart().startsWith("<")) {
-            val rate = TidalDash.sampleRate(manifest) ?: TidalDash.DEFAULT_RATE
-            val depth = TidalDash.bitDepth(manifest, rate)
-            val xml = TidalDash.prepare(manifest, url).toByteArray(Charsets.UTF_8)
-            val found = TidalFound(
-                url = null,
-                xml = xml,
-                format = "dash",
-                codec = "flac",
-                container = "dash",
-                manifest = "dash",
-                label = "${rate / 1000} kHz · FLAC",
-                sampleRate = rate,
-                bitDepth = depth,
-                bitrate = null,
-                contentType = "application/dash+xml",
-                baseUrl = url,
+            val found = parseDashFound(manifest, url, body.text("audioQuality")) ?: return Attempt(
+                null,
+                response.status,
+                lastRefusal.ifBlank { "unsupported dash manifest" },
             )
             return Attempt(found, response.status)
         }
@@ -289,11 +422,12 @@ class TidalClient(
         val first = parsed.array("urls")?.firstOrNull()
         val streamUrl = when (first) {
             is JsonObject -> first.text("u")
-            is JsonPrimitive -> first.content
+            is kotlinx.serialization.json.JsonPrimitive -> first.content
             else -> null
         }?.trim()?.takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
             ?: return Attempt(null, response.status, "missing url")
         val codecs = parsed.text("codecs").orEmpty()
+        val granted = body.text("audioQuality")
         val found = if (codecs.contains("flac", ignoreCase = true)) {
             TidalFound(
                 url = streamUrl,
@@ -307,19 +441,355 @@ class TidalClient(
                 bitDepth = 16,
                 bitrate = null,
                 contentType = "audio/flac",
+                audioMode = "STEREO",
+                audioModes = listOf("STEREO"),
+                atmos = false,
+                audioQuality = granted ?: "LOSSLESS",
             )
         } else {
-            when (body.text("audioQuality")) {
-                "HIGH" -> TidalFound(streamUrl, null, "aac", "aac", "mp4", "none", "AAC 320", 44100, null, 320000, "audio/mp4")
-                "LOW" -> TidalFound(streamUrl, null, "aac", "aac", "mp4", "none", "AAC 96", 44100, null, 96000, "audio/mp4")
-                else -> TidalFound(streamUrl, null, "aac", "aac", "mp4", "none", "AAC", 44100, null, null, "audio/mp4")
+            when (granted) {
+                "HIGH" -> TidalFound(streamUrl, null, "aac", "aac", "mp4", "none", "AAC 320", 44100, null, 320000, "audio/mp4", audioMode = "STEREO", audioModes = listOf("STEREO"), atmos = false, audioQuality = granted)
+                "LOW" -> TidalFound(streamUrl, null, "aac", "aac", "mp4", "none", "AAC 96", 44100, null, 96000, "audio/mp4", audioMode = "STEREO", audioModes = listOf("STEREO"), atmos = false, audioQuality = granted)
+                else -> TidalFound(streamUrl, null, "aac", "aac", "mp4", "none", "AAC", 44100, null, null, "audio/mp4", audioMode = "STEREO", audioModes = listOf("STEREO"), atmos = false, audioQuality = granted)
             }
         }
         return Attempt(found, response.status)
     }
 
+    /** Codec-aware DASH answer for the standard playback endpoint. */
+    private fun parseDashFound(manifest: String, baseUrl: String?, granted: String?): TidalFound? {
+        val analysis = TidalDash.analyze(manifest)
+        if (analysis == null) {
+            lastRefusal = "bad manifest"
+            return null
+        }
+        if (analysis.protected) {
+            lastRefusal = "DRM-protected manifest"
+            return null
+        }
+        val rep = TidalDash.best(analysis)
+        if (rep == null) {
+            lastRefusal = "no audio representation"
+            return null
+        }
+        val xml = TidalDash.prepare(manifest, baseUrl).toByteArray(Charsets.UTF_8)
+        // Older Hi-Res manifests omit `codecs`/`mimeType` on the representation: a lossless
+        // grant or a rate above 48 kHz is FLAC, an AAC-tier grant is AAC.
+        val kind = if (rep.codecKind != TidalDash.CodecKind.UNKNOWN) {
+            rep.codecKind
+        } else {
+            val upper = granted?.uppercase()
+            if (upper == "HIGH" || upper == "LOW") TidalDash.CodecKind.AAC
+            else if (upper == null || upper.contains("LOSSLESS") || upper.contains("HI_RES") ||
+                (rep.sampleRate ?: 0) > 48000
+            ) TidalDash.CodecKind.FLAC
+            else TidalDash.CodecKind.AAC
+        }
+        return when (kind) {
+            TidalDash.CodecKind.FLAC -> {
+                val rate = rep.sampleRate ?: TidalDash.sampleRate(manifest) ?: TidalDash.DEFAULT_RATE
+                val depth = rep.bitDepth ?: TidalDash.bitDepth(manifest, rate) ?: if (rate > 48000) 24 else 16
+                TidalFound(
+                    url = null,
+                    xml = xml,
+                    format = "dash",
+                    codec = "flac",
+                    container = "dash",
+                    manifest = "dash",
+                    label = "${rate / 1000} kHz · FLAC",
+                    sampleRate = rate,
+                    bitDepth = depth,
+                    bitrate = rep.bandwidth?.toInt(),
+                    contentType = "application/dash+xml",
+                    baseUrl = baseUrl,
+                    audioMode = "STEREO",
+                    audioModes = listOf("STEREO"),
+                    atmos = false,
+                    audioQuality = granted?.takeIf { it.contains("LOSSLESS", true) }
+                        ?: if (rate > 48000) "HI_RES_LOSSLESS" else "LOSSLESS",
+                )
+            }
+            TidalDash.CodecKind.EC3 -> TidalFound(
+                url = null,
+                xml = xml,
+                format = "dash",
+                codec = "eac3-joc",
+                container = "mp4",
+                manifest = "dash",
+                label = "Dolby Atmos · E-AC-3 JOC",
+                sampleRate = rep.sampleRate ?: 48000,
+                bitDepth = rep.bitDepth,
+                bitrate = rep.bandwidth?.toInt(),
+                contentType = "application/dash+xml",
+                baseUrl = baseUrl,
+                audioMode = "DOLBY_ATMOS",
+                audioModes = listOf("DOLBY_ATMOS"),
+                atmos = true,
+                audioQuality = "DOLBY_ATMOS",
+            )
+            TidalDash.CodecKind.ALAC -> TidalFound(
+                url = null,
+                xml = xml,
+                format = "dash",
+                codec = "alac",
+                container = "mp4",
+                manifest = "dash",
+                label = "ALAC",
+                sampleRate = rep.sampleRate,
+                bitDepth = rep.bitDepth,
+                bitrate = rep.bandwidth?.toInt(),
+                contentType = "application/dash+xml",
+                baseUrl = baseUrl,
+                audioMode = "STEREO",
+                audioModes = listOf("STEREO"),
+                atmos = false,
+                audioQuality = granted,
+            )
+            TidalDash.CodecKind.AAC -> TidalFound(
+                url = null,
+                xml = xml,
+                format = "dash",
+                codec = "aac",
+                container = "mp4",
+                manifest = "dash",
+                label = "AAC",
+                sampleRate = rep.sampleRate ?: 44100,
+                bitDepth = null,
+                bitrate = rep.bandwidth?.toInt(),
+                contentType = "application/dash+xml",
+                baseUrl = baseUrl,
+                audioMode = "STEREO",
+                audioModes = listOf("STEREO"),
+                atmos = false,
+                audioQuality = granted,
+            )
+            else -> {
+                lastRefusal = "unsupported codec"
+                null
+            }
+        }
+    }
+
+    // ---- Tidal OpenAPI trackManifests (Atmos + Hi-Res fallback) ---------------
+
+    private fun openApiManifest(active: TidalSession, trackId: String, formats: List<String>): OpenApiOutcome {
+        val formatAttempts = if (formats.size > 1) listOf(formats, listOf(formats.last())) else listOf(formats)
+        var last = OpenApiOutcome(reason = "unavailable")
+        for (usage in listOf("DOWNLOAD", "PLAYBACK")) {
+            for (attemptFormats in formatAttempts) {
+                val result = openApiManifestOnce(active, trackId, attemptFormats, usage)
+                if (result.attrs != null) {
+                    if (result.attrs.preview) {
+                        // A preview-only answer is never reported as the track; try the other usage.
+                        last = OpenApiOutcome(status = result.status, reason = "preview", retryable = true)
+                        break
+                    }
+                    return result
+                }
+                last = result
+                if (result.unauthorized || result.permanent || result.rateLimited) return result
+                if (!result.retryable) return result
+            }
+        }
+        return last
+    }
+
+    private fun openApiManifestOnce(
+        active: TidalSession,
+        trackId: String,
+        formats: List<String>,
+        usage: String,
+    ): OpenApiOutcome {
+        val query = buildString {
+            append("manifestType=MPEG_DASH&uriScheme=DATA&usage=").append(usage).append("&adaptive=false")
+            for (format in formats) append("&formats=").append(UrlCodec.percentEncode(format))
+        }
+        val url = "https://openapi.tidal.com/v2/trackManifests/${UrlCodec.percentEncode(trackId)}?$query"
+        val headers = mapOf(
+            "Authorization" to "Bearer ${active.hiresToken}",
+            "Accept" to "application/vnd.api+json",
+        )
+        var attempt = 0
+        while (attempt < ASSET_NOT_READY_ATTEMPTS) {
+            val response = try {
+                http.get(url, headers)
+            } catch (e: IOException) {
+                return OpenApiOutcome(reason = "network error")
+            }
+            if (response.status == 401 && isAssetNotReady(response)) {
+                attempt += 1
+                if (attempt < ASSET_NOT_READY_ATTEMPTS) continue
+                return OpenApiOutcome(status = 401, reason = "asset not ready")
+            }
+            if (response.status == 401) return OpenApiOutcome(status = 401, unauthorized = true, reason = "HTTP 401")
+            if (response.status == 429) return OpenApiOutcome(status = 429, rateLimited = true, reason = "rate limited")
+            if (response.status !in 200..299) {
+                val codes = errorCodes(response.bodyText())
+                val permanent = "CLIENT_NOT_ENTITLED" in codes || "4022" in codes
+                val retryable = !permanent && (
+                    "PREREQUISITE_MISSING" in codes ||
+                        response.status == 403 || response.status == 404 || response.status == 405
+                    )
+                return OpenApiOutcome(
+                    status = response.status,
+                    reason = "HTTP ${response.status}",
+                    permanent = permanent,
+                    retryable = retryable,
+                )
+            }
+            val body = parseJsonObject(response.bodyText())
+                ?: return OpenApiOutcome(status = response.status, reason = "bad json")
+            val attrs = body.obj("data")?.obj("attributes")
+                ?: return OpenApiOutcome(status = response.status, reason = "missing attributes")
+            val listed = attrs.stringList("formats").map { it.uppercase() }
+            val preview = attrs.text("trackPresentation").equals("PREVIEW", ignoreCase = true)
+            return OpenApiOutcome(
+                attrs = OpenApiAttrs(listed, attrs.text("uri"), preview),
+                status = response.status,
+            )
+        }
+        return OpenApiOutcome(reason = "asset not ready")
+    }
+
+    private fun isAssetNotReady(response: HttpResult): Boolean {
+        val body = parseJsonObject(response.bodyText()) ?: return false
+        val sub = body.text("subStatus") ?: body.text("sub_status")
+        if (sub == "4005") return true
+        val message = body.text("userMessage").orEmpty().lowercase()
+        return message.contains("not ready for playback") || message.contains("asset is not ready")
+    }
+
+    private fun errorCodes(text: String): Set<String> {
+        val body = parseJsonObject(text) ?: return emptySet()
+        val codes = LinkedHashSet<String>()
+        body.array("errors")?.forEach { element ->
+            (element as? JsonObject).text("code")?.takeIf { it.isNotBlank() }?.let { codes += it }
+        }
+        body.text("code")?.takeIf { it.isNotBlank() }?.let { codes += it }
+        body.text("subStatus")?.takeIf { it.isNotBlank() }?.let { codes += it }
+        body.text("sub_status")?.takeIf { it.isNotBlank() }?.let { codes += it }
+        return codes
+    }
+
+    /** Decodes an OpenAPI `data:application/dash+xml;base64,<payload>` manifest safely. */
+    private fun decodeDashManifest(uri: String?): String? {
+        val raw = uri?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        val comma = raw.indexOf(',')
+        if (comma <= 0) return null
+        val header = raw.substring(0, comma).lowercase()
+        if (!header.startsWith("data:") || !header.contains(";base64")) return null
+        val payload = raw.substring(comma + 1)
+        if (payload.isEmpty() || payload.length > 4 * ((TidalDash.MAX_MANIFEST_BYTES + 2) / 3)) return null
+        val bytes = try {
+            Base64.getDecoder().decode(payload)
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        if (bytes.isEmpty() || bytes.size > TidalDash.MAX_MANIFEST_BYTES) return null
+        return try {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes))
+                .toString()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun buildAtmosFound(attrs: OpenApiAttrs): TidalFound? {
+        if (attrs.formats.none { it.equals("EAC3_JOC", ignoreCase = true) }) {
+            lastRefusal = "Atmos format not offered"
+            return null
+        }
+        val xml = decodeDashManifest(attrs.uri) ?: run {
+            lastRefusal = "Tidal manifest unreadable"
+            return null
+        }
+        val analysis = TidalDash.analyze(xml) ?: run {
+            lastRefusal = "Tidal manifest invalid"
+            return null
+        }
+        if (analysis.protected) {
+            lastRefusal = "DRM-protected manifest"
+            return null
+        }
+        val rep = TidalDash.best(analysis, TidalDash.CodecKind.EC3) ?: run {
+            lastRefusal = "Atmos audio representation missing"
+            return null
+        }
+        val prepared = TidalDash.prepare(xml, null).toByteArray(Charsets.UTF_8)
+        return TidalFound(
+            url = null,
+            xml = prepared,
+            format = "dash",
+            codec = "eac3-joc",
+            container = "mp4",
+            manifest = "dash",
+            label = "Dolby Atmos · E-AC-3 JOC",
+            sampleRate = rep.sampleRate ?: 48000,
+            bitDepth = rep.bitDepth,
+            bitrate = rep.bandwidth?.toInt(),
+            contentType = "application/dash+xml",
+            baseUrl = null,
+            audioMode = "DOLBY_ATMOS",
+            audioModes = listOf("DOLBY_ATMOS"),
+            atmos = true,
+            audioQuality = "DOLBY_ATMOS",
+        )
+    }
+
+    private fun buildOpenApiFlacFound(attrs: OpenApiAttrs): TidalFound? {
+        val formats = attrs.formats.map { it.uppercase() }
+        val hires = "FLAC_HIRES" in formats
+        if (!hires && "FLAC" !in formats) {
+            lastRefusal = "FLAC format not offered"
+            return null
+        }
+        val xml = decodeDashManifest(attrs.uri) ?: run {
+            lastRefusal = "Tidal manifest unreadable"
+            return null
+        }
+        val analysis = TidalDash.analyze(xml) ?: run {
+            lastRefusal = "Tidal manifest invalid"
+            return null
+        }
+        if (analysis.protected) {
+            lastRefusal = "DRM-protected manifest"
+            return null
+        }
+        val rep = TidalDash.best(analysis, TidalDash.CodecKind.FLAC) ?: run {
+            lastRefusal = "FLAC audio representation missing"
+            return null
+        }
+        val rate = rep.sampleRate ?: TidalDash.sampleRate(xml) ?: TidalDash.DEFAULT_RATE
+        val depth = rep.bitDepth ?: TidalDash.bitDepth(xml, rate) ?: if (rate > 48000) 24 else 16
+        val prepared = TidalDash.prepare(xml, null).toByteArray(Charsets.UTF_8)
+        return TidalFound(
+            url = null,
+            xml = prepared,
+            format = "dash",
+            codec = "flac",
+            container = "dash",
+            manifest = "dash",
+            label = "${rate / 1000} kHz · FLAC",
+            sampleRate = rate,
+            bitDepth = depth,
+            bitrate = rep.bandwidth?.toInt(),
+            contentType = "application/dash+xml",
+            baseUrl = null,
+            audioMode = "STEREO",
+            audioModes = listOf("STEREO"),
+            atmos = false,
+            audioQuality = if (hires) "HI_RES_LOSSLESS" else "LOSSLESS",
+        )
+    }
+
     companion object {
         const val SEARCH_LIMIT: Int = 20
+        private const val ASSET_NOT_READY_ATTEMPTS: Int = 2
+
         private val RUNGS: Map<Quality, List<String>> = mapOf(
             Quality.HIRES to listOf("HI_RES_LOSSLESS", "LOSSLESS"),
             Quality.LOSSLESS to listOf("LOSSLESS"),
@@ -331,16 +801,17 @@ class TidalClient(
             RUNGS[quality] ?: RUNGS.getValue(Quality.HIRES)
 
         /**
-         * Filters the chip's ladder by the track's own `audioModes`: `STEREO`/`DOLBY_ATMOS`
-         * can serve lossy, `LOSSLESS`/`HIRES_LOSSLESS` mean FLAC exists. An empty or unknown
-         * set keeps the plain ladder so Tidal itself gets to answer.
+         * Filters the chip's ladder by the track's own `audioModes`/`audioQuality`:
+         * `STEREO`/`DOLBY_ATMOS` can serve lossy, `LOSSLESS`/`HIRES_LOSSLESS` mean FLAC
+         * exists. An empty or unknown set keeps the plain ladder so Tidal itself gets to answer.
          */
         internal fun planFor(quality: Quality, modes: Set<String>?): List<String> {
             val base = baseSteps(quality)
             if (modes.isNullOrEmpty()) return base
             val lossless = "LOSSLESS" in modes || "HIRES_LOSSLESS" in modes
             val hires = "HIRES_LOSSLESS" in modes
-            val stereo = "STEREO" in modes || "DOLBY_ATMOS" in modes || lossless
+            val stereo = "STEREO" in modes || "DOLBY_ATMOS" in modes || lossless ||
+                "HIGH" in modes || "LOW" in modes
             val steps = if (quality == Quality.HIRES) {
                 when {
                     hires -> listOf("HI_RES_LOSSLESS", "LOSSLESS")

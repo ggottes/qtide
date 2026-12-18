@@ -31,6 +31,11 @@ object CombinedJson {
         t.artworkUrl?.let { put("artworkURL", it) }
         t.format?.let { put("format", it) }
         t.audioQuality?.let { put("audioQuality", it) }
+        t.audioMode?.let { put("audioMode", it) }
+        if (t.audioModes.isNotEmpty()) put("audioModes", buildJsonArray {
+            for (mode in t.audioModes) add(JsonPrimitive(mode))
+        })
+        t.atmos?.let { put("atmos", JsonPrimitive(it)) }
     }
 
     fun streamResponse(url: String, meta: StreamMeta): JsonObject = buildJsonObject {
@@ -40,6 +45,12 @@ object CombinedJson {
         put("container", meta.container)
         put("manifest", meta.manifest)
         meta.quality?.let { put("quality", it) }
+        meta.audioQuality?.let { put("audioQuality", it) }
+        meta.audioMode?.let { put("audioMode", it) }
+        if (meta.audioModes.isNotEmpty()) put("audioModes", buildJsonArray {
+            for (mode in meta.audioModes) add(JsonPrimitive(mode))
+        })
+        meta.atmos?.let { put("atmos", JsonPrimitive(it)) }
         meta.sampleRate?.let { put("sampleRate", JsonPrimitive(it)) }
         meta.bitDepth?.let { put("bitDepth", JsonPrimitive(it)) }
         meta.bitrate?.let { put("bitrate", JsonPrimitive(it)) }

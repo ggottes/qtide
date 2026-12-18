@@ -141,7 +141,7 @@
     <string name="onboarding_services_connected">Bağlı</string>
     <string name="onboarding_service_deezer_desc">Deezer hesabın; HiFi planda FLAC.</string>
     <string name="onboarding_service_qobuz_desc">Qobuz hesabın; Hi-Res ve CD kalitesi FLAC.</string>
-    <string name="onboarding_service_tidal_desc">Tidal hesabın; Hi-Res ve CD kalitesi.</string>
+    <string name="onboarding_service_tidal_desc">Tidal hesabın; Hi-Res FLAC, CD kalitesi ve Dolby Atmos.</string>
     <string name="onboarding_signin_title">Giriş kuyruğu</string>
     <string name="onboarding_signin_body">Seçtiğin servisler sırayla açılır. Bir servisi şimdi atlarsan sonra Ayarlar\'dan ya da Ana Sayfa\'dan giriş yapabilirsin.</string>
     <string name="onboarding_signin_go">%1$s girişini aç</string>

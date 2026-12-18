@@ -303,6 +303,71 @@ class MediaRouteTest {
         }
     }
 
+    private class AtmosBackend : ServiceBackend {
+        override val service = Service.TIDAL
+        val hints = ArrayList<Boolean>()
+        override fun search(query: String, quality: Quality): List<TrackCandidate> = emptyList()
+        override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? =
+            resolveStream(trackId, quality, false)
+        override fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? {
+            hints += atmosWanted
+            if (trackId != "at1") return null
+            return ResolvedStream.Dash(
+                "<MPD/>".toByteArray(Charsets.UTF_8),
+                StreamMeta(
+                    "dash", "eac3-joc", "mp4", "dash", "Dolby Atmos · E-AC-3 JOC", 48000, null,
+                    contentType = "application/dash+xml", audioMode = "DOLBY_ATMOS",
+                    audioModes = listOf("DOLBY_ATMOS"), atmos = true, audioQuality = "DOLBY_ATMOS",
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun atmosHintReachesTheBackendAndAddsAtmosFieldsToJson() {
+        val backend = AtmosBackend()
+        val h = Harness(mapOf(Service.TIDAL to backend), jobAwaitMs = 100)
+        try {
+            val stream = h.get("/$pathKey/bc/tidal/stream/at1?quality=hires&atmos=auto")
+            assertEquals(200, stream.status)
+            val sj = json(stream)
+            assertEquals("dash", sj["format"]!!.jsonPrimitive.content)
+            assertEquals("eac3-joc", sj["codec"]!!.jsonPrimitive.content)
+            assertEquals("mp4", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("dash", sj["manifest"]!!.jsonPrimitive.content)
+            assertEquals("DOLBY_ATMOS", sj["audioMode"]!!.jsonPrimitive.content)
+            assertEquals("DOLBY_ATMOS", (sj["audioModes"] as kotlinx.serialization.json.JsonArray)[0].jsonPrimitive.content)
+            assertTrue(sj["atmos"]!!.jsonPrimitive.boolean)
+            assertEquals("DOLBY_ATMOS", sj["audioQuality"]!!.jsonPrimitive.content)
+            val url = sj["url"]!!.jsonPrimitive.content
+            assertTrue(url.endsWith(".mpd"))
+            val mpd = h.get(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(200, mpd.status)
+            assertEquals("application/dash+xml", mpd.header("content-type"))
+
+            assertEquals(200, h.get("/$pathKey/bc/tidal/stream/at1?quality=hires&atmos=off").status)
+            assertEquals(200, h.get("/$pathKey/bc/tidal/stream/at1?quality=hires").status)
+            assertEquals(listOf(true, false, false), backend.hints)
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun atmosQueryValuesAreParsed() {
+        assertTrue(Handlers.wantsAtmos("auto"))
+        assertTrue(Handlers.wantsAtmos("AUTO"))
+        assertTrue(Handlers.wantsAtmos("on"))
+        assertTrue(Handlers.wantsAtmos("1"))
+        assertTrue(Handlers.wantsAtmos("true"))
+        assertFalse(Handlers.wantsAtmos(null))
+        assertFalse(Handlers.wantsAtmos(""))
+        assertFalse(Handlers.wantsAtmos("off"))
+        assertFalse(Handlers.wantsAtmos("false"))
+        assertFalse(Handlers.wantsAtmos("0"))
+        assertFalse(Handlers.wantsAtmos("never"))
+    }
+
     private class ProxyBackend(private val baseUrl: String) : ServiceBackend {
         override val service = Service.TIDAL
         override fun search(query: String, quality: Quality): List<TrackCandidate> = emptyList()

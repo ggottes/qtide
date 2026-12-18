@@ -78,6 +78,72 @@ class TidalDashTest {
     }
 
     @Test
+    fun analysisReadsAtmosRepresentationAndRejectsProtectedManifests() {
+        val xml = """<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet contentType="audio">""" +
+            """<Representation id="atmos" codecs="ec-3" audioSamplingRate="48000" bandwidth="768000">""" +
+            """<AudioChannelConfiguration schemeIdUri="urn:mpeg:dash:23003:3:audio_channel_configuration:2011" value="6"/>""" +
+            """<SegmentTemplate initialization="https://audio.example/init.mp4" media="https://audio.example/${'$'}Number$.mp4" startNumber="1">""" +
+            """<SegmentTimeline><S d="48000" r="1"/></SegmentTimeline></SegmentTemplate></Representation></AdaptationSet></Period></MPD>"""
+        val analysis = TidalDash.analyze(xml)!!
+        assertFalse(analysis.protected)
+        val best = TidalDash.best(analysis, TidalDash.CodecKind.EC3)!!
+        assertEquals(TidalDash.CodecKind.EC3, best.codecKind)
+        assertEquals("atmos", best.id)
+        assertEquals(48000, best.sampleRate)
+        assertEquals(6, best.channels)
+        assertEquals(768000L, best.bandwidth)
+
+        val protected = """<MPD><Period><AdaptationSet contentType="audio"><ContentProtection value="cenc"/>""" +
+            """<Representation id="a" codecs="flac" audioSamplingRate="96000"/></AdaptationSet></Period></MPD>"""
+        val guarded = TidalDash.analyze(protected)!!
+        assertTrue(guarded.protected)
+        assertTrue(guarded.representations.isEmpty())
+        assertNull(TidalDash.best(guarded))
+    }
+
+    @Test
+    fun analysisPrefersLosslessAndReadsFactsFromAdaptationAndRepresentationId() {
+        val xml = """<MPD><Period><AdaptationSet contentType="audio" codecs="flac" audioSamplingRate="96000" mimeType="audio/mp4">""" +
+            """<Representation id="FLAC,96000,24" bandwidth="1000"><SegmentTemplate media="a.mp4"/></Representation>""" +
+            """<Representation id="FLAC_HIRES,192000,24" codecs="flac" audioSamplingRate="192000" bandwidth="5000000"/>""" +
+            """<Representation id="aac" codecs="mp4a.40.2" audioSamplingRate="44100" bandwidth="320000"/>""" +
+            """</AdaptationSet></Period></MPD>"""
+        val analysis = TidalDash.analyze(xml)!!
+        assertEquals(3, analysis.representations.size)
+        val best = TidalDash.best(analysis, TidalDash.CodecKind.FLAC)!!
+        assertEquals("FLAC_HIRES,192000,24", best.id)
+        assertEquals(24, best.bitDepth)
+        assertEquals(192000, best.sampleRate)
+        val plain = TidalDash.best(analysis)!!
+        assertEquals(TidalDash.CodecKind.FLAC, plain.codecKind)
+        // Representation without audioSamplingRate inherits the AdaptationSet value; bit depth from the id.
+        val inherited = analysis.representations.first { it.id == "FLAC,96000,24" }
+        assertEquals(96000, inherited.sampleRate)
+        assertEquals(24, inherited.bitDepth)
+
+        // A non-audio AdaptationSet is skipped.
+        val video = """<MPD><Period><AdaptationSet contentType="video" mimeType="video/mp4"><Representation id="v" codecs="avc1"/></AdaptationSet></Period></MPD>"""
+        assertTrue(TidalDash.analyze(video)!!.representations.isEmpty())
+    }
+
+    @Test
+    fun namespacePrefixedBaseUrlAndNestedBaseChainAreAbsolutized() {
+        val xml = """<mpd:MPD xmlns:mpd="urn:mpeg:dash:schema:mpd:2011"><mpd:BaseURL>https://cdn.example/root/</mpd:BaseURL>""" +
+            """<mpd:Period><mpd:BaseURL>audio/</mpd:BaseURL><mpd:AdaptationSet><mpd:Representation id="a">""" +
+            """<mpd:SegmentTemplate initialization="init.mp4" media="seg-${'$'}Number$.m4s" /></mpd:Representation></mpd:AdaptationSet></mpd:Period></mpd:MPD>"""
+        val prepared = TidalDash.prepare(xml, "https://api.tidal.com/manifest")
+        assertTrue(prepared.contains("https://cdn.example/root/audio/"))
+        assertTrue(prepared.contains("initialization=\"https://cdn.example/root/audio/init.mp4\""))
+        assertTrue(prepared.contains("media=\"https://cdn.example/root/audio/seg-\$Number\$.m4s\""))
+    }
+
+    @Test
+    fun doctypeManifestsAreRejected() {
+        val evil = """<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><MPD><Period><AdaptationSet contentType="audio"><Representation id="&xxe;" codecs="flac"/></AdaptationSet></Period></MPD>"""
+        assertNull(TidalDash.analyze(evil))
+    }
+
+    @Test
     fun preparedDashXmlNeverContainsDataUriPrefix() {
         val xml = """<MPD><Period><Representation audioSamplingRate="96000"><SegmentTimeline><S d="100" r="3"/><S d="50"/></SegmentTimeline></Representation></Period></MPD>"""
         val prepared = TidalDash.prepare(xml, "https://api.tidal.com/playback")

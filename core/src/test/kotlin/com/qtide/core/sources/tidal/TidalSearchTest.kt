@@ -56,6 +56,51 @@ class TidalSearchTest {
     }
 
     @Test
+    fun searchKeepsStereoAndAtmosTwinsMarkedAndDropsExactCatalogueRepeats() {
+        val http = FakeTidalHttp()
+        enqueueSession(http)
+        http.enqueueJson(
+            200,
+            """
+            {"items":[
+              {"id":111,"title":"Blinding Lights","duration":200,"isrc":"USUG11904206","audioQuality":"LOSSLESS","audioModes":["STEREO"],
+               "artists":[{"name":"The Weeknd"}],"album":{"title":"After Hours","cover":"https://resources.tidal.com/images/b.jpg"}},
+              {"id":112,"title":"Blinding Lights","duration":200,"isrc":"USUG11904206","audioQuality":"LOW","audioModes":["DOLBY_ATMOS"],
+               "artists":[{"name":"The Weeknd"}],"album":{"title":"After Hours","cover":"https://resources.tidal.com/images/b.jpg"}},
+              {"id":113,"title":"Blinding Lights","duration":200,"isrc":"USUG11904206","audioQuality":"LOW","audioModes":["DOLBY_ATMOS"],
+               "artists":[{"name":"The Weeknd"}],"album":{"title":"After Hours","cover":"https://resources.tidal.com/images/b.jpg"}},
+              {"id":114,"title":"Juna","duration":214,"audioQuality":"HI_RES_LOSSLESS","audioModes":["HIRES_LOSSLESS","LOSSLESS","STEREO"],
+               "artists":[{"name":"Clairo"}],"album":{"title":"Charm"}}
+            ]}
+            """.trimIndent(),
+        )
+
+        val tracks = TidalClient(secrets, http).search("the weeknd", Quality.HIRES)
+
+        assertEquals(listOf("111", "112", "114"), tracks.map { it.id })
+        val stereo = tracks[0]
+        assertEquals("LOSSLESS", stereo.audioQuality)
+        assertEquals("STEREO", stereo.audioMode)
+        assertEquals(listOf("STEREO"), stereo.audioModes)
+        assertNull(stereo.atmos)
+        assertEquals("flac", stereo.format)
+
+        val atmos = tracks[1]
+        assertEquals("DOLBY_ATMOS", atmos.audioQuality)
+        assertEquals("DOLBY_ATMOS", atmos.audioMode)
+        assertEquals(listOf("DOLBY_ATMOS"), atmos.audioModes)
+        assertEquals(true, atmos.atmos)
+        assertEquals("eac3-joc", atmos.format)
+
+        val hires = tracks[2]
+        assertEquals("HI_RES_LOSSLESS", hires.audioQuality)
+        assertEquals("STEREO", hires.audioMode)
+        assertTrue(hires.audioModes.contains("HIRES_LOSSLESS"))
+        assertNull(hires.atmos)
+        assertEquals("flac", hires.format)
+    }
+
+    @Test
     fun blankQueryMakesNoRequestAndNonOkAnswerIsEmpty() {
         val untouched = FakeTidalHttp()
         assertTrue(TidalClient(secrets, untouched).search("  ", Quality.HIRES).isEmpty())

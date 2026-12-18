@@ -23,6 +23,14 @@ interface ServiceBackend {
     /** Returns null when the track id is unknown. Throws [ServiceException] on signed-out/upstream errors. */
     fun resolveStream(trackId: String, quality: Quality): ResolvedStream?
 
+    /**
+     * As [resolveStream] with the caller's `atmos` hint (BitChord sends `auto` when the
+     * device can play Atmos and the user enabled it; Mochy sends `auto`/`on`). Backends
+     * without immersive audio ignore it and return the plain stereo answer.
+     */
+    fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? =
+        resolveStream(trackId, quality)
+
     /** Bytes for [ResolvedStream.Cached] when the cache entry is missing (dummy/test backends). */
     fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
 

@@ -23,7 +23,7 @@ enum class Service(
         slug = "tidal",
         manifestId = "qtide-tidal",
         displayName = "Qtide Tidal",
-        description = "Tidal: your own account, Hi-Res and CD",
+        description = "Tidal: your own account, Hi-Res, CD and Dolby Atmos",
     );
 
     companion object {

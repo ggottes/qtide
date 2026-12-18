@@ -68,6 +68,19 @@ internal fun playbackBtsJson(url: String, codecs: String, audioQuality: String):
     return "{\"manifestMimeType\":\"application/vnd.tidal.bts\",\"audioQuality\":\"$audioQuality\",\"manifest\":\"${b64(manifest)}\"}"
 }
 
+internal fun dataDashUri(xml: String): String =
+    "data:application/dash+xml;base64,${b64(xml)}"
+
+/** OpenAPI `trackManifests` answer with a base64 DASH data URI. */
+internal fun openApiManifestJson(
+    xml: String,
+    formats: List<String> = listOf("EAC3_JOC"),
+    presentation: String = "FULL",
+): String {
+    val list = formats.joinToString(",") { "\"$it\"" }
+    return """{"data":{"id":"123","type":"trackManifests","attributes":{"formats":[$list],"uri":"${dataDashUri(xml)}","trackPresentation":"$presentation"}}}"""
+}
+
 /** Queues the three calls `TidalAuth.open` makes: CD exchange, Hi-Res exchange, sessions. */
 internal fun enqueueSession(http: FakeTidalHttp, country: String = "TR") {
     http.enqueueJson(200, tokenJson("cd-access"))

@@ -4,12 +4,28 @@ import com.qtide.core.model.SecretSource
 import com.qtide.core.util.UrlCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TidalAuthTest {
+
+    @Test
+    fun clientPairsAreWellFormedAndDistinct() {
+        // A truncated/wrong Hi-Res secret made the Hi-Res exchange fail silently and
+        // every Hi-Res rung fell back to the CD token (AAC instead of DASH FLAC).
+        assertEquals(16, TidalAuth.CD_ID.length)
+        assertEquals(16, TidalAuth.HIRES_ID.length)
+        assertEquals(44, TidalAuth.CD_SECRET.length)
+        assertEquals(44, TidalAuth.HIRES_SECRET.length)
+        assertNotEquals(TidalAuth.CD_ID, TidalAuth.HIRES_ID)
+        assertNotEquals(TidalAuth.CD_SECRET, TidalAuth.HIRES_SECRET)
+        assertTrue(TidalAuth.HIRES_SECRET.endsWith("="))
+        assertTrue(TidalAuth.CD_SECRET.endsWith("="))
+        assertEquals("fX2JxdmntZWK0ixT", TidalAuth.HIRES_ID)
+    }
 
     @Test
     fun beginDevicePostsClientAndScopeAndParsesTheCode() {

@@ -151,6 +151,8 @@ class TidalResolveTest {
         fallback.enqueueJson(200, trackPlanJson("HIRES_LOSSLESS", "LOSSLESS", "STEREO"))
         fallback.enqueueJson(200, playbackBtsJson("https://cdn.tidal.example/aac/hi.mp4", codecs = "mp4a.40.2", audioQuality = "HIGH"))
         fallback.enqueueJson(404, """{"error":"notFound"}""")
+        // Hi-Res fallback via OpenAPI trackManifests also comes back empty (non-retryable refusal).
+        fallback.enqueueJson(400, """{"errors":[{"code":"CLIENT_NOT_ENTITLED"}]}""")
 
         val aac = client(fallback).resolveStream("123", Quality.HIRES) as ResolvedStream.Proxy
         assertEquals("https://cdn.tidal.example/aac/hi.mp4", aac.upstreamUrl)

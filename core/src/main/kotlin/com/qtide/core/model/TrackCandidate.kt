@@ -11,4 +11,10 @@ data class TrackCandidate(
     val artworkUrl: String? = null,
     val format: String? = null,
     val audioQuality: String? = null,
+    /** `STEREO` / `DOLBY_ATMOS` when the catalogue exposes the row's mix. */
+    val audioMode: String? = null,
+    /** Every audio mode the catalogue lists for the row (e.g. `DOLBY_ATMOS`). */
+    val audioModes: List<String> = emptyList(),
+    /** True when this row is an immersive (Dolby Atmos) catalogue entry. */
+    val atmos: Boolean? = null,
 )
