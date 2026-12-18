@@ -1,25 +1,22 @@
 package com.qtide.app.ui.services
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -31,7 +28,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
@@ -39,17 +40,18 @@ import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 import com.qtide.app.ui.components.CenteredContent
-import com.qtide.app.ui.components.EmphasizedCard
-import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
-import com.qtide.app.ui.components.ServiceRow
+import com.qtide.app.ui.components.ServiceUiOrder
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.StatusTone
-import com.qtide.app.ui.components.needsSignIn as accountNeedsSignIn
+import com.qtide.app.ui.components.TextActionButton
+import com.qtide.app.ui.components.accountStatusLabel
+import com.qtide.app.ui.components.accountTone
 import com.qtide.app.ui.components.relativeTimeLabel
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
@@ -58,9 +60,10 @@ import com.qtide.app.ui.navigation.RootTab
 import com.qtide.core.model.Service
 
 /**
- * The Services root tab: connected accounts as flat rows with "Last check", then accounts
- * that need a sign-in — the first one as the single emphasized card, any further ones as flat
- * rows. "Verify all" checks every connected account sequentially and updates pills live.
+ * The Services root tab (Mockup 1, phone 3): a summary line with "Verify all", then every
+ * service as a flat row. Connected accounts show "Last check" and a pill that updates live
+ * while verifying; signed-out or sign-in-needed accounts show a muted "Not signed in" pill
+ * and a "Sign in" action. There is no separate sign-in card.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -82,14 +85,11 @@ fun ServicesScreen(
     val now = rememberNow()
     val authoritative = context.applicationContext
 
-    val accounts = Service.entries.map { it to (state.accounts[it] ?: AccountUiState.SignedOut) }
-    val connectedRows = accounts.filter { (_, account) ->
+    val accounts = ServiceUiOrder.map { it to (state.accounts[it] ?: AccountUiState.SignedOut) }
+    val connectedCount = accounts.count { (_, account) ->
         account is AccountUiState.SignedIn || account is AccountUiState.Checking
     }
-    val attentionRows = accounts.filter { (_, account) ->
-        account is AccountUiState.SignedOut || accountNeedsSignIn(account)
-    }
-    val hasConnected = connectedRows.isNotEmpty()
+    val hasConnected = connectedCount > 0
     val verifyingAny = state.verifying.isNotEmpty()
 
     QtideScaffold(
@@ -117,20 +117,29 @@ fun ServicesScreen(
         ) {
             StaggeredAppear(index = 0) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, start = 4.dp, end = 2.dp)
+                        .defaultMinSize(minHeight = 44.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = stringResource(
                             R.string.services_summary,
-                            connectedRows.size,
+                            connectedCount,
                             Service.entries.size,
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
                         modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    TextButton(
+                    TextActionButton(
+                        text = stringResource(R.string.services_verify_all),
                         onClick = {
                             viewModel.verifyAll { _, failed ->
                                 val message = if (failed == 0) {
@@ -145,123 +154,112 @@ fun ServicesScreen(
                                 copyAction.showMessage(message)
                             }
                         },
+                        iconRes = R.drawable.ic_symbol_verified,
                         enabled = hasConnected && !verifyingAny,
-                    ) {
-                        if (verifyingAny) {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Text(stringResource(R.string.home_verify_all))
-                    }
+                        loading = verifyingAny,
+                    )
                 }
-                HorizontalDivider()
+                QtideDivider()
             }
 
-            var itemIndex = 1
-            connectedRows.forEach { (service, account) ->
-                StaggeredAppear(index = itemIndex++) {
-                    ServiceRow(
+            accounts.forEachIndexed { index, (service, account) ->
+                StaggeredAppear(index = index + 1) {
+                    ServiceListRow(
                         service = service,
                         account = account,
+                        lastCheckAt = state.lastCheckAt[service],
+                        verifying = service in state.verifying,
+                        now = now,
                         onClick = { onOpenService(service) },
                         onSignIn = { onSignIn(service) },
-                        supporting = stringResource(
-                            R.string.services_last_check,
-                            relativeTimeLabel(state.lastCheckAt[service], now),
-                        ),
-                        trailingText = (account as? AccountUiState.SignedIn)?.let { signedIn ->
-                            signedIn.plan?.takeIf { it.isNotBlank() }
-                                ?: signedIn.qualitySummary?.takeIf { it.isNotBlank() }
-                        },
-                        verifying = service in state.verifying,
                     )
-                    HorizontalDivider()
+                    QtideDivider()
                 }
             }
 
-            attentionRows.forEachIndexed { index, (service, account) ->
-                StaggeredAppear(index = itemIndex++) {
-                    if (index == 0) {
-                        SignInNeededCard(
-                            service = service,
-                            account = account,
-                            onOpen = { onOpenService(service) },
-                            onSignIn = { onSignIn(service) },
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    } else {
-                        val message = when (account) {
-                            is AccountUiState.NeedsReauth -> account.message
-                            is AccountUiState.Error -> stringResource(R.string.account_error, account.message)
-                            else -> null
-                        }
-                        ServiceRow(
-                            service = service,
-                            account = account,
-                            onClick = { onOpenService(service) },
-                            onSignIn = { onSignIn(service) },
-                            supporting = message,
-                            verifying = service in state.verifying,
-                        )
-                        HorizontalDivider()
-                    }
-                }
-            }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
-/** The single `primaryContainer` emphasized surface on Services: the first sign-in-needed account. */
 @Composable
-private fun SignInNeededCard(
+private fun ServiceListRow(
     service: Service,
     account: AccountUiState,
-    onOpen: () -> Unit,
+    lastCheckAt: Long?,
+    verifying: Boolean,
+    now: Long,
+    onClick: () -> Unit,
     onSignIn: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    EmphasizedCard(
-        modifier = modifier,
-        tone = EmphasizedTone.PRIMARY,
-        onClick = onOpen,
+    val connected = account is AccountUiState.SignedIn || account is AccountUiState.Checking
+    val checking = account is AccountUiState.Checking
+    val base = Modifier
+        .fillMaxWidth()
+        .defaultMinSize(minHeight = 56.dp)
+    val rowModifier = if (connected) {
+        base.clickable(role = Role.Button, onClick = onClick)
+    } else {
+        base
+    }
+    Row(
+        modifier = rowModifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        BrandTile(glyph = BrandGlyph.of(service), size = 40.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            BrandTile(glyph = BrandGlyph.of(service), size = 44.dp)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            Text(
+                text = service.brandName,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (connected) {
                 Text(
-                    text = service.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                StatusPill(
-                    text = stringResource(R.string.services_needs_sign_in),
-                    tone = if (account is AccountUiState.Error) StatusTone.ERROR else StatusTone.WARNING,
+                    text = stringResource(
+                        R.string.services_last_check,
+                        relativeTimeLabel(lastCheckAt, now),
+                    ),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Text(
-            text = stringResource(R.string.sign_in_to_use, service.displayName),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(onClick = onSignIn) {
-                Text(stringResource(R.string.home_sign_in))
-            }
-            Spacer(Modifier.weight(1f))
+        if (connected) {
+            StatusPill(
+                text = accountStatusLabel(account),
+                tone = accountTone(account),
+                loading = checking || verifying,
+                small = true,
+            )
             Icon(
                 painter = painterResource(R.drawable.ic_symbol_chevron_right),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        } else {
+            StatusPill(
+                text = stringResource(R.string.services_not_signed_in),
+                tone = StatusTone.STOPPED,
+                small = true,
+            )
+            TextActionButton(
+                text = stringResource(R.string.services_sign_in),
+                onClick = onSignIn,
             )
         }
     }

@@ -77,7 +77,6 @@
     </plurals>
     <string name="home_run_all_tests">Run all tests</string>
     <string name="home_services_section">Services</string>
-    <string name="home_sign_in">Sign in</string>
     <string name="home_support_title">Support Qtide</string>
     <string name="home_support_sub">Support development with a donation</string>
     <string name="home_support_cta">Donate</string>
@@ -96,7 +95,9 @@
 
     <!-- Services tab -->
     <string name="services_summary">%1$d of %2$d connected</string>
-    <string name="services_needs_sign_in">Needs sign-in</string>
+    <string name="services_sign_in">Sign in</string>
+    <string name="services_verify_all">Verify all</string>
+    <string name="services_not_signed_in">Not signed in</string>
     <string name="services_last_check">Last check: %1$s</string>
     <string name="sign_in_to_use">Sign in to use %1$s in your apps.</string>
 

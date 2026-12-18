@@ -77,7 +77,6 @@
     </plurals>
     <string name="home_run_all_tests">Tüm testleri çalıştır</string>
     <string name="home_services_section">Servisler</string>
-    <string name="home_sign_in">Giriş yap</string>
     <string name="home_support_title">Qtide\'ı destekle</string>
     <string name="home_support_sub">Bağış yaparak geliştirmeye destek ol</string>
     <string name="home_support_cta">Bağış yap</string>
@@ -96,7 +95,9 @@
 
     <!-- Servisler sekmesi -->
     <string name="services_summary">%2$d servisten %1$d bağlı</string>
-    <string name="services_needs_sign_in">Giriş gerekli</string>
+    <string name="services_sign_in">Giriş yap</string>
+    <string name="services_verify_all">Tümünü doğrula</string>
+    <string name="services_not_signed_in">Giriş yapılmadı</string>
     <string name="services_last_check">Son kontrol: %1$s</string>
     <string name="sign_in_to_use">Uygulamalarında %1$s kullanmak için giriş yap.</string>
 

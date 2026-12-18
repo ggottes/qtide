@@ -78,6 +78,7 @@ import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
 import com.qtide.app.ui.components.SectionHeader
+import com.qtide.app.ui.components.ServiceUiOrder
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatTile
 import com.qtide.app.ui.components.StatusPill
@@ -145,7 +146,7 @@ fun HomeScreen(
     val server = state.server
     val address = "127.0.0.1:${(server as? ServerState.Running)?.port ?: LinkFactory.DEFAULT_PORT}"
     val selectedTargets = TargetApp.entries.filter { it in state.selectedTargets }
-    val connected = Service.entries.filter {
+    val connected = ServiceUiOrder.filter {
         val account = state.accounts[it]
         account is AccountUiState.SignedIn || account is AccountUiState.Checking
     }
