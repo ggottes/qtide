@@ -137,7 +137,7 @@ fun TargetPickerSheet(
 }
 
 @Composable
-private fun TargetSelectRow(
+fun TargetSelectRow(
     target: TargetApp,
     installed: InstalledTarget?,
     checked: Boolean,

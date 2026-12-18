@@ -43,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
 import com.qtide.app.ui.components.QtideScaffold
-import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 
 /**
@@ -58,6 +57,8 @@ fun SignInTidalScreen(
     manual: Boolean,
     onBack: () -> Unit,
     onSignedIn: () -> Unit,
+    eyebrow: String? = null,
+    onSkip: (() -> Unit)? = null,
     viewModel: SignInTidalViewModel = viewModel(),
 ) {
     SecureSignInScreen()
@@ -78,11 +79,18 @@ fun SignInTidalScreen(
 
     QtideScaffold(
         topBar = {
-            QtideTopBar(
+            SignInTopBar(
                 title = stringResource(R.string.signin_tidal_title),
                 onBack = {
                     viewModel.cancel()
                     onBack()
+                },
+                eyebrow = eyebrow,
+                onSkip = onSkip?.let { skip ->
+                    {
+                        viewModel.cancel()
+                        skip()
+                    }
                 },
             )
         },

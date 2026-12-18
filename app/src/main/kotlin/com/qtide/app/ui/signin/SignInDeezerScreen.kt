@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
 import com.qtide.app.ui.components.QtideScaffold
-import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.core.sources.deezer.DeezerLoginStage
 
@@ -67,6 +66,8 @@ fun SignInDeezerScreen(
     onBack: () -> Unit,
     onSignedIn: () -> Unit,
     onWebSignIn: (() -> Unit)? = null,
+    eyebrow: String? = null,
+    onSkip: (() -> Unit)? = null,
     viewModel: SignInDeezerViewModel = viewModel(),
 ) {
     SecureSignInScreen()
@@ -100,11 +101,18 @@ fun SignInDeezerScreen(
 
     QtideScaffold(
         topBar = {
-            QtideTopBar(
+            SignInTopBar(
                 title = stringResource(R.string.signin_deezer_title),
                 onBack = {
                     viewModel.cancel()
                     onBack()
+                },
+                eyebrow = eyebrow,
+                onSkip = onSkip?.let { skip ->
+                    {
+                        viewModel.cancel()
+                        skip()
+                    }
                 },
             )
         },

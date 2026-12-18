@@ -1,0 +1,145 @@
+package com.qtide.app.data
+
+import com.qtide.core.model.Service
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OnboardingPlanTest {
+    private val stepsWithoutSignIn = listOf(
+        OnboardingStep.WELCOME,
+        OnboardingStep.TARGETS,
+        OnboardingStep.SERVICES,
+        OnboardingStep.PERMISSIONS,
+        OnboardingStep.FINISH,
+    )
+
+    @Test
+    fun noWantedServicesHasNoSignInStep() {
+        val plan = OnboardingPlan()
+        assertEquals(stepsWithoutSignIn, plan.steps)
+        assertEquals(emptyList<Service>(), plan.signInQueue)
+        assertEquals(OnboardingStep.PERMISSIONS, plan.next(OnboardingStep.SERVICES))
+    }
+
+    @Test
+    fun wantedServicesEnterQueueInServiceOrder() {
+        val plan = OnboardingPlan(wantedServices = setOf(Service.TIDAL, Service.DEEZER))
+        assertEquals(listOf(Service.DEEZER, Service.TIDAL), plan.signInQueue)
+        assertEquals(
+            listOf(
+                OnboardingStep.WELCOME,
+                OnboardingStep.TARGETS,
+                OnboardingStep.SERVICES,
+                OnboardingStep.SIGN_IN,
+                OnboardingStep.PERMISSIONS,
+                OnboardingStep.FINISH,
+            ),
+            plan.steps,
+        )
+    }
+
+    @Test
+    fun alreadySignedInServiceStaysOutOfQueue() {
+        val plan = OnboardingPlan(
+            wantedServices = setOf(Service.DEEZER, Service.QOBUZ),
+            signedIn = setOf(Service.DEEZER),
+        )
+        assertEquals(listOf(Service.QOBUZ), plan.signInQueue)
+        assertEquals(OnboardingStep.SIGN_IN, plan.next(OnboardingStep.SERVICES))
+    }
+
+    @Test
+    fun skippingRemovesServiceFromQueue() {
+        val plan = OnboardingPlan(
+            wantedServices = setOf(Service.DEEZER, Service.QOBUZ),
+            skippedServices = setOf(Service.DEEZER),
+        )
+        assertEquals(listOf(Service.QOBUZ), plan.signInQueue)
+        assertTrue(OnboardingStep.SIGN_IN in plan.steps)
+        assertEquals(OnboardingStep.PERMISSIONS, plan.next(OnboardingStep.SIGN_IN))
+    }
+
+    @Test
+    fun skippingEveryQueuedServiceDropsSignInStep() {
+        val plan = OnboardingPlan(
+            wantedServices = setOf(Service.DEEZER),
+            skippedServices = setOf(Service.DEEZER),
+        )
+        assertEquals(stepsWithoutSignIn, plan.steps)
+        assertEquals(OnboardingStep.PERMISSIONS, plan.next(OnboardingStep.SERVICES))
+        assertEquals(OnboardingStep.FINISH, plan.next(OnboardingStep.PERMISSIONS))
+        assertNull(plan.next(OnboardingStep.FINISH))
+    }
+
+    @Test
+    fun rerunWithAllConnectedSkipsSignInStep() {
+        val plan = OnboardingPlan(
+            wantedServices = Service.entries.toSet(),
+            signedIn = Service.entries.toSet(),
+        )
+        assertEquals(stepsWithoutSignIn, plan.steps)
+        assertEquals(emptyList<Service>(), plan.signInQueue)
+    }
+
+    @Test
+    fun noTargetsSelectedStillReachesPermissions() {
+        val plan = OnboardingPlan(installed = emptySet(), selectedTargets = emptySet())
+        assertEquals(OnboardingStep.TARGETS, plan.next(OnboardingStep.WELCOME))
+        assertEquals(OnboardingStep.SERVICES, plan.next(OnboardingStep.TARGETS))
+        assertEquals(OnboardingStep.PERMISSIONS, plan.next(OnboardingStep.SERVICES))
+        assertEquals(OnboardingStep.PERMISSIONS, plan.previous(OnboardingStep.FINISH))
+        assertNull(plan.previous(OnboardingStep.WELCOME))
+        assertFalse(OnboardingStep.SIGN_IN in plan.steps)
+    }
+
+    @Test
+    fun previousWalksBackThroughConditionalSteps() {
+        val plan = OnboardingPlan(wantedServices = setOf(Service.QOBUZ))
+        assertEquals(OnboardingStep.SIGN_IN, plan.previous(OnboardingStep.PERMISSIONS))
+        assertEquals(OnboardingStep.SERVICES, plan.previous(OnboardingStep.SIGN_IN))
+        assertEquals(OnboardingStep.FINISH, plan.next(OnboardingStep.PERMISSIONS))
+        assertNull(plan.next(OnboardingStep.FINISH))
+    }
+
+    @Test
+    fun nearestFallsBackWhenSignInStepDisappears() {
+        val plan = OnboardingPlan(wantedServices = setOf(Service.DEEZER), signedIn = setOf(Service.DEEZER))
+        assertEquals(OnboardingStep.SERVICES, plan.nearest(OnboardingStep.SIGN_IN))
+        assertEquals(OnboardingStep.TARGETS, plan.nearest(OnboardingStep.TARGETS))
+    }
+
+    @Test
+    fun summaryListsTargetsServicesAndPendingQueueInOrder() {
+        val plan = OnboardingPlan(
+            installed = setOf(TargetApp.MOCHY),
+            selectedTargets = setOf(TargetApp.BITCHORD, TargetApp.MOCHY),
+            wantedServices = setOf(Service.TIDAL, Service.DEEZER, Service.QOBUZ),
+            signedIn = setOf(Service.DEEZER),
+            skippedServices = setOf(Service.QOBUZ),
+            notificationsGranted = true,
+            batteryExempt = false,
+        )
+        val summary = plan.summary
+        assertEquals(listOf(TargetApp.MOCHY, TargetApp.BITCHORD), summary.targets)
+        assertEquals(listOf(Service.DEEZER, Service.QOBUZ, Service.TIDAL), summary.services)
+        assertEquals(listOf(Service.DEEZER), summary.signedIn)
+        assertEquals(listOf(Service.TIDAL), summary.pendingSignIn)
+        assertEquals(listOf(Service.QOBUZ), summary.skipped)
+        assertTrue(summary.notificationsGranted)
+        assertFalse(summary.batteryExempt)
+    }
+
+    @Test
+    fun summaryTreatsSignedInSkippedOverlapAsSignedIn() {
+        val plan = OnboardingPlan(
+            wantedServices = setOf(Service.DEEZER),
+            signedIn = setOf(Service.DEEZER),
+            skippedServices = setOf(Service.DEEZER),
+        )
+        assertEquals(listOf(Service.DEEZER), plan.summary.signedIn)
+        assertEquals(emptyList<Service>(), plan.summary.skipped)
+    }
+}

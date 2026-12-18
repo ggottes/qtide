@@ -6,6 +6,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,6 +20,8 @@ import com.qtide.app.ui.diagnostics.DiagnosticsScreen
 import com.qtide.app.ui.home.HomeScreen
 import com.qtide.app.ui.logs.LogsScreen
 import com.qtide.app.ui.onboarding.OnboardingScreen
+import com.qtide.app.ui.onboarding.OnboardingViewModel
+import com.qtide.app.ui.onboarding.signInEyebrow
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.settings.SettingsScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
@@ -100,11 +106,38 @@ fun QtideNavHost(startOnboarding: Boolean) {
                         launchSingleTop = true
                     }
                 },
+                onStartSignIn = { nav.navigate(Routes.onboardingSignin(it)) },
                 onExit = if (canExit) {
                     { nav.popBackStack() }
                 } else {
                     null
                 },
+            )
+        }
+        composable(
+            Routes.ONBOARDING_SIGNIN,
+            arguments = listOf(navArgument("svc") { type = NavType.StringType }),
+        ) { entry ->
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
+            val onboardingEntry = remember(entry) { nav.getBackStackEntry(Routes.ONBOARDING) }
+            val onboardingVm: OnboardingViewModel = viewModel(onboardingEntry)
+            val ui by onboardingVm.ui.collectAsStateWithLifecycle()
+            val afterSignIn: (Service?) -> Unit = { next ->
+                if (next != null) {
+                    nav.navigate(Routes.onboardingSignin(next)) {
+                        popUpTo(Routes.ONBOARDING_SIGNIN) { inclusive = true }
+                    }
+                } else {
+                    nav.popBackStack(Routes.ONBOARDING, inclusive = false)
+                }
+            }
+            SignInRoute(
+                service = service,
+                eyebrow = signInEyebrow(ui.plan, service),
+                onBack = { nav.popBackStack() },
+                onSignedIn = { afterSignIn(onboardingVm.onSignedIn(service)) },
+                onSkip = { afterSignIn(onboardingVm.onSkipped(service)) },
+                onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
             )
         }
         composable(Routes.SERVICE, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
@@ -125,14 +158,33 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
             )
         }
-        composable(Routes.DEEZER_WEB) {
-            // Sign-in launched this screen; on success drop both it and the sign-in screen.
-            val below = nav.previousBackStackEntry?.destination?.route
+        composable(Routes.DEEZER_WEB) { entry ->
+            // Sign-in launched this screen; on success drop it together with the sign-in
+            // screen below and (in onboarding) hand the queue to the next service.
+            val belowEntry = nav.previousBackStackEntry
+            val below = belowEntry?.destination?.route
+            val onboardingVm: OnboardingViewModel? = if (below == Routes.ONBOARDING_SIGNIN) {
+                val onboardingEntry = remember(entry) { nav.getBackStackEntry(Routes.ONBOARDING) }
+                viewModel(onboardingEntry)
+            } else {
+                null
+            }
             DeezerWebSignInScreen(
                 onBack = { nav.popBackStack() },
                 onSignedIn = {
-                    if (below == Routes.SIGNIN || below == Routes.ONBOARDING_SIGNIN) {
-                        nav.popBackStack(below, inclusive = true)
+                    if (below == Routes.ONBOARDING_SIGNIN && onboardingVm != null) {
+                        val service = serviceFromArg(belowEntry.arguments?.getString("svc"))
+                        val next = onboardingVm.onSignedIn(service)
+                        nav.popBackStack(Routes.DEEZER_WEB, inclusive = true)
+                        if (next != null) {
+                            nav.navigate(Routes.onboardingSignin(next)) {
+                                popUpTo(Routes.ONBOARDING_SIGNIN) { inclusive = true }
+                            }
+                        } else {
+                            nav.popBackStack(Routes.ONBOARDING_SIGNIN, inclusive = true)
+                        }
+                    } else if (below == Routes.SIGNIN) {
+                        nav.popBackStack(Routes.SIGNIN, inclusive = true)
                     } else {
                         nav.popBackStack()
                     }
@@ -162,23 +214,31 @@ private fun SignInRoute(
     onBack: () -> Unit,
     onSignedIn: () -> Unit,
     onWebSignIn: () -> Unit,
+    eyebrow: String? = null,
+    onSkip: (() -> Unit)? = null,
 ) {
     when (service) {
         Service.QOBUZ -> SignInQobuzScreen(
             manual = false,
             onBack = onBack,
             onSignedIn = onSignedIn,
+            eyebrow = eyebrow,
+            onSkip = onSkip,
         )
         Service.DEEZER -> SignInDeezerScreen(
             manual = false,
             onBack = onBack,
             onSignedIn = onSignedIn,
             onWebSignIn = onWebSignIn,
+            eyebrow = eyebrow,
+            onSkip = onSkip,
         )
         Service.TIDAL -> SignInTidalScreen(
             manual = false,
             onBack = onBack,
             onSignedIn = onSignedIn,
+            eyebrow = eyebrow,
+            onSkip = onSkip,
         )
     }
 }

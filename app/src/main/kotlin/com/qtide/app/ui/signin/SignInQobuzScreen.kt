@@ -49,7 +49,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
 import com.qtide.app.ui.components.QtideScaffold
-import com.qtide.app.ui.components.QtideTopBar
 import com.qtide.app.ui.components.SectionCard
 import com.qtide.app.web.QobuzLoginWebView
 import com.qtide.core.sources.qobuz.QobuzAuth
@@ -64,6 +63,8 @@ fun SignInQobuzScreen(
     manual: Boolean,
     onBack: () -> Unit,
     onSignedIn: () -> Unit,
+    eyebrow: String? = null,
+    onSkip: (() -> Unit)? = null,
     viewModel: SignInQobuzViewModel = viewModel(),
 ) {
     SecureSignInScreen()
@@ -87,6 +88,8 @@ fun SignInQobuzScreen(
             },
             onSubmit = { token, appPair -> viewModel.submitToken(token, appPair) },
             onRetry = { viewModel.clearError() },
+            eyebrow = eyebrow,
+            onSkip = onSkip,
         )
     } else {
         WebLoginContent(
@@ -99,6 +102,8 @@ fun SignInQobuzScreen(
                 viewModel.clearError()
                 manualMode = true
             },
+            eyebrow = eyebrow,
+            onSkip = onSkip,
         )
     }
 }
@@ -111,15 +116,19 @@ private fun WebLoginContent(
     onCode: (String) -> Unit,
     onRetry: () -> Unit,
     onManual: () -> Unit,
+    eyebrow: String? = null,
+    onSkip: (() -> Unit)? = null,
 ) {
     var webReload by remember { mutableIntStateOf(0) }
     var webError by remember { mutableStateOf(false) }
 
     QtideScaffold(
         topBar = {
-            QtideTopBar(
+            SignInTopBar(
                 title = stringResource(R.string.signin_qobuz_web_title),
                 onBack = onBack,
+                eyebrow = eyebrow,
+                onSkip = onSkip,
                 actions = {
                     TextButton(onClick = onManual, enabled = !busy) {
                         Text(stringResource(R.string.signin_qobuz_use_fallback), fontSize = 13.sp)
@@ -230,6 +239,8 @@ private fun ManualTokenContent(
     onBack: () -> Unit,
     onSubmit: (String, String) -> Unit,
     onRetry: () -> Unit,
+    eyebrow: String? = null,
+    onSkip: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var token by remember { mutableStateOf("") }
@@ -238,9 +249,11 @@ private fun ManualTokenContent(
 
     QtideScaffold(
         topBar = {
-            QtideTopBar(
+            SignInTopBar(
                 title = stringResource(R.string.signin_qobuz_title),
                 onBack = onBack,
+                eyebrow = eyebrow,
+                onSkip = onSkip,
             )
         },
     ) { padding ->
