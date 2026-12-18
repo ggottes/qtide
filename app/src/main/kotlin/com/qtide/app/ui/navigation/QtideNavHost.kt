@@ -30,7 +30,12 @@ import com.qtide.app.ui.onboarding.signInEyebrow
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.services.ServicesScreen
 import com.qtide.app.ui.settings.BackupScreen
+import com.qtide.app.ui.settings.SettingsAboutPage
+import com.qtide.app.ui.settings.SettingsDataPage
+import com.qtide.app.ui.settings.SettingsGeneralPage
+import com.qtide.app.ui.settings.SettingsPrivacyPage
 import com.qtide.app.ui.settings.SettingsScreen
+import com.qtide.app.ui.settings.SettingsServerPage
 import com.qtide.app.ui.settings.UpdatesScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
 import com.qtide.app.ui.signin.QobuzWebSignInScreen
@@ -45,6 +50,11 @@ object Routes {
     const val CONNECTIONS = "connections"
     const val ONBOARDING = "onboarding"
     const val SETTINGS = "settings"
+    const val SETTINGS_GENERAL = "settings/general"
+    const val SETTINGS_SERVER = "settings/server"
+    const val SETTINGS_DATA = "settings/data"
+    const val SETTINGS_ABOUT = "settings/about"
+    const val SETTINGS_PRIVACY = "settings/privacy"
     const val DIAGNOSTICS_ROUTE = "diagnostics?autorun={autorun}"
     const val DIAGNOSTICS = "diagnostics"
     const val LOGS = "logs"
@@ -265,14 +275,42 @@ fun QtideNavHost(startOnboarding: Boolean) {
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
+                onOpenGeneral = { nav.navigate(Routes.SETTINGS_GENERAL) },
+                onOpenServer = { nav.navigate(Routes.SETTINGS_SERVER) },
+                onOpenData = { nav.navigate(Routes.SETTINGS_DATA) },
+                onOpenAbout = { nav.navigate(Routes.SETTINGS_ABOUT) },
+            )
+        }
+        composable(Routes.SETTINGS_GENERAL) {
+            SettingsGeneralPage(
+                onBack = { nav.popBackStack() },
+                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
+            )
+        }
+        composable(Routes.SETTINGS_SERVER) {
+            SettingsServerPage(
+                onBack = { nav.popBackStack() },
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenLogs = { nav.navigate(Routes.LOGS) },
-                onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
-                onOpenHelp = { nav.navigate(Routes.HELP) },
-                onOpenBackup = { nav.navigate(Routes.BACKUP) },
-                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
-                onOpenDonate = { nav.navigate(Routes.DONATE) },
             )
+        }
+        composable(Routes.SETTINGS_DATA) {
+            SettingsDataPage(
+                onBack = { nav.popBackStack() },
+                onOpenBackup = { nav.navigate(Routes.BACKUP) },
+                onOpenPrivacy = { nav.navigate(Routes.SETTINGS_PRIVACY) },
+            )
+        }
+        composable(Routes.SETTINGS_ABOUT) {
+            SettingsAboutPage(
+                onBack = { nav.popBackStack() },
+                onOpenHelp = { nav.navigate(Routes.HELP) },
+                onOpenDonate = { nav.navigate(Routes.DONATE) },
+                onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
+            )
+        }
+        composable(Routes.SETTINGS_PRIVACY) {
+            SettingsPrivacyPage(onBack = { nav.popBackStack() })
         }
         composable(Routes.HELP) {
             HelpScreen(onBack = { nav.popBackStack() })

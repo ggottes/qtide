@@ -3,10 +3,13 @@ package com.qtide.app.ui.settings
 import android.content.Intent
 import android.os.Build
 import android.text.format.Formatter
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -15,27 +18,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,12 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.AppContainer
 import com.qtide.app.R
 import com.qtide.app.data.SettingsStore
@@ -63,6 +62,8 @@ import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.FlatRow
+import com.qtide.app.ui.components.PillSegmentedControl
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.SectionHeader
@@ -71,77 +72,28 @@ import com.qtide.app.ui.components.StepperRow
 import com.qtide.app.ui.components.SwitchRow
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.rememberCopyAction
-import com.qtide.app.ui.components.rememberNow
-import com.qtide.app.ui.home.HomeViewModel
 import com.qtide.app.ui.theme.ThemeMode
-import com.qtide.app.update.UpdateInfo
 import com.qtide.app.update.UpdateState
 import com.qtide.app.util.AppLocale
 import com.qtide.app.util.appVersionCode
 import com.qtide.core.util.QtideVersion
 
 /**
- * Settings: flat groups with section headers and thin dividers (no cards), a single emphasized
- * surface only when an update is available (Updates row, added by the update phase).
+ * Settings: a short grouped list of categories. Each category opens its own full-screen
+ * page (back arrow in the top bar) with flat rows, switches and section headers — the four
+ * mockup areas (General, Server, Data, About) are pages instead of tabs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    onOpenDiagnostics: () -> Unit,
-    onOpenLogs: () -> Unit,
-    onOpenOnboarding: () -> Unit,
-    onOpenHelp: () -> Unit,
-    onOpenBackup: () -> Unit,
-    onOpenUpdates: () -> Unit,
-    onOpenDonate: () -> Unit,
-    viewModel: HomeViewModel = viewModel(),
+    onOpenGeneral: () -> Unit,
+    onOpenServer: () -> Unit,
+    onOpenData: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val container = remember { AppContainer.from(context) }
-    val settings = viewModel.settings
-    val appState by viewModel.state.collectAsStateWithLifecycle()
-    // AppState does not carry the plain preferences below, so its StateFlow conflates equal
-    // snapshots; observing the settings revision directly makes every switch/stepper refresh.
-    val revision by settings.revision.collectAsStateWithLifecycle()
-    val themeMode = remember(revision) { settings.themeMode }
-    val dynamicColor = remember(revision) { settings.dynamicColor }
-    val language = remember(revision) { settings.language }
-    val serverAutostart = remember(revision) { settings.serverAutostart }
-    val serverBoot = remember(revision) { settings.serverBoot }
-    val cacheMaxMb = remember(revision) { settings.cacheMaxMb }
-    val cacheMaxFiles = remember(revision) { settings.cacheMaxFiles }
-    val logToFile = remember(revision) { settings.logToFile }
-    val bitchordAuth = remember(revision) { settings.bitchordAuthEnabled }
-    val updateLastCheck = remember(revision) { settings.updateLastCheck }
-    val updateState by container.updates.state.collectAsStateWithLifecycle()
-    val now = rememberNow(30_000L)
-    val logsCopiedMsg = stringResource(R.string.logs_copied)
-    val snackbarHostState = remember { SnackbarHostState() }
-    val copyAction = rememberCopyAction(snackbarHostState)
-    var cacheTick by remember { mutableIntStateOf(0) }
-    var confirmClearCache by rememberSaveable { mutableStateOf(false) }
-    var privacyOpen by rememberSaveable { mutableStateOf(false) }
-    var languageOpen by rememberSaveable { mutableStateOf(false) }
-    var pendingLanguage by rememberSaveable { mutableStateOf(AppLocale.ENGLISH) }
     val scrollState = rememberScrollState()
-    val topBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
-    val aboutLink = stringResource(R.string.settings_about_link)
-    val openFailedMsg = stringResource(R.string.help_open_failed)
-
-    val usedBytes = remember(appState, cacheTick) { container.audioCacheBytes() }
-    val cacheLimitBytes = cacheMaxMb.toLong() * 1024L * 1024L
-    val cacheFraction by animateFloatAsState(
-        targetValue = if (cacheLimitBytes <= 0L) {
-            0f
-        } else {
-            (usedBytes.toDouble() / cacheLimitBytes.toDouble()).toFloat().coerceIn(0f, 1f)
-        },
-        animationSpec = tween(400),
-        label = "cacheUsage",
-    )
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -152,7 +104,6 @@ fun SettingsScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
-        snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         CenteredContent(
             modifier = Modifier
@@ -161,274 +112,208 @@ fun SettingsScreen(
                 .consumeWindowInsets(padding),
             scrollState = scrollState,
         ) {
-            // --- Appearance -------------------------------------------------------------
-            SectionHeader(title = stringResource(R.string.settings_appearance_section))
-            Text(
-                text = stringResource(R.string.settings_theme_mode),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp),
-            )
-            val mode = ThemeMode.fromKey(themeMode)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                ThemeMode.entries.forEachIndexed { index, entry ->
-                    SegmentedButton(
-                        selected = entry == mode,
-                        onClick = { settings.themeMode = entry.key },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = ThemeMode.entries.size,
-                        ),
-                    ) {
-                        Text(stringResource(entry.labelRes), maxLines = 1)
-                    }
-                }
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                SwitchRow(
-                    title = stringResource(R.string.settings_dynamic_color),
-                    supporting = stringResource(R.string.settings_dynamic_color_note),
-                    checked = dynamicColor,
-                    onCheckedChange = { settings.dynamicColor = it },
+            Column(
+                modifier = Modifier.padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SettingsCategoryRow(
+                    iconRes = R.drawable.ic_symbol_settings,
+                    title = stringResource(R.string.settings_general_title),
+                    supporting = stringResource(R.string.settings_general_summary),
+                    onClick = onOpenGeneral,
                 )
-            }
-            HorizontalDivider()
-            SettingRow(
-                title = stringResource(R.string.settings_language),
-                trailingText = stringResource(
-                    if (language == AppLocale.TURKISH) R.string.language_turkish else R.string.language_english,
-                ),
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = {
-                    pendingLanguage = language
-                    languageOpen = true
-                },
-            )
-
-            // --- Server -----------------------------------------------------------------
-            SectionHeader(title = stringResource(R.string.settings_server_section))
-            SwitchRow(
-                title = stringResource(R.string.settings_autostart),
-                checked = serverAutostart,
-                onCheckedChange = { settings.serverAutostart = it },
-            )
-            HorizontalDivider()
-            SwitchRow(
-                title = stringResource(R.string.settings_boot),
-                checked = serverBoot,
-                onCheckedChange = { settings.serverBoot = it },
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(R.string.settings_port_label),
-                trailingText = stringResource(R.string.settings_port_fixed, settings.port),
-            )
-
-            // --- Updates ----------------------------------------------------------------
-            SectionHeader(title = stringResource(R.string.updates_title))
-            val updateInfo = when (val s = updateState) {
-                is UpdateState.Available -> s.info
-                is UpdateState.Downloading -> s.info
-                is UpdateState.Downloaded -> s.info
-                is UpdateState.DownloadFailed -> s.info
-                else -> null
-            }
-            if (updateInfo != null) {
-                val checkedAt = (updateState as? UpdateState.Available)?.checkedAt ?: updateLastCheck
-                UpdateHighlightRow(
-                    info = updateInfo,
-                    checkedAt = checkedAt,
-                    now = now,
-                    onClick = onOpenUpdates,
+                SettingsCategoryRow(
+                    iconRes = R.drawable.ic_symbol_play_arrow,
+                    title = stringResource(R.string.settings_server_section),
+                    supporting = stringResource(R.string.settings_server_summary),
+                    onClick = onOpenServer,
                 )
-            } else {
-                val statusText = when (updateState) {
-                    is UpdateState.UpToDate -> stringResource(R.string.updates_status_up_to_date)
-                    UpdateState.Checking -> stringResource(R.string.updates_status_checking)
-                    else -> null
-                }
-                SettingRow(
-                    title = stringResource(R.string.updates_title),
-                    iconRes = R.drawable.ic_symbol_download,
-                    trailingText = statusText,
-                    trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                    onClick = onOpenUpdates,
-                )
-            }
-
-            // --- Data & storage ---------------------------------------------------------
-            SectionHeader(title = stringResource(R.string.settings_data_section))
-            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 32.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_cache_label),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.settings_cache_usage,
-                            Formatter.formatShortFileSize(context, usedBytes),
-                            Formatter.formatShortFileSize(context, cacheLimitBytes),
-                        ),
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { cacheFraction },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 8.dp),
-                )
-                StepperRow(
-                    label = stringResource(R.string.settings_cache_max_mb),
-                    value = cacheMaxMb,
-                    step = 50,
-                    min = SettingsStore.MIN_CACHE_MB,
-                    max = SettingsStore.MAX_CACHE_MB,
-                    onChange = {
-                        settings.cacheMaxMb = it
-                        // Apply the new limit to the live cache immediately (trims if smaller).
-                        ServerController.applyCacheLimits(settings.cacheMaxMb, settings.cacheMaxFiles)
-                        cacheTick++
-                    },
-                )
-                HorizontalDivider()
-                StepperRow(
-                    label = stringResource(R.string.settings_cache_max_files),
-                    value = cacheMaxFiles,
-                    step = 1,
-                    min = SettingsStore.MIN_CACHE_FILES,
-                    max = SettingsStore.MAX_CACHE_FILES,
-                    onChange = {
-                        settings.cacheMaxFiles = it
-                        ServerController.applyCacheLimits(settings.cacheMaxMb, settings.cacheMaxFiles)
-                        cacheTick++
-                    },
-                )
-                HorizontalDivider()
-                FlatRow(
-                    title = stringResource(R.string.settings_cache_clear),
-                    iconRes = R.drawable.ic_symbol_delete,
-                    onClick = { confirmClearCache = true },
-                )
-                HorizontalDivider()
-                FlatRow(
-                    title = stringResource(R.string.backup_title),
+                SettingsCategoryRow(
                     iconRes = R.drawable.ic_symbol_shield,
-                    trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                    onClick = onOpenBackup,
+                    title = stringResource(R.string.settings_data_title),
+                    supporting = stringResource(R.string.settings_data_summary),
+                    onClick = onOpenData,
+                )
+                SettingsCategoryRow(
+                    iconRes = R.drawable.ic_symbol_info,
+                    title = stringResource(R.string.settings_about_title),
+                    supporting = stringResource(R.string.settings_about_summary),
+                    onClick = onOpenAbout,
                 )
             }
-
-            // --- Diagnostics & logs -----------------------------------------------------
-            SectionHeader(title = stringResource(R.string.settings_diagnostics_logs_section))
-            FlatRow(
-                title = stringResource(R.string.home_diagnostics_button),
-                iconRes = R.drawable.ic_symbol_bug_report,
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = onOpenDiagnostics,
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(R.string.logs_title),
-                iconRes = R.drawable.ic_symbol_terminal,
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = onOpenLogs,
-            )
-            HorizontalDivider()
-            SwitchRow(
-                title = stringResource(R.string.settings_log_file),
-                checked = logToFile,
-                onCheckedChange = { settings.logToFile = it },
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(R.string.settings_copy_logs),
-                iconRes = R.drawable.ic_symbol_content_copy,
-                onClick = { copyAction.copyWithMessage(container.log.formatAll(), logsCopiedMsg) },
-            )
-
-            // --- Advanced ---------------------------------------------------------------
-            SectionHeader(title = stringResource(R.string.settings_advanced_section))
-            SwitchRow(
-                title = stringResource(R.string.settings_bitchord_auth),
-                supporting = stringResource(R.string.settings_bitchord_auth_note),
-                checked = bitchordAuth,
-                onCheckedChange = { settings.bitchordAuthEnabled = it },
-            )
-            HorizontalDivider()
-            SettingRow(
-                title = stringResource(R.string.settings_onboarding_again),
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = onOpenOnboarding,
-            )
-
-            // --- Support & about --------------------------------------------------------
-            SectionHeader(title = stringResource(R.string.settings_support_section))
-            FlatRow(
-                title = stringResource(R.string.help_title),
-                iconRes = R.drawable.ic_symbol_help,
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = onOpenHelp,
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(R.string.settings_support_donate),
-                iconRes = R.drawable.ic_symbol_favorite,
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = onOpenDonate,
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = "GitHub",
-                supporting = aboutLink,
-                iconRes = R.drawable.ic_symbol_open_in_new,
-                onClick = {
-                    val ok = runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, aboutLink.toUri()))
-                    }.isSuccess
-                    if (!ok) copyAction.showMessage(openFailedMsg)
-                },
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(R.string.settings_privacy_open),
-                iconRes = R.drawable.ic_symbol_lock,
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = { privacyOpen = true },
-            )
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(
-                    R.string.settings_about_version,
-                    "${QtideVersion.MANIFEST} (${appVersionCode(context)})",
-                ),
-                iconRes = R.drawable.ic_symbol_info,
-            )
             Spacer(Modifier.height(24.dp))
         }
     }
+}
 
-    if (confirmClearCache) {
-        ConfirmDialog(
-            title = stringResource(R.string.settings_cache_clear),
-            text = stringResource(R.string.settings_cache_clear_confirm),
-            confirmLabel = stringResource(R.string.settings_cache_clear),
-            onConfirm = {
-                confirmClearCache = false
-                val removed = container.clearAudioCache()
-                cacheTick++
-                copyAction.showMessage(resources.getString(R.string.settings_cache_cleared, removed))
+/** Rounded category row with an icon tile, title, one-line summary and a chevron. */
+@Composable
+private fun SettingsCategoryRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    supporting: String,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceContainerLow,
+        contentColor = scheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minHeight = 72.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = scheme.secondaryContainer,
+                contentColor = scheme.onSecondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_symbol_chevron_right),
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Shared shell for a Settings sub-page: back arrow, collapsible title, centered content. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSubPage(
+    title: String,
+    onBack: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    QtideScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            ExpressiveTopBar(
+                title = title,
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
+            )
+        },
+        snackbarHost = {
+            if (snackbarHostState != null) QtideSnackbarHost(snackbarHostState)
+        },
+    ) { padding ->
+        CenteredContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding),
+            scrollState = scrollState,
+        ) {
+            content()
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** "General" page: Appearance (theme, dynamic color, language) and App (updates). */
+@Composable
+fun SettingsGeneralPage(
+    onBack: () -> Unit,
+    onOpenUpdates: () -> Unit,
+) {
+    val context = LocalContext.current
+    val container = remember { AppContainer.from(context) }
+    val settings = container.settings
+    // AppState does not carry these plain preferences, so its StateFlow conflates equal
+    // snapshots; observing the settings revision directly makes every control refresh.
+    val revision by settings.revision.collectAsStateWithLifecycle()
+    val themeMode = remember(revision) { settings.themeMode }
+    val dynamicColor = remember(revision) { settings.dynamicColor }
+    val language = remember(revision) { settings.language }
+    val updateState by container.updates.state.collectAsStateWithLifecycle()
+    var languageOpen by rememberSaveable { mutableStateOf(false) }
+    var pendingLanguage by rememberSaveable { mutableStateOf(AppLocale.ENGLISH) }
+
+    val updateStatus = when (val s = updateState) {
+        is UpdateState.Available, is UpdateState.Downloading, is UpdateState.Downloaded,
+        is UpdateState.DownloadFailed,
+        -> stringResource(R.string.updates_status_available)
+        is UpdateState.UpToDate -> stringResource(R.string.updates_status_up_to_date)
+        UpdateState.Checking -> stringResource(R.string.updates_status_checking)
+        is UpdateState.CheckFailed -> stringResource(R.string.updates_status_check_failed)
+        UpdateState.Idle -> null
+    }
+
+    SettingsSubPage(title = stringResource(R.string.settings_general_title), onBack = onBack) {
+        SectionHeader(title = stringResource(R.string.settings_appearance_section))
+        Text(
+            text = stringResource(R.string.settings_theme_mode),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+        )
+        val mode = ThemeMode.fromKey(themeMode)
+        PillSegmentedControl(
+            options = ThemeMode.entries.map { stringResource(it.labelRes) },
+            selectedIndex = mode.ordinal,
+            onSelect = { index -> settings.themeMode = ThemeMode.entries[index].key },
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SwitchRow(
+                title = stringResource(R.string.settings_dynamic_color),
+                supporting = stringResource(R.string.settings_dynamic_color_note),
+                checked = dynamicColor,
+                onCheckedChange = { settings.dynamicColor = it },
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        QtideDivider(modifier = Modifier.padding(top = 4.dp))
+        SettingRow(
+            title = stringResource(R.string.settings_language),
+            trailingText = stringResource(
+                if (language == AppLocale.TURKISH) R.string.language_turkish else R.string.language_english,
+            ),
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = {
+                pendingLanguage = language
+                languageOpen = true
             },
-            onDismiss = { confirmClearCache = false },
+        )
+
+        SectionHeader(title = stringResource(R.string.settings_app_section))
+        SettingRow(
+            title = stringResource(R.string.updates_title),
+            iconRes = R.drawable.ic_symbol_download,
+            trailingText = updateStatus,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenUpdates,
         )
     }
 
@@ -468,88 +353,277 @@ fun SettingsScreen(
             },
         )
     }
+}
 
-    if (privacyOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { privacyOpen = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_privacy_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(
-                    text = stringResource(R.string.settings_privacy_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = { privacyOpen = false },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.signin_deezer_web_close))
-                }
-            }
-        }
+/** "Server" page: start switches, Diagnostics & logs and the experimental BitChord switch. */
+@Composable
+fun SettingsServerPage(
+    onBack: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onOpenLogs: () -> Unit,
+) {
+    val context = LocalContext.current
+    val container = remember { AppContainer.from(context) }
+    val settings = container.settings
+    val revision by settings.revision.collectAsStateWithLifecycle()
+    val serverAutostart = remember(revision) { settings.serverAutostart }
+    val serverBoot = remember(revision) { settings.serverBoot }
+    val logToFile = remember(revision) { settings.logToFile }
+    val bitchordAuth = remember(revision) { settings.bitchordAuthEnabled }
+
+    SettingsSubPage(title = stringResource(R.string.settings_server_section), onBack = onBack) {
+        SectionHeader(title = stringResource(R.string.settings_server_section))
+        SwitchRow(
+            title = stringResource(R.string.settings_autostart),
+            checked = serverAutostart,
+            onCheckedChange = { settings.serverAutostart = it },
+        )
+        QtideDivider()
+        SwitchRow(
+            title = stringResource(R.string.settings_boot),
+            checked = serverBoot,
+            onCheckedChange = { settings.serverBoot = it },
+        )
+
+        SectionHeader(title = stringResource(R.string.settings_diagnostics_logs_section))
+        FlatRow(
+            title = stringResource(R.string.diagnostics_title),
+            iconRes = R.drawable.ic_symbol_bug_report,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenDiagnostics,
+        )
+        QtideDivider()
+        FlatRow(
+            title = stringResource(R.string.logs_title),
+            iconRes = R.drawable.ic_symbol_terminal,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenLogs,
+        )
+        QtideDivider()
+        SwitchRow(
+            title = stringResource(R.string.settings_log_file),
+            checked = logToFile,
+            onCheckedChange = { settings.logToFile = it },
+        )
+
+        SectionHeader(title = stringResource(R.string.settings_advanced_section))
+        SwitchRow(
+            title = stringResource(R.string.settings_bitchord_auth),
+            supporting = stringResource(R.string.settings_bitchord_auth_note),
+            checked = bitchordAuth,
+            onCheckedChange = { settings.bitchordAuthEnabled = it },
+        )
     }
 }
 
-/** The single emphasized Settings surface: shown only while an update is available. */
+/** "Data" page: cache usage and limits, clear cache, backup, privacy note. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun UpdateHighlightRow(
-    info: UpdateInfo,
-    checkedAt: Long,
-    now: Long,
-    onClick: () -> Unit,
+fun SettingsDataPage(
+    onBack: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenPrivacy: () -> Unit,
 ) {
-    val checkedLabel = stringResource(R.string.updates_checked_label, checkedAgoText(checkedAt, now))
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val container = remember { AppContainer.from(context) }
+    val settings = container.settings
+    val revision by settings.revision.collectAsStateWithLifecycle()
+    val cacheMaxMb = remember(revision) { settings.cacheMaxMb }
+    val cacheMaxFiles = remember(revision) { settings.cacheMaxFiles }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
+    var cacheTick by remember { mutableIntStateOf(0) }
+    var confirmClearCache by rememberSaveable { mutableStateOf(false) }
+
+    val usedBytes = remember(revision, cacheTick) { container.audioCacheBytes() }
+    val cacheLimitBytes = cacheMaxMb.toLong() * 1024L * 1024L
+    val cacheFraction by animateFloatAsState(
+        targetValue = if (cacheLimitBytes <= 0L) {
+            0f
+        } else {
+            (usedBytes.toDouble() / cacheLimitBytes.toDouble()).toFloat().coerceIn(0f, 1f)
+        },
+        animationSpec = tween(400),
+        label = "cacheUsage",
+    )
+
+    SettingsSubPage(
+        title = stringResource(R.string.settings_data_title),
+        onBack = onBack,
+        snackbarHostState = snackbarHostState,
     ) {
-        Row(
-            modifier = Modifier
-                .defaultMinSize(minHeight = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SymbolIcon(
-                iconRes = R.drawable.ic_symbol_download,
-                contentDescription = null,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+        SectionHeader(title = stringResource(R.string.settings_storage_section))
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 32.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.settings_update_available_row, info.version),
-                    style = MaterialTheme.typography.titleMedium,
+                    text = stringResource(R.string.settings_cache_label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     text = stringResource(
-                        R.string.settings_update_current_row,
-                        QtideVersion.MANIFEST,
-                        checkedLabel,
+                        R.string.settings_cache_usage,
+                        Formatter.formatShortFileSize(context, usedBytes),
+                        Formatter.formatShortFileSize(context, cacheLimitBytes),
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SymbolIcon(
-                iconRes = R.drawable.ic_symbol_chevron_right,
-                contentDescription = null,
+            LinearProgressIndicator(
+                progress = { cacheFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 4.dp),
             )
         }
+        StepperRow(
+            label = stringResource(R.string.settings_cache_max_mb),
+            value = cacheMaxMb,
+            step = 50,
+            min = SettingsStore.MIN_CACHE_MB,
+            max = SettingsStore.MAX_CACHE_MB,
+            onChange = {
+                settings.cacheMaxMb = it
+                // Apply the new limit to the live cache immediately (trims if smaller).
+                ServerController.applyCacheLimits(settings.cacheMaxMb, settings.cacheMaxFiles)
+                cacheTick++
+            },
+        )
+        QtideDivider()
+        StepperRow(
+            label = stringResource(R.string.settings_cache_max_files),
+            value = cacheMaxFiles,
+            step = 1,
+            min = SettingsStore.MIN_CACHE_FILES,
+            max = SettingsStore.MAX_CACHE_FILES,
+            onChange = {
+                settings.cacheMaxFiles = it
+                ServerController.applyCacheLimits(settings.cacheMaxMb, settings.cacheMaxFiles)
+                cacheTick++
+            },
+        )
+        QtideDivider()
+        FlatRow(
+            title = stringResource(R.string.settings_cache_clear),
+            iconRes = R.drawable.ic_symbol_delete,
+            onClick = { confirmClearCache = true },
+        )
+        QtideDivider()
+        FlatRow(
+            title = stringResource(R.string.backup_title),
+            iconRes = R.drawable.ic_symbol_shield,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenBackup,
+        )
+
+        SectionHeader(title = stringResource(R.string.settings_privacy_title))
+        FlatRow(
+            title = stringResource(R.string.settings_privacy_open),
+            iconRes = R.drawable.ic_symbol_lock,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenPrivacy,
+        )
+    }
+
+    if (confirmClearCache) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_cache_clear),
+            text = stringResource(R.string.settings_cache_clear_confirm),
+            confirmLabel = stringResource(R.string.settings_cache_clear),
+            onConfirm = {
+                confirmClearCache = false
+                val removed = container.clearAudioCache()
+                cacheTick++
+                copyAction.showMessage(resources.getString(R.string.settings_cache_cleared, removed))
+            },
+            onDismiss = { confirmClearCache = false },
+        )
+    }
+}
+
+/** "About" page: support rows (help, donate, GitHub) and app rows (setup wizard, version). */
+@Composable
+fun SettingsAboutPage(
+    onBack: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenDonate: () -> Unit,
+    onOpenOnboarding: () -> Unit,
+) {
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val copyAction = rememberCopyAction(snackbarHostState)
+    val githubUrl = stringResource(R.string.settings_github_url)
+    val openFailedMsg = stringResource(R.string.help_open_failed)
+
+    SettingsSubPage(
+        title = stringResource(R.string.settings_about_title),
+        onBack = onBack,
+        snackbarHostState = snackbarHostState,
+    ) {
+        SectionHeader(title = stringResource(R.string.settings_support_section))
+        FlatRow(
+            title = stringResource(R.string.help_title),
+            iconRes = R.drawable.ic_symbol_help,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenHelp,
+        )
+        QtideDivider()
+        FlatRow(
+            title = stringResource(R.string.settings_donate),
+            iconRes = R.drawable.ic_symbol_favorite,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenDonate,
+        )
+        QtideDivider()
+        FlatRow(
+            title = stringResource(R.string.settings_github),
+            supporting = stringResource(R.string.settings_github_sub),
+            iconRes = R.drawable.ic_symbol_open_in_new,
+            onClick = {
+                val ok = runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, githubUrl.toUri()))
+                }.isSuccess
+                if (!ok) copyAction.showMessage(openFailedMsg)
+            },
+        )
+
+        SectionHeader(title = stringResource(R.string.settings_app_section))
+        FlatRow(
+            title = stringResource(R.string.settings_onboarding_again),
+            iconRes = R.drawable.ic_symbol_refresh,
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = onOpenOnboarding,
+        )
+        QtideDivider()
+        FlatRow(
+            title = stringResource(
+                R.string.settings_about_version,
+                "${QtideVersion.MANIFEST} (${appVersionCode(context)})",
+            ),
+            iconRes = R.drawable.ic_symbol_info,
+        )
+    }
+}
+
+/** Privacy note page opened from the Data page. */
+@Composable
+fun SettingsPrivacyPage(onBack: () -> Unit) {
+    SettingsSubPage(title = stringResource(R.string.settings_privacy_title), onBack = onBack) {
+        Text(
+            text = stringResource(R.string.settings_privacy_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp),
+        )
     }
 }
 
@@ -581,6 +655,7 @@ private fun LanguageOption(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
 }

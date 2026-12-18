@@ -235,9 +235,6 @@
     <string name="settings_server_section">Server</string>
     <string name="settings_autostart">Start when the app opens</string>
     <string name="settings_boot">Start on device boot (experimental)</string>
-    <string name="settings_port_label">Port</string>
-    <string name="settings_port_fixed">%1$d (fixed)</string>
-    <string name="settings_data_section">Data &amp; storage</string>
     <string name="settings_cache_label">Cache</string>
     <string name="settings_cache_usage">%1$s of %2$s</string>
     <string name="settings_cache_max_mb">Max size (MB)</string>
@@ -245,14 +242,12 @@
     <string name="settings_cache_clear">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared (%1$d files)</string>
     <string name="settings_log_file">Write to log file</string>
-    <string name="settings_copy_logs">Copy logs to clipboard</string>
     <string name="settings_advanced_section">Advanced</string>
     <string name="settings_bitchord_auth">BitChord authentication (experimental)</string>
     <string name="settings_bitchord_auth_note">Off by default. When on, BitChord search/stream requests require signature verification; Mochy is not affected.</string>
-    <string name="settings_onboarding_again">Show onboarding again</string>
-    <string name="settings_support_section">Support &amp; about</string>
+    <string name="settings_onboarding_again">Show setup wizard again</string>
+    <string name="settings_support_section">Support</string>
     <string name="settings_about_version">Version %1$s</string>
-    <string name="settings_about_link">https://github.com/ggottes/qtide</string>
 
     <!-- Backup -->
     <string name="backup_title">Backup &amp; restore</string>
@@ -302,7 +297,6 @@
     <string name="donate_empty">Donation addresses are being set up. Check back soon.</string>
     <string name="donate_warning">Only send the listed coin on the shown network. Wrong network or coin transfers cannot be recovered.</string>
     <string name="donate_footnote">Donations are voluntary and do not unlock any features. Thank you!</string>
-    <string name="settings_support_donate">Support Qtide (crypto)</string>
 
     <!-- Updates -->
     <string name="updates_title">Updates</string>
@@ -337,8 +331,6 @@
     <string name="updates_whats_new">What\'s new</string>
     <string name="updates_no_notes">No release notes.</string>
     <string name="updates_view_on_github">View release on GitHub</string>
-    <string name="settings_update_available_row">Update available · v%1$s</string>
-    <string name="settings_update_current_row">Current %1$s · %2$s</string>
 
     <!-- Help -->
     <string name="help_title">Help &amp; troubleshooting</string>
@@ -607,4 +599,18 @@
     <string name="diagnostics_stats_service_none">No requests</string>
     <string name="diagnostics_stats_last">Last request: %1$s · %2$s · %3$d</string>
     <string name="diagnostics_stats_server">Server</string>
+
+    <string name="settings_general_title">General</string>
+    <string name="settings_general_summary">Theme, language, updates</string>
+    <string name="settings_server_summary">Startup, diagnostics and logs</string>
+    <string name="settings_data_title">Data</string>
+    <string name="settings_data_summary">Cache, backup, privacy</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_summary">Help, support, version</string>
+    <string name="settings_storage_section">Storage</string>
+    <string name="settings_app_section">App</string>
+    <string name="settings_donate">Support Qtide (crypto)</string>
+    <string name="settings_github">GitHub</string>
+    <string name="settings_github_sub">github.com/ggottes/qtide</string>
+    <string name="settings_github_url">https://github.com/ggottes/qtide</string>
 </resources>

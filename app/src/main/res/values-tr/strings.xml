@@ -235,9 +235,6 @@
     <string name="settings_server_section">Sunucu</string>
     <string name="settings_autostart">Uygulama açılınca başlat</string>
     <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
-    <string name="settings_port_label">Port</string>
-    <string name="settings_port_fixed">%1$d (sabit)</string>
-    <string name="settings_data_section">Veri ve depolama</string>
     <string name="settings_cache_label">Önbellek</string>
     <string name="settings_cache_usage">%1$s / %2$s</string>
     <string name="settings_cache_max_mb">En büyük boyut (MB)</string>
@@ -245,14 +242,12 @@
     <string name="settings_cache_clear">Önbelleği temizle</string>
     <string name="settings_cache_cleared">Önbellek temizlendi (%1$d dosya)</string>
     <string name="settings_log_file">Log dosyasına yaz</string>
-    <string name="settings_copy_logs">Logları panoya kopyala</string>
     <string name="settings_advanced_section">Gelişmiş</string>
     <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>
     <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord arama/stream istekleri imza doğrulaması ister; Mochy etkilenmez.</string>
-    <string name="settings_onboarding_again">Onboarding\'i yeniden göster</string>
-    <string name="settings_support_section">Destek ve hakkında</string>
+    <string name="settings_onboarding_again">Kurulum sihirbazını yeniden göster</string>
+    <string name="settings_support_section">Destek</string>
     <string name="settings_about_version">Sürüm %1$s</string>
-    <string name="settings_about_link">https://github.com/ggottes/qtide</string>
 
     <!-- Yedek -->
     <string name="backup_title">Yedekleme ve geri yükleme</string>
@@ -302,7 +297,6 @@
     <string name="donate_empty">Bağış adresleri hazırlanıyor. Yakında tekrar bak.</string>
     <string name="donate_warning">Yalnızca gösterilen ağda listelenen coini gönder. Yanlış ağ veya coin ile yapılan transferler kurtarılamaz.</string>
     <string name="donate_footnote">Bağışlar gönüllüdür ve hiçbir özelliğin kilidini açmaz. Teşekkürler!</string>
-    <string name="settings_support_donate">Qtide\'ı destekle (kripto)</string>
 
     <!-- Güncellemeler -->
     <string name="updates_title">Güncellemeler</string>
@@ -337,8 +331,6 @@
     <string name="updates_whats_new">Yenilikler</string>
     <string name="updates_no_notes">Sürüm notu yok.</string>
     <string name="updates_view_on_github">Sürümü GitHub\'da gör</string>
-    <string name="settings_update_available_row">Güncelleme var · v%1$s</string>
-    <string name="settings_update_current_row">Geçerli %1$s · %2$s</string>
 
     <!-- Yardım -->
     <string name="help_title">Yardım ve sorun giderme</string>
@@ -607,4 +599,18 @@
     <string name="diagnostics_stats_service_none">İstek yok</string>
     <string name="diagnostics_stats_last">Son istek: %1$s · %2$s · %3$d</string>
     <string name="diagnostics_stats_server">Sunucu</string>
+
+    <string name="settings_general_title">Genel</string>
+    <string name="settings_general_summary">Tema, dil, güncellemeler</string>
+    <string name="settings_server_summary">Başlatma, tanılama ve loglar</string>
+    <string name="settings_data_title">Veri</string>
+    <string name="settings_data_summary">Önbellek, yedekleme, gizlilik</string>
+    <string name="settings_about_title">Hakkında</string>
+    <string name="settings_about_summary">Yardım, destek, sürüm</string>
+    <string name="settings_storage_section">Depolama</string>
+    <string name="settings_app_section">Uygulama</string>
+    <string name="settings_donate">Qtide'yi destekle (kripto)</string>
+    <string name="settings_github">GitHub</string>
+    <string name="settings_github_sub">github.com/ggottes/qtide</string>
+    <string name="settings_github_url">https://github.com/ggottes/qtide</string>
 </resources>
