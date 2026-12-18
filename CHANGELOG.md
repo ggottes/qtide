@@ -3,7 +3,10 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
-## Unreleased
+## 1.3.1 - 18.12.2026
+
+Version `1.3.1` / `versionCode 8` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
 
 - **Connections:** shows every selected target app (Mochy, BitChord, LastWave) instead of a
   single target selector; each service lists one labelled link/code row per selected target
