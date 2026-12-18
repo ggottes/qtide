@@ -2,16 +2,11 @@ package com.qtide.app.ui.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -21,8 +16,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.qtide.app.R
 import com.qtide.app.data.TargetApp
 import com.qtide.app.ui.components.StaggeredAppear
-import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.TargetSelectRow
+import com.qtide.app.ui.components.TextActionButton
 
 /**
  * Step 3: pick the target apps (Mochy, BitChord, LastWave). Installed apps are pre-selected by the
@@ -51,19 +46,11 @@ fun TargetsStep(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.onboarding_targets_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.onboarding_targets_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        OnboardingTitle(stringResource(R.string.onboarding_targets_title))
+        OnboardingBody(stringResource(R.string.onboarding_targets_body))
         if (installedTargets.isNotEmpty()) {
             OnboardingSectionLabel(stringResource(R.string.onboarding_targets_installed))
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 installedTargets.forEachIndexed { index, target ->
                     key(target) {
                         StaggeredAppear(index = index) {
@@ -73,11 +60,9 @@ fun TargetsStep(
                                 checked = target in selected,
                                 onCheckedChange = { toggle(target, it) },
                                 highlightSelected = true,
+                                showSupporting = false,
                             )
                         }
-                    }
-                    if (index < installedTargets.lastIndex) {
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     }
                 }
             }
@@ -87,7 +72,7 @@ fun TargetsStep(
                 text = stringResource(R.string.onboarding_targets_missing),
                 muted = true,
             )
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 missingTargets.forEachIndexed { index, target ->
                     key(target) {
                         StaggeredAppear(index = installedTargets.size + index) {
@@ -97,29 +82,22 @@ fun TargetsStep(
                                 checked = target in selected,
                                 onCheckedChange = { toggle(target, it) },
                                 highlightSelected = true,
+                                showSupporting = false,
                             )
                         }
-                    }
-                    if (index < missingTargets.lastIndex) {
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     }
                 }
             }
         }
-        Row(modifier = Modifier.padding(top = 8.dp)) {
-            TextButton(onClick = onRescan) {
-                SymbolIcon(
-                    iconRes = R.drawable.ic_symbol_refresh,
-                    contentDescription = null,
-                    size = 18.dp,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.onboarding_targets_rescan))
-            }
-        }
+        TextActionButton(
+            text = stringResource(R.string.onboarding_targets_rescan),
+            onClick = onRescan,
+            iconRes = R.drawable.ic_symbol_refresh,
+            modifier = Modifier.padding(top = 8.dp),
+        )
         OnboardingNote(
             text = stringResource(R.string.onboarding_targets_later_note),
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 6.dp),
         )
     }
 }

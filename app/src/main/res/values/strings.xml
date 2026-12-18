@@ -161,7 +161,6 @@
     <string name="onboarding_services_title">Which services do you want to connect?</string>
     <string name="onboarding_services_body">You can change this later.</string>
     <string name="onboarding_services_already_connected">Already connected: %1$s</string>
-    <string name="onboarding_services_connected">Connected</string>
     <string name="onboarding_service_deezer_desc">FLAC/MP3 · HiFi</string>
     <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
     <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
@@ -170,9 +169,7 @@
     <string name="onboarding_signin_go">Sign in · %1$s</string>
     <string name="onboarding_signin_skip">Skip for now</string>
     <string name="onboarding_signin_position">Sign-in %1$d of %2$d</string>
-    <string name="onboarding_signin_up_next">Up next</string>
     <string name="onboarding_signin_signed_in_row">Signed in: %1$s</string>
-    <string name="onboarding_signin_skipped_row">Skipped: %1$s</string>
     <string name="onboarding_permissions_title">Give Qtide the permissions it needs</string>
     <string name="onboarding_permissions_granted">Granted</string>
     <string name="onboarding_permissions_missing">Not granted</string>
@@ -190,12 +187,8 @@
     <string name="onboarding_finish_none">None selected</string>
     <string name="onboarding_finish_signed_in">Signed in</string>
     <string name="onboarding_finish_pending">Awaiting sign-in</string>
-    <string name="onboarding_finish_skipped">Skipped</string>
     <string name="onboarding_finish_permissions">Permissions</string>
-    <string name="onboarding_permission_notifications_short">Notifications</string>
-    <string name="onboarding_permission_battery_short">Battery</string>
     <string name="onboarding_finish">Start server and finish</string>
-    <string name="onboarding_finish_rerun">Save and finish</string>
     <string name="onboarding_finish_waiting">Starting server…</string>
     <string name="onboarding_finish_waiting_detail">Waiting for 127.0.0.1:%1$d</string>
     <string name="onboarding_finish_server_idle">Server stopped</string>
@@ -208,7 +201,7 @@
     <string name="onboarding_finish_error">Error: %1$s</string>
     <string name="onboarding_finish_retry">Try again</string>
     <string name="onboarding_finish_anyway">Finish anyway</string>
-    <string name="onboarding_finish_setup_note">After finishing, you can copy the link from the Connections tab and add it to your app.</string>
+    <string name="onboarding_finish_setup_note">After finishing, you can copy the link from the Add-ons tab and add it to your app.</string>
     <string name="onboarding_next">Next</string>
     <string name="service_short_deezer">Deezer</string>
     <string name="service_short_qobuz">Qobuz</string>
@@ -629,4 +622,6 @@
     <string name="diagnostics_share_report">Share report</string>
     <string name="donate_address_hint">Tap an address box to copy it.</string>
     <string name="donate_usdt_warning">Send only on the TRON (TRC-20) network; USDT on other networks will not reach this address.</string>
+    <string name="onboarding_signin_waiting">Next</string>
+    <string name="onboarding_finish_permissions_partial">1/2</string>
 </resources>

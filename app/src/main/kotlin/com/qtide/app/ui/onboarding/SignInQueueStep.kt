@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 import com.qtide.app.data.OnboardingPlan
@@ -31,12 +31,13 @@ import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.core.model.Service
 
 /**
  * Step 5 (conditional): the next service to sign in is the single emphasized (primaryContainer)
- * surface; remaining queued services are flat "Up next" rows and finished services are listed
+ * surface; remaining queued services are flat "Next" rows and finished services are listed
  * with a check icon. The footer holds the full-width "Sign in · <Service>" button and a
  * centered "Skip for now" text button.
  */
@@ -53,17 +54,9 @@ fun SignInQueueStep(
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = stringResource(R.string.onboarding_signin_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.onboarding_signin_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = schemes.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(16.dp))
+        OnboardingTitle(stringResource(R.string.onboarding_signin_title))
+        OnboardingBody(stringResource(R.string.onboarding_signin_body))
+        Spacer(Modifier.height(14.dp))
         AnimatedContent(
             targetState = current,
             transitionSpec = {
@@ -83,7 +76,9 @@ fun SignInQueueStep(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = shortServiceName(active),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
                             )
                             Text(
                                 text = stringResource(R.string.sign_in_to_use, shortServiceName(active)),
@@ -97,7 +92,9 @@ fun SignInQueueStep(
                                 position,
                                 pending.size,
                             ),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                         )
                     }
                 }
@@ -111,33 +108,21 @@ fun SignInQueueStep(
         ) {
             var hasPrevious = false
             pending.drop(1).forEach { service ->
-                if (hasPrevious) HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                if (hasPrevious) QtideDivider(modifier = Modifier.padding(horizontal = 12.dp))
                 hasPrevious = true
                 PendingQueueRow(
                     service = service,
-                    label = stringResource(R.string.onboarding_signin_up_next),
+                    label = stringResource(R.string.onboarding_signin_waiting),
                 )
             }
             summary.signedIn.forEach { service ->
-                if (hasPrevious) HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                if (hasPrevious) QtideDivider(modifier = Modifier.padding(horizontal = 12.dp))
                 hasPrevious = true
                 StatusLineRow(
                     iconRes = R.drawable.ic_symbol_check_circle,
                     iconTint = schemes.secondary,
                     text = stringResource(
                         R.string.onboarding_signin_signed_in_row,
-                        shortServiceName(service),
-                    ),
-                )
-            }
-            summary.skipped.forEach { service ->
-                if (hasPrevious) HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
-                hasPrevious = true
-                StatusLineRow(
-                    iconRes = R.drawable.ic_symbol_close,
-                    iconTint = schemes.onSurfaceVariant,
-                    text = stringResource(
-                        R.string.onboarding_signin_skipped_row,
                         shortServiceName(service),
                     ),
                 )
@@ -156,11 +141,11 @@ private fun PendingQueueRow(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BrandTile(glyph = BrandGlyph.of(service), size = 40.dp)
+        BrandTile(glyph = BrandGlyph.of(service), size = 44.dp)
         Text(
             text = shortServiceName(service),
             style = MaterialTheme.typography.bodyLarge,
@@ -198,7 +183,6 @@ private fun StatusLineRow(
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
     }

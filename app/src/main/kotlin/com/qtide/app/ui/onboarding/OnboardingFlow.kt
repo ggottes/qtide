@@ -19,9 +19,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,22 +28,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 import com.qtide.app.data.OnboardingStep
 import com.qtide.app.data.TargetApp
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FullWidthButton
 import com.qtide.app.ui.components.PageMaxWidth
+import com.qtide.app.ui.components.PillButton
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.StepProgress
 import com.qtide.core.model.Service
 
 /**
  * Onboarding wizard chrome: expressive top bar with the step counter on the right, a thin
- * wavy progress line, animated step content and a persistent footer with the full-width
- * primary action (plus a centered "Skip for now" on optional steps). Step order and the
- * conditional language/sign-in steps come from [com.qtide.app.data.OnboardingPlan].
+ * progress line, animated step content and a persistent footer with the full-width primary
+ * action (plus a centered "Skip for now" on optional steps). Step order and the conditional
+ * language/sign-in steps come from [com.qtide.app.data.OnboardingPlan].
  */
 @Composable
 fun OnboardingFlow(
@@ -83,7 +87,9 @@ fun OnboardingFlow(
                     actions = {
                         Text(
                             text = stringResource(R.string.onboarding_step_of, ui.stepNumber, ui.stepCount),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .padding(end = 16.dp)
@@ -165,18 +171,20 @@ private fun OnboardingBottomBar(
 ) {
     // While the server starts, the wavy indicator lives in the summary's server card only.
     if (ui.step == OnboardingStep.FINISH && ui.finish is OnboardingFinish.Waiting) return
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            QtideDivider()
             Column(
                 modifier = Modifier
                     .widthIn(max = PageMaxWidth)
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 when (ui.step) {
                     OnboardingStep.LANGUAGE -> PrimaryButton(R.string.onboarding_continue, onNext)
@@ -190,19 +198,15 @@ private fun OnboardingBottomBar(
 
                     OnboardingStep.SIGN_IN -> {
                         val first = ui.plan.signInQueue.firstOrNull()
-                        Button(
+                        FullWidthButton(
+                            text = if (first != null) {
+                                stringResource(R.string.onboarding_signin_go, shortServiceName(first))
+                            } else {
+                                stringResource(R.string.onboarding_next)
+                            },
                             onClick = { first?.let(onStartSignIn) },
                             enabled = first != null,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (first != null) {
-                                    stringResource(R.string.onboarding_signin_go, shortServiceName(first))
-                                } else {
-                                    stringResource(R.string.onboarding_next)
-                                },
-                            )
-                        }
+                        )
                         if (first != null) {
                             SkipForNow(R.string.onboarding_signin_skip) { onSkipService(first) }
                         }
@@ -222,22 +226,29 @@ private fun OnboardingBottomBar(
 
 @Composable
 private fun PrimaryButton(labelRes: Int, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(labelRes))
-    }
+    FullWidthButton(
+        text = stringResource(labelRes),
+        onClick = onClick,
+        variant = ButtonVariant.FILLED,
+    )
 }
 
-/** Small centered text button below the primary action on optional steps. */
+/** Centered muted text button below the primary action on optional steps. */
 @Composable
 private fun SkipForNow(labelRes: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
     ) {
-        TextButton(onClick = onClick) {
+        TextButton(
+            onClick = onClick,
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        ) {
             Text(
                 text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             )
         }
     }
@@ -257,17 +268,20 @@ private fun FinishActions(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OutlinedButton(onClick = onFinishAnyway, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.onboarding_finish_anyway))
-            }
-            Button(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.onboarding_finish_retry))
-            }
+            PillButton(
+                text = stringResource(R.string.onboarding_finish_anyway),
+                onClick = onFinishAnyway,
+                modifier = Modifier.weight(1f),
+                variant = ButtonVariant.OUTLINE,
+            )
+            PillButton(
+                text = stringResource(R.string.onboarding_finish_retry),
+                onClick = onFinish,
+                modifier = Modifier.weight(1f),
+                variant = ButtonVariant.FILLED,
+            )
         }
 
-        else -> PrimaryButton(
-            labelRes = if (ui.rerun) R.string.onboarding_finish_rerun else R.string.onboarding_finish,
-            onClick = onFinish,
-        )
+        else -> PrimaryButton(R.string.onboarding_finish, onFinish)
     }
 }

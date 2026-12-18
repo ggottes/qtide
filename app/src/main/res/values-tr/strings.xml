@@ -161,7 +161,6 @@
     <string name="onboarding_services_title">Hangi servisleri bağlamak istiyorsun?</string>
     <string name="onboarding_services_body">Bunu sonradan değiştirebilirsin.</string>
     <string name="onboarding_services_already_connected">Zaten bağlı: %1$s</string>
-    <string name="onboarding_services_connected">Bağlı</string>
     <string name="onboarding_service_deezer_desc">FLAC/MP3 · HiFi</string>
     <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
     <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
@@ -170,9 +169,7 @@
     <string name="onboarding_signin_go">Giriş yap · %1$s</string>
     <string name="onboarding_signin_skip">Şimdilik atla</string>
     <string name="onboarding_signin_position">Giriş %1$d/%2$d</string>
-    <string name="onboarding_signin_up_next">Sırada</string>
     <string name="onboarding_signin_signed_in_row">Giriş yapıldı: %1$s</string>
-    <string name="onboarding_signin_skipped_row">Atlandı: %1$s</string>
     <string name="onboarding_permissions_title">Qtide\'a gereken izinleri ver</string>
     <string name="onboarding_permissions_granted">Verildi</string>
     <string name="onboarding_permissions_missing">Verilmedi</string>
@@ -190,12 +187,8 @@
     <string name="onboarding_finish_none">Seçilmedi</string>
     <string name="onboarding_finish_signed_in">Giriş yapılan</string>
     <string name="onboarding_finish_pending">Giriş bekleyen</string>
-    <string name="onboarding_finish_skipped">Atlanan</string>
     <string name="onboarding_finish_permissions">İzinler</string>
-    <string name="onboarding_permission_notifications_short">Bildirimler</string>
-    <string name="onboarding_permission_battery_short">Pil</string>
     <string name="onboarding_finish">Sunucuyu başlat ve bitir</string>
-    <string name="onboarding_finish_rerun">Kaydet ve bitir</string>
     <string name="onboarding_finish_waiting">Sunucu başlatılıyor…</string>
     <string name="onboarding_finish_waiting_detail">127.0.0.1:%1$d bekleniyor</string>
     <string name="onboarding_finish_server_idle">Sunucu durduruldu</string>
@@ -208,7 +201,7 @@
     <string name="onboarding_finish_error">Hata: %1$s</string>
     <string name="onboarding_finish_retry">Tekrar dene</string>
     <string name="onboarding_finish_anyway">Yine de bitir</string>
-    <string name="onboarding_finish_setup_note">Bitirdikten sonra Bağlantılar sekmesinden linki kopyalayıp uygulamana ekleyebilirsin.</string>
+    <string name="onboarding_finish_setup_note">Bitirdikten sonra Eklentiler sekmesinden linki kopyalayıp uygulamana ekleyebilirsin.</string>
     <string name="onboarding_next">İleri</string>
     <string name="service_short_deezer">Deezer</string>
     <string name="service_short_qobuz">Qobuz</string>
@@ -629,4 +622,6 @@
     <string name="diagnostics_share_report">Raporu paylaş</string>
     <string name="donate_address_hint">Adres kutusuna dokununca panoya kopyalanır.</string>
     <string name="donate_usdt_warning">Yalnızca TRON (TRC-20) ağından gönder; diğer ağlardaki USDT bu adrese ulaşmaz.</string>
+    <string name="onboarding_signin_waiting">Sırada</string>
+    <string name="onboarding_finish_permissions_partial">1/2</string>
 </resources>

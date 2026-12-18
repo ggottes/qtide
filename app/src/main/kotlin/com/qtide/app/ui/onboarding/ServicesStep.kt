@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,11 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
-import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.core.model.Service
 
 /** Short brand name ("Deezer", "Qobuz", "Tidal") shared by the onboarding steps. */
@@ -52,7 +52,7 @@ internal fun serviceNames(services: List<Service>): String {
 
 /**
  * Step 4: pick one or more services. Selected rows take the tonal highlight (no card);
- * already connected accounts are listed as a supporting line below the list.
+ * already connected accounts are listed as a single supporting note below the list.
  */
 @Composable
 fun ServicesStep(
@@ -61,53 +61,30 @@ fun ServicesStep(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.onboarding_services_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.onboarding_services_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        OnboardingTitle(stringResource(R.string.onboarding_services_title))
+        OnboardingBody(stringResource(R.string.onboarding_services_body))
         Spacer(Modifier.height(12.dp))
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Service.entries.forEachIndexed { index, service ->
-                val connected = service in ui.plan.signedIn
-                val checked = service in ui.plan.wantedServices
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Service.entries.forEach { service ->
                 ServiceSelectRow(
                     service = service,
-                    connected = connected,
-                    checked = checked,
+                    checked = service in ui.plan.wantedServices,
                     onCheckedChange = { onToggle(service, it) },
                 )
-                if (index < Service.entries.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                }
             }
         }
         val connectedServices = Service.entries.filter { it in ui.plan.signedIn }
         if (connectedServices.isNotEmpty()) {
-            val names = serviceNames(connectedServices)
-            Row(
-                modifier = Modifier.padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SymbolIcon(
-                    iconRes = R.drawable.ic_symbol_check_circle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    size = 20.dp,
-                )
-                Text(
-                    text = stringResource(R.string.onboarding_services_already_connected, names),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            OnboardingNote(
+                text = stringResource(
+                    R.string.onboarding_services_already_connected,
+                    serviceNames(connectedServices),
+                ),
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }
@@ -115,7 +92,6 @@ fun ServicesStep(
 @Composable
 private fun ServiceSelectRow(
     service: Service,
-    connected: Boolean,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
@@ -139,14 +115,14 @@ private fun ServiceSelectRow(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .clip(MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(20.dp))
             .background(container)
             .toggleable(
                 value = checked,
                 role = Role.Checkbox,
                 onValueChange = onCheckedChange,
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -154,7 +130,7 @@ private fun ServiceSelectRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = shortServiceName(service),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = content,
             )
             Text(
@@ -162,13 +138,6 @@ private fun ServiceSelectRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = support,
             )
-            if (connected) {
-                Text(
-                    text = stringResource(R.string.onboarding_services_connected),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = support,
-                )
-            }
         }
         Checkbox(
             checked = checked,

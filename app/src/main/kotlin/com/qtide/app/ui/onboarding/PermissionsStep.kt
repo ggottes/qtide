@@ -10,28 +10,26 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.qtide.app.R
+import com.qtide.app.ui.components.ButtonVariant
+import com.qtide.app.ui.components.PillButton
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.StatusTone
 import com.qtide.app.ui.components.SymbolIcon
+import com.qtide.app.ui.components.TextActionButton
 
 /**
  * Step 6 (5 without sign-in): notification + battery-optimization permissions as flat rows
@@ -58,11 +56,7 @@ fun PermissionsStep(
     val exempt = ui.plan.batteryExempt
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.onboarding_permissions_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Spacer(Modifier.height(12.dp))
+        OnboardingTitle(stringResource(R.string.onboarding_permissions_title))
         PermissionItem(
             iconRes = R.drawable.ic_symbol_notifications,
             title = stringResource(R.string.onboarding_notifications_perm),
@@ -76,7 +70,8 @@ fun PermissionsStep(
                 null
             } else {
                 {
-                    FilledTonalButton(
+                    PillButton(
+                        text = stringResource(R.string.onboarding_notifications_button),
                         onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -89,11 +84,13 @@ fun PermissionsStep(
                                 }
                             }
                         },
-                    ) { Text(stringResource(R.string.onboarding_notifications_button)) }
+                        variant = ButtonVariant.TONAL,
+                    )
                 }
             },
+            modifier = Modifier.padding(top = 16.dp),
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp))
+        QtideDivider(modifier = Modifier.padding(vertical = 16.dp))
         PermissionItem(
             iconRes = R.drawable.ic_symbol_battery_charging_full,
             title = stringResource(R.string.onboarding_battery_perm),
@@ -107,28 +104,25 @@ fun PermissionsStep(
                 null
             } else {
                 {
-                    OutlinedButton(
+                    PillButton(
+                        text = stringResource(R.string.onboarding_battery_button),
                         onClick = {
                             runCatching {
                                 context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                             }
                         },
-                    ) { Text(stringResource(R.string.onboarding_battery_button)) }
+                        variant = ButtonVariant.OUTLINE,
+                    )
                 }
             },
         )
-        TextButton(
+        QtideDivider(modifier = Modifier.padding(top = 16.dp))
+        TextActionButton(
+            text = stringResource(R.string.onboarding_permissions_refresh),
             onClick = onRefresh,
-            modifier = Modifier.padding(top = 8.dp),
-        ) {
-            SymbolIcon(
-                iconRes = R.drawable.ic_symbol_refresh,
-                contentDescription = null,
-                size = 18.dp,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.onboarding_permissions_refresh))
-        }
+            iconRes = R.drawable.ic_symbol_refresh,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
@@ -140,10 +134,16 @@ private fun PermissionItem(
     pillText: String,
     pillTone: StatusTone,
     action: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -154,16 +154,20 @@ private fun PermissionItem(
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
-            StatusPill(text = pillText, tone = pillTone)
+            StatusPill(
+                text = pillText,
+                tone = pillTone,
+                small = true,
+            )
         }
         Text(
             text = description,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 36.dp),
+            modifier = Modifier.padding(start = 36.dp, end = 4.dp),
         )
         if (action != null) {
             Column(modifier = Modifier.padding(start = 36.dp)) {

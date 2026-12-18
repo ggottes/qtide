@@ -12,12 +12,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,14 +30,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.util.AppLocale
 
 /**
- * Step 1: app language. Each option is always written in its own language ("English",
- * "Türkçe"); picking one switches the app immediately and the step stays put until Continue
+ * Step 1: app language. Each option is always written in its own language ("Türkçe",
+ * "English"); picking one switches the app immediately and the step stays put until Continue
  * is pressed. The selected row is the single tonal surface of this step.
  */
 @Composable
@@ -46,33 +49,26 @@ fun LanguageStep(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = stringResource(R.string.onboarding_language_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            text = stringResource(R.string.onboarding_language_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        OnboardingTitle(stringResource(R.string.onboarding_language_title))
+        OnboardingBody(stringResource(R.string.onboarding_language_body))
+        Spacer(Modifier.height(12.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
                 .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            LanguageOption(
-                label = stringResource(R.string.language_english),
-                selected = selectedLanguage == AppLocale.ENGLISH,
-                onClick = { onSelectLanguage(AppLocale.ENGLISH) },
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             LanguageOption(
                 label = stringResource(R.string.language_turkish),
                 selected = selectedLanguage == AppLocale.TURKISH,
                 onClick = { onSelectLanguage(AppLocale.TURKISH) },
+            )
+            LanguageOption(
+                label = stringResource(R.string.language_english),
+                selected = selectedLanguage == AppLocale.ENGLISH,
+                onClick = { onSelectLanguage(AppLocale.ENGLISH) },
             )
         }
     }
@@ -96,7 +92,7 @@ private fun LanguageOption(
         label = "languageRowContent",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        targetValue = if (selected) scheme.primary else scheme.onSurfaceVariant,
         animationSpec = tween(220),
         label = "languageRowIcon",
     )
@@ -104,17 +100,23 @@ private fun LanguageOption(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .clip(MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(20.dp))
             .background(container)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = content,
+            modifier = Modifier.weight(1f),
+        )
         AnimatedContent(
             targetState = selected,
             transitionSpec = {
@@ -124,16 +126,14 @@ private fun LanguageOption(
             label = "languageOptionIcon",
         ) { isSelected ->
             SymbolIcon(
-                iconRes = if (isSelected) R.drawable.ic_symbol_check_circle else R.drawable.ic_symbol_radio_button_unchecked,
+                iconRes = if (isSelected) {
+                    R.drawable.ic_symbol_radio_button_checked
+                } else {
+                    R.drawable.ic_symbol_radio_button_unchecked
+                },
                 contentDescription = null,
                 tint = iconTint,
             )
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = content,
-            modifier = Modifier.weight(1f),
-        )
     }
 }

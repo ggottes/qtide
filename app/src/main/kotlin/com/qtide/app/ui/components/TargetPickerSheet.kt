@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -153,6 +154,7 @@ fun TargetSelectRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     highlightSelected: Boolean = false,
+    showSupporting: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val glyph = BrandGlyph.of(target)
@@ -179,7 +181,7 @@ fun TargetSelectRow(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .clip(MaterialTheme.shapes.large)
+            .clip(RoundedCornerShape(20.dp))
             .background(container)
             .toggleable(
                 value = checked,
@@ -209,17 +211,19 @@ fun TargetSelectRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = if (installed != null) {
-                    installed.packageName
-                } else {
-                    stringResource(R.string.target_not_installed_note)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = supportColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showSupporting) {
+                Text(
+                    text = if (installed != null) {
+                        installed.packageName
+                    } else {
+                        stringResource(R.string.target_not_installed_note)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = supportColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Checkbox(
             checked = checked,

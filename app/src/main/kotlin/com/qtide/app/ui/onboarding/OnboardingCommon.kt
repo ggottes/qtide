@@ -1,20 +1,50 @@
 package com.qtide.app.ui.onboarding
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.qtide.app.R
-import com.qtide.app.ui.components.SymbolIcon
+import androidx.compose.ui.unit.sp
 
-/** Group label for flat onboarding lists (e.g. INSTALLED / NOT INSTALLED). */
+/** Page heading shared by the onboarding steps (mockup `.ob-title`). */
+@Composable
+internal fun OnboardingTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontSize = 20.sp,
+            lineHeight = 25.sp,
+            letterSpacing = (-0.1).sp,
+            fontWeight = FontWeight.SemiBold,
+        ),
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+    )
+}
+
+/** Explanatory paragraph shared by the onboarding steps (mockup `.ob-body`). */
+@Composable
+internal fun OnboardingBody(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 4.dp),
+    )
+}
+
+/** Group label for flat onboarding lists (mockup `.ob-label`, e.g. INSTALLED / NOT INSTALLED). */
 @Composable
 internal fun OnboardingSectionLabel(
     text: String,
@@ -23,38 +53,28 @@ internal fun OnboardingSectionLabel(
 ) {
     Text(
         text = text.uppercase(),
-        style = MaterialTheme.typography.labelLarge,
-        color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.4.sp,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
-            .padding(top = 20.dp, bottom = 6.dp)
+            .padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 4.dp)
+            .alpha(if (muted) 0.75f else 1f)
             .semantics { heading() },
     )
 }
 
-/** Supporting note on the page background (not a card or banner): small icon + short text. */
+/** Supporting note on the page background (mockup `.ob-note`): small muted text, no icon. */
 @Composable
 internal fun OnboardingNote(
     text: String,
     modifier: Modifier = Modifier,
-    iconRes: Int = R.drawable.ic_symbol_info,
 ) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        SymbolIcon(
-            iconRes = iconRes,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            size = 18.dp,
-            modifier = Modifier.padding(top = 1.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 4.dp),
+    )
 }

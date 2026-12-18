@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,12 +31,15 @@ import com.qtide.app.data.SettingsStore
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.SymbolIcon
 
+private const val DASH = "\u2014"
+
 /**
- * Final step: flat summary rows (Apps/Services can be tapped to jump back), the one emphasized
- * server status card and a short setup note. The footer holds the primary action; on
- * PortBusy/Error/timeout it switches to "Finish anyway" + "Try again".
+ * Final step: five flat summary rows (Apps/Services can be tapped to jump back), the one
+ * emphasized server status card and a short setup note. The footer holds the primary action;
+ * on PortBusy/Error/timeout it switches to "Finish anyway" + "Try again".
  */
 @Composable
 fun FinishStep(
@@ -53,12 +56,15 @@ fun FinishStep(
         .map { shortServiceName(it) }
         .joinToString(", ")
         .ifEmpty { none }
-    val grantedPermissions = buildList {
-        if (summary.notificationsGranted) add(stringResource(R.string.onboarding_permission_notifications_short))
-        if (summary.batteryExempt) add(stringResource(R.string.onboarding_permission_battery_short))
+    val signedInValue = serviceNames(summary.signedIn).ifEmpty { DASH }
+    val pendingValue = serviceNames(summary.pendingSignIn).ifEmpty { DASH }
+    val permissionsValue = when {
+        summary.notificationsGranted && summary.batteryExempt ->
+            stringResource(R.string.onboarding_permissions_granted)
+        !summary.notificationsGranted && !summary.batteryExempt ->
+            stringResource(R.string.onboarding_permissions_missing)
+        else -> stringResource(R.string.onboarding_finish_permissions_partial)
     }
-    val permissionsValue = grantedPermissions.joinToString(", ")
-        .ifEmpty { stringResource(R.string.onboarding_permissions_missing) }
 
     Column(modifier = modifier.fillMaxWidth()) {
         SummaryFlatRow(
@@ -67,50 +73,37 @@ fun FinishStep(
             value = targetsValue,
             onClick = { onEditStep(OnboardingStep.TARGETS) },
         )
-        HorizontalDivider()
+        QtideDivider()
         SummaryFlatRow(
             iconRes = R.drawable.ic_symbol_graphic_eq,
             label = stringResource(R.string.onboarding_finish_services),
             value = servicesValue,
             onClick = { onEditStep(OnboardingStep.SERVICES) },
         )
-        if (summary.signedIn.isNotEmpty()) {
-            HorizontalDivider()
-            SummaryFlatRow(
-                iconRes = R.drawable.ic_symbol_verified,
-                label = stringResource(R.string.onboarding_finish_signed_in),
-                value = serviceNames(summary.signedIn),
-            )
-        }
-        if (summary.pendingSignIn.isNotEmpty()) {
-            HorizontalDivider()
-            SummaryFlatRow(
-                iconRes = R.drawable.ic_symbol_radio_button_unchecked,
-                label = stringResource(R.string.onboarding_finish_pending),
-                value = serviceNames(summary.pendingSignIn),
-            )
-        }
-        if (summary.skipped.isNotEmpty()) {
-            HorizontalDivider()
-            SummaryFlatRow(
-                iconRes = R.drawable.ic_symbol_close,
-                label = stringResource(R.string.onboarding_finish_skipped),
-                value = serviceNames(summary.skipped),
-            )
-        }
-        HorizontalDivider()
+        QtideDivider()
+        SummaryFlatRow(
+            iconRes = R.drawable.ic_symbol_verified,
+            label = stringResource(R.string.onboarding_finish_signed_in),
+            value = signedInValue,
+        )
+        QtideDivider()
+        SummaryFlatRow(
+            iconRes = R.drawable.ic_symbol_radio_button_unchecked,
+            label = stringResource(R.string.onboarding_finish_pending),
+            value = pendingValue,
+        )
+        QtideDivider()
         SummaryFlatRow(
             iconRes = R.drawable.ic_symbol_shield,
             label = stringResource(R.string.onboarding_finish_permissions),
             value = permissionsValue,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         FinishServerCard(ui)
         Spacer(Modifier.height(12.dp))
-        Text(
+        OnboardingNote(
             text = stringResource(R.string.onboarding_finish_setup_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
         )
     }
 }
@@ -132,7 +125,7 @@ private fun SummaryFlatRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
             .then(clickModifier)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -160,7 +153,7 @@ private fun SummaryFlatRow(
                 iconRes = R.drawable.ic_symbol_chevron_right,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = 20.dp,
+                size = 18.dp,
             )
         }
     }
@@ -184,7 +177,7 @@ private fun FinishServerCard(ui: OnboardingUi) {
     }
 
     EmphasizedCard(tone = tone) {
-        val detail: String?
+        val detail: String
         val title: String
         val iconRes: Int
         when {
@@ -197,7 +190,9 @@ private fun FinishServerCard(ui: OnboardingUi) {
                     Column {
                         Text(
                             text = stringResource(R.string.onboarding_finish_waiting),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                         )
                         Text(
                             text = stringResource(R.string.onboarding_finish_waiting_detail, port),
@@ -229,7 +224,7 @@ private fun FinishServerCard(ui: OnboardingUi) {
                 iconRes = R.drawable.ic_symbol_error
             }
             else -> {
-                title = stringResource(R.string.onboarding_finish_server_idle, port)
+                title = stringResource(R.string.onboarding_finish_server_idle)
                 detail = stringResource(R.string.onboarding_finish_server_idle_desc)
                 iconRes = R.drawable.ic_symbol_play_arrow
             }
@@ -238,19 +233,19 @@ private fun FinishServerCard(ui: OnboardingUi) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SymbolIcon(iconRes = iconRes, contentDescription = null)
+            SymbolIcon(iconRes = iconRes, contentDescription = null, size = 26.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                 )
-                if (detail != null) {
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = 0.85f),
-                    )
-                }
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalContentColor.current.copy(alpha = 0.85f),
+                )
             }
         }
     }
