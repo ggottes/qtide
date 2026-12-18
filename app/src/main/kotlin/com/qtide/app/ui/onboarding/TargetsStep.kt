@@ -25,7 +25,7 @@ import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.TargetSelectRow
 
 /**
- * Step 3: pick the target apps (Mochy, BitChord). Installed apps are pre-selected by the
+ * Step 3: pick the target apps (Mochy, BitChord, LastWave). Installed apps are pre-selected by the
  * ViewModel; the list re-scans every time the screen resumes so an app installed in the
  * meantime shows up without restarting Qtide. Selected rows take the tonal highlight; there
  * is no card container.

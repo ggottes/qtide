@@ -42,12 +42,25 @@ class TargetAppsTest {
     }
 
     @Test
+    fun lastWaveUsesComDotLastwaveDotAppPackage() {
+        assertEquals(listOf("com.lastwave.app"), TargetApp.LASTWAVE.packageCandidates)
+        assertEquals("com.lastwave.app", TargetApp.LASTWAVE.preferredPackage)
+        assertEquals("LastWave", TargetApp.LASTWAVE.label)
+        assertEquals("com.lastwave.app", pickInstalled(TargetApp.LASTWAVE.packageCandidates, setOf("com.lastwave.app")))
+        assertNull(pickInstalled(TargetApp.LASTWAVE.packageCandidates, setOf("com.lastwave.other")))
+    }
+
+    @Test
     fun candidatesAreUniqueAndIncludePreferredPackage() {
         for (target in TargetApp.entries) {
             assertEquals(target.packageCandidates.size, target.packageCandidates.toSet().size)
             assertEquals(target.packageCandidates.first(), target.preferredPackage)
             assertTrue(target.packageCandidates.isNotEmpty())
         }
-        assertEquals(2, TargetApp.entries.size)
+        assertEquals(3, TargetApp.entries.size)
+        assertEquals(
+            listOf(TargetApp.MOCHY, TargetApp.BITCHORD, TargetApp.LASTWAVE),
+            TargetApp.entries.toList(),
+        )
     }
 }

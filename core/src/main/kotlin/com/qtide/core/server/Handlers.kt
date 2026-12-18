@@ -38,19 +38,30 @@ class Handlers(
 
     fun health(): HttpResponse = json(200, CombinedJson.healthResponse(version))
 
-    fun manifest(service: Service, bitChord: Boolean, bitchordAuth: Boolean): HttpResponse =
+    fun manifest(
+        service: Service,
+        bitChord: Boolean,
+        bitchordAuth: Boolean,
+        lastWave: Boolean = false,
+    ): HttpResponse =
         json(
             200,
-            ManifestBuilder.manifest(service, bitChordPath = bitChord, bitchordAuth = bitchordAuth),
+            if (lastWave) {
+                ManifestBuilder.lastWaveManifest(service)
+            } else {
+                ManifestBuilder.manifest(service, bitChordPath = bitChord, bitchordAuth = bitchordAuth)
+            },
             NO_STORE,
         )
 
     // ---- search -------------------------------------------------------------
 
-    fun search(req: HttpRequest, service: Service): HttpResponse {
+    fun search(req: HttpRequest, service: Service, lastWave: Boolean = false): HttpResponse {
         val q = req.queryParam("q")?.trim().orEmpty()
         if (q.isEmpty()) return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
         if (q.length > MAX_QUERY_LENGTH) return HttpResponse.error(400, "bad_request")
+        // LastWave search sends `quality` (atmos|hi_res|lossless|high|low) and `atmos=auto|none`;
+        // search results do not depend on the tier, so the shared parser covers both clients.
         val quality = Quality.parse(service, req.queryParam("quality"))
         val backend = backends(service) ?: return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
         val tracks = try {
@@ -68,12 +79,17 @@ class Handlers(
 
     // ---- stream -------------------------------------------------------------
 
-    fun stream(req: HttpRequest, service: Service, trackId: String): HttpResponse {
+    fun stream(req: HttpRequest, service: Service, trackId: String, lastWave: Boolean = false): HttpResponse {
         if (trackId.isEmpty() || trackId.length > MAX_TRACK_ID || trackId.contains('/')) {
             return HttpResponse.error(400, "bad_request")
         }
-        val quality = Quality.parse(service, req.queryParam("quality"))
-        val atmosWanted = wantsAtmos(req.queryParam("atmos"))
+        val qualityRaw = req.queryParam("quality")
+        val quality = Quality.parse(service, qualityRaw)
+        val atmosWanted = if (lastWave) {
+            lastWaveWantsAtmos(qualityRaw, req.queryParam("atmos"))
+        } else {
+            wantsAtmos(req.queryParam("atmos"))
+        }
         val backend = backends(service) ?: return HttpResponse.error(404, "not_found")
         val resolved = try {
             backend.resolveStream(trackId, quality, atmosWanted)
@@ -300,6 +316,18 @@ class Handlers(
         internal fun wantsAtmos(raw: String?): Boolean {
             val key = raw?.trim()?.lowercase() ?: return false
             return key in ATMOS_ON
+        }
+
+        /**
+         * LastWave sends `quality=atmos&atmos=auto` for the Atmos tier and `atmos=none` for
+         * every stereo tier. An explicit `atmos=none` (or any off value) always wins so a
+         * stereo request can never come back with an Atmos stream; without the parameter
+         * `quality=atmos` implies the caller wants Atmos.
+         */
+        internal fun lastWaveWantsAtmos(qualityRaw: String?, atmosRaw: String?): Boolean {
+            val atmos = atmosRaw?.trim()?.lowercase().orEmpty()
+            if (atmos.isNotEmpty()) return wantsAtmos(atmos)
+            return qualityRaw?.trim()?.lowercase() == "atmos"
         }
     }
 }

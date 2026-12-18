@@ -4,14 +4,16 @@ import com.qtide.core.model.Quality
 import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Builds the Mochy web-module manifest and the BitChord addon manifest.
- * Option values/order are identical on both paths; labels and the BitChord-only
- * flags differ. Mochy never sees `allowDownloads`/`checkValidLossless`/`bitchordAuth`.
+ * Builds the Mochy web-module manifest, the BitChord addon manifest and the LastWave
+ * addon manifest. Mochy and BitChord option values/order are identical; labels and the
+ * BitChord-only flags differ. Mochy never sees `allowDownloads`/`checkValidLossless`/
+ * `bitchordAuth`, and those BitChord flags never leak into the LastWave manifest.
  */
 object ManifestBuilder {
     private data class OptionSpec(val value: Quality, val mochyLabel: String, val bitChordLabel: String, val description: String? = null)
@@ -72,5 +74,23 @@ object ManifestBuilder {
                 put("bitchordAuth", bitchordAuth)
             }
         }
+    }
+
+    /**
+     * LastWave addon manifest: LastWave only reads `id`, `name`, `version`, `resources`
+     * and `root`, and speaks its own quality vocabulary (`atmos`/`hi_res`/`lossless`/`high`)
+     * chosen in the app rather than manifest settings. No Mochy settings block and no
+     * BitChord flags are emitted.
+     */
+    fun lastWaveManifest(service: Service): JsonObject = buildJsonObject {
+        put("id", service.manifestId)
+        put("name", service.displayName)
+        put("version", QtideVersion.MANIFEST)
+        put("description", service.description)
+        put("author", "geisselgottes")
+        put("resources", buildJsonArray {
+            add(JsonPrimitive("search"))
+            add(JsonPrimitive("stream"))
+        })
     }
 }

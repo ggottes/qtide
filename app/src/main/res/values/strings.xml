@@ -40,14 +40,14 @@
     <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP must be on.</string>
     <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → paste the link.</string>
     <string name="connections_guide_bitchord_1">BitChord → Settings → Sources → Add an addon.</string>
-    <string name="connections_guide_bitchord_2">Paste the Mochy link or share code.</string>
+    <string name="connections_guide_bitchord_2">Paste the BitChord link or share code.</string>
     <string name="connections_guide_lastwave_android">LastWave Android → Provider Modules → Addon URL → paste the link → Test connection.</string>
     <string name="connections_guide_lastwave_desktop">LastWave desktop → Settings → Sources → Add addon → paste the link.</string>
     <string name="connections_bitchord_auth_note">BitChord authentication is on. Use the BitChord auth test in Diagnostics to test.</string>
 
     <!-- Target app picker -->
     <string name="targets_sheet_title">Which app do you use?</string>
-    <string name="targets_sheet_subtitle">Select Mochy and/or BitChord; the Connections tab is prepared based on your choice.</string>
+    <string name="targets_sheet_subtitle">Select Mochy, BitChord and/or LastWave; the Connections tab is prepared based on your choice.</string>
     <string name="targets_installed_section">Installed</string>
     <string name="targets_missing_section">Not installed</string>
     <string name="targets_rescan">Scan again</string>
@@ -97,6 +97,7 @@
     <string name="home_support_soon">Donations are coming in a later update.</string>
     <string name="home_mochy_link">Mochy link</string>
     <string name="home_bitchord_link">BitChord link</string>
+    <string name="home_lastwave_link">LastWave link</string>
     <string name="home_share_code">Share code</string>
     <string name="home_diagnostics_button">Diagnostics</string>
     <string name="home_remove_account">Remove account</string>
@@ -153,7 +154,7 @@
     <string name="onboarding_step_language_title">Language</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_welcome_title">Your accounts, your phone</string>
-    <string name="onboarding_welcome_body">Qtide keeps your Deezer, Qobuz and Tidal accounts on this phone and serves them to Mochy and BitChord through a local server.</string>
+    <string name="onboarding_welcome_body">Qtide keeps your Deezer, Qobuz and Tidal accounts on this phone and serves them to Mochy, BitChord and LastWave through a local server.</string>
     <string name="onboarding_welcome_point_control">Accounts and sessions stay here</string>
     <string name="onboarding_welcome_point_apps">Works with your selected apps</string>
     <string name="onboarding_welcome_point_local">Only listens on 127.0.0.1:8765</string>

@@ -83,6 +83,7 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
     private fun storedTargets(): Set<TargetApp> = buildSet {
         if (settings.targetMochy) add(TargetApp.MOCHY)
         if (settings.targetBitchord) add(TargetApp.BITCHORD)
+        if (settings.targetLastWave) add(TargetApp.LASTWAVE)
     }
 
     /** Installed targets are preselected on a fresh install; existing choices win otherwise. */
@@ -187,6 +188,7 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
         handle[KEY_TARGETS_TOUCHED] = true
         settings.targetMochy = TargetApp.MOCHY in targets
         settings.targetBitchord = TargetApp.BITCHORD in targets
+        settings.targetLastWave = TargetApp.LASTWAVE in targets
         recompute()
     }
 
@@ -240,6 +242,7 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
                 handle[KEY_TARGETS_TOUCHED] = true
                 settings.targetMochy = TargetApp.MOCHY in selectedTargets
                 settings.targetBitchord = TargetApp.BITCHORD in selectedTargets
+                settings.targetLastWave = TargetApp.LASTWAVE in selectedTargets
                 settings.onboardingTargetsDone = true
             }
             OnboardingStep.SERVICES -> settings.servicesWanted = wanted.map { it.slug }.toSet()
@@ -306,6 +309,7 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
     private fun persistSelections() {
         settings.targetMochy = TargetApp.MOCHY in selectedTargets
         settings.targetBitchord = TargetApp.BITCHORD in selectedTargets
+        settings.targetLastWave = TargetApp.LASTWAVE in selectedTargets
         settings.onboardingTargetsDone = true
         settings.servicesWanted = wanted.map { it.slug }.toSet()
     }

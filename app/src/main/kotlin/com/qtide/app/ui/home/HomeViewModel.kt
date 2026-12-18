@@ -194,6 +194,7 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun selectedTargets(): Set<com.qtide.app.data.TargetApp> = buildSet {
         if (settings.targetMochy) add(com.qtide.app.data.TargetApp.MOCHY)
         if (settings.targetBitchord) add(com.qtide.app.data.TargetApp.BITCHORD)
+        if (settings.targetLastWave) add(com.qtide.app.data.TargetApp.LASTWAVE)
     }
 
     /** Starts the server (also used by the Home hero retry action). */
@@ -217,6 +218,7 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun setTargets(targets: Set<com.qtide.app.data.TargetApp>) {
         settings.targetMochy = com.qtide.app.data.TargetApp.MOCHY in targets
         settings.targetBitchord = com.qtide.app.data.TargetApp.BITCHORD in targets
+        settings.targetLastWave = com.qtide.app.data.TargetApp.LASTWAVE in targets
         refresh()
     }
 }

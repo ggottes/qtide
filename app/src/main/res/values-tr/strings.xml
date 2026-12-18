@@ -40,14 +40,14 @@
     <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP açık olmalı.</string>
     <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → linki yapıştır.</string>
     <string name="connections_guide_bitchord_1">BitChord → Settings → Sources → Add an addon.</string>
-    <string name="connections_guide_bitchord_2">Mochy linkini veya paylaşım kodunu yapıştır.</string>
+    <string name="connections_guide_bitchord_2">BitChord linkini veya paylaşım kodunu yapıştır.</string>
     <string name="connections_guide_lastwave_android">LastWave Android → Provider Modules → Addon URL → linki yapıştır → Test connection.</string>
     <string name="connections_guide_lastwave_desktop">LastWave masaüstü → Settings → Sources → Add addon → linki yapıştır.</string>
     <string name="connections_bitchord_auth_note">BitChord doğrulaması açık. Test için Tanılama\'daki BitChord auth testini kullan.</string>
 
     <!-- Hedef uygulama seçici -->
     <string name="targets_sheet_title">Hangi uygulamayı kullanıyorsun?</string>
-    <string name="targets_sheet_subtitle">Mochy ve/veya BitChord seç; Bağlantılar sekmesi seçime göre hazırlanır.</string>
+    <string name="targets_sheet_subtitle">Mochy, BitChord ve/veya LastWave seç; Bağlantılar sekmesi seçime göre hazırlanır.</string>
     <string name="targets_installed_section">Yüklü</string>
     <string name="targets_missing_section">Yüklü değil</string>
     <string name="targets_rescan">Yeniden tara</string>
@@ -97,6 +97,7 @@
     <string name="home_support_soon">Bağış özelliği sonraki bir güncellemede gelecek.</string>
     <string name="home_mochy_link">Mochy linki</string>
     <string name="home_bitchord_link">BitChord linki</string>
+    <string name="home_lastwave_link">LastWave linki</string>
     <string name="home_share_code">Paylaşım kodu</string>
     <string name="home_diagnostics_button">Tanılama</string>
     <string name="home_remove_account">Hesabı kaldır</string>
@@ -153,7 +154,7 @@
     <string name="onboarding_step_language_title">Dil</string>
     <string name="onboarding_continue">Devam et</string>
     <string name="onboarding_welcome_title">Hesapların, telefonun</string>
-    <string name="onboarding_welcome_body">Qtide, Deezer, Qobuz ve Tidal hesaplarını bu telefonda tutar ve yerel bir sunucu üzerinden Mochy ile BitChord\'a sunar.</string>
+    <string name="onboarding_welcome_body">Qtide, Deezer, Qobuz ve Tidal hesaplarını bu telefonda tutar ve yerel bir sunucu üzerinden Mochy, BitChord ve LastWave\'a sunar.</string>
     <string name="onboarding_welcome_point_control">Hesaplar ve oturumlar burada kalır</string>
     <string name="onboarding_welcome_point_apps">Seçtiğin uygulamalarla çalışır</string>
     <string name="onboarding_welcome_point_local">Yalnızca 127.0.0.1:8765 adresini dinler</string>

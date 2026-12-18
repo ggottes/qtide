@@ -8,7 +8,8 @@ import com.qtide.core.util.QtideVersion
 
 /**
  * Maps `/<pathKey>/...` routes to the handlers in [Handlers].
- * The `/bc/` prefix selects the BitChord manifest flags (and, from Phase 8, auth);
+ * The `/bc/` prefix selects the BitChord manifest flags and auth gate; `/lw/` selects the
+ * LastWave manifest and quality/atmos vocabulary (never the BitChord gate or flags).
  * Mochy routes never require auth and `/audio` is always token-only.
  */
 class Router(
@@ -56,8 +57,13 @@ class Router(
         if (rest.startsWith("icon/")) return HttpResponse.error(404, "not_found")
         if (rest.startsWith("audio/")) return handlers.audio(req, rest.removePrefix("audio/"))
 
-        val bitChord = rest.startsWith("bc/")
-        val serviceAndRoute = if (bitChord) rest.removePrefix("bc/") else rest
+        val lastWave = rest.startsWith("lw/")
+        val bitChord = !lastWave && rest.startsWith("bc/")
+        val serviceAndRoute = when {
+            lastWave -> rest.removePrefix("lw/")
+            bitChord -> rest.removePrefix("bc/")
+            else -> rest
+        }
         val slash = serviceAndRoute.indexOf('/')
         if (slash <= 0) return HttpResponse.error(404, "not_found")
         val slug = serviceAndRoute.substring(0, slash)
@@ -67,15 +73,15 @@ class Router(
         return when {
             route == "manifest.json" -> {
                 val authed = bitChord && authEnabled() && bitChordAuthVerified()
-                handlers.manifest(service, bitChord, authed)
+                handlers.manifest(service, bitChord, authed, lastWave)
             }
             route == "search" -> {
                 if (bitChord) authGate(req)?.let { return it }
-                handlers.search(req, service)
+                handlers.search(req, service, lastWave)
             }
             route.startsWith("stream/") -> {
                 if (bitChord) authGate(req)?.let { return it }
-                handlers.stream(req, service, route.removePrefix("stream/"))
+                handlers.stream(req, service, route.removePrefix("stream/"), lastWave)
             }
             else -> HttpResponse.error(404, "not_found")
         }

@@ -30,11 +30,24 @@ class LinkFactoryTest {
     }
 
     @Test
-    fun serviceLinksBundleAllThreeForms() {
+    fun lastwaveLinksLiveUnderLwPrefixWithoutTrailingSlash() {
+        for (service in Service.entries) {
+            val link = LinkFactory.lastwaveLink(key, service)
+            assertEquals("http://127.0.0.1:8765/$key/lw/${service.slug}", link)
+            assertTrue(link.endsWith("/lw/${service.slug}"))
+            assertFalse(link.endsWith("/"))
+        }
+    }
+
+    @Test
+    fun serviceLinksBundleAllForms() {
         val links = LinkFactory.serviceLinks(key, Service.QOBUZ)
         assertEquals("http://127.0.0.1:8765/$key/qobuz", links.mochy)
         assertEquals("http://127.0.0.1:8765/$key/bc/qobuz", links.bitchord)
+        assertEquals("http://127.0.0.1:8765/$key/lw/qobuz", links.lastwave)
         assertEquals(LinkFactory.shareCode(links.bitchord), links.shareCode)
+        // The BitChord share code always wraps the BitChord link, never Mochy or LastWave.
+        assertEquals(links.bitchord, decodeAddonCode(links.shareCode))
     }
 
     @Test
@@ -64,6 +77,7 @@ class LinkFactoryTest {
     fun portIsConfigurableForTests() {
         assertEquals("http://127.0.0.1:9000/$key/tidal", LinkFactory.mochyLink(key, Service.TIDAL, 9000))
         assertEquals("http://127.0.0.1:9000/$key/bc/tidal", LinkFactory.bitchordLink(key, Service.TIDAL, 9000))
+        assertEquals("http://127.0.0.1:9000/$key/lw/tidal", LinkFactory.lastwaveLink(key, Service.TIDAL, 9000))
     }
 
     private fun decodeAddonCode(raw: String): String {

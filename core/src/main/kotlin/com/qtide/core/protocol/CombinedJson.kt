@@ -10,8 +10,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Builders for the shared Mochy + BitChord JSON documents. Built as [JsonObject]s
- * so field order is stable and null/unknown fields are simply omitted.
+ * Builders for the shared Mochy + BitChord + LastWave JSON documents. Built as
+ * [JsonObject]s so field order is stable and null/unknown fields are simply omitted.
+ * LastWave's AddonTrack/AddonStream models read the same `tracks` / stream fields
+ * (`id`, `title`, `artist`, `album`, `duration`, `artworkURL`, `format`, `audioQuality`,
+ * `audioMode`, `audioModes`, `atmos`; stream `url`, `format`, `codec`, `manifest`,
+ * `quality`, `sampleRate`, `bitDepth`, `bitrate`, `encrypted`).
  */
 object CombinedJson {
 

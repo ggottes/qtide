@@ -299,6 +299,7 @@ fun HomeScreen(
                                 when (copyTarget) {
                                     TargetApp.MOCHY -> listOf(links.mochy)
                                     TargetApp.BITCHORD -> listOf(links.bitchord, links.shareCode)
+                                    TargetApp.LASTWAVE -> listOf(links.lastwave)
                                 }
                             }
                             copyAction.copyWithMessage(lines.joinToString("\n"), linksCopiedMsg)

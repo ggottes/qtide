@@ -37,6 +37,7 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
         fun of(target: TargetApp): BrandGlyph = when (target) {
             TargetApp.MOCHY -> MOCHY
             TargetApp.BITCHORD -> BITCHORD
+            TargetApp.LASTWAVE -> LASTWAVE
         }
     }
 }

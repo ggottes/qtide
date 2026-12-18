@@ -98,7 +98,7 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         set(value) = edited { it.putBoolean(KEY_DYNAMIC_COLOR, value) }
 
-    /** Selected target app checkboxes (Mochy / BitChord); both may be on. */
+    /** Selected target app checkboxes (Mochy / BitChord / LastWave); any combination may be on. */
     var targetMochy: Boolean
         get() = prefs.getBoolean(KEY_TARGET_MOCHY, false)
         set(value) = edited { it.putBoolean(KEY_TARGET_MOCHY, value) }
@@ -106,6 +106,10 @@ class SettingsStore(context: Context) {
     var targetBitchord: Boolean
         get() = prefs.getBoolean(KEY_TARGET_BITCHORD, false)
         set(value) = edited { it.putBoolean(KEY_TARGET_BITCHORD, value) }
+
+    var targetLastWave: Boolean
+        get() = prefs.getBoolean(KEY_TARGET_LASTWAVE, false)
+        set(value) = edited { it.putBoolean(KEY_TARGET_LASTWAVE, value) }
 
     /** Service slugs picked in onboarding (non-secret). */
     var servicesWanted: Set<String>
@@ -205,6 +209,7 @@ class SettingsStore(context: Context) {
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         private const val KEY_TARGET_MOCHY = "target_mochy"
         private const val KEY_TARGET_BITCHORD = "target_bitchord"
+        private const val KEY_TARGET_LASTWAVE = "target_lastwave"
         private const val KEY_SERVICES_WANTED = "services_wanted"
         private const val KEY_ONBOARDING_TARGETS_DONE = "onboarding_targets_done"
         private const val KEY_CONNECTIONS_ONBOARDED = "connections_onboarded"

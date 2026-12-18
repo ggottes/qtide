@@ -152,10 +152,7 @@ fun TargetSelectRow(
     highlightSelected: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val glyph = when (target) {
-        TargetApp.MOCHY -> BrandGlyph.MOCHY
-        TargetApp.BITCHORD -> BrandGlyph.BITCHORD
-    }
+    val glyph = BrandGlyph.of(target)
     val bitmap = remember(installed?.packageName) {
         runCatching { installed?.icon?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
     }

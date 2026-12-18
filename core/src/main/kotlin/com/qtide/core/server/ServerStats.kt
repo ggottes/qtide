@@ -131,7 +131,11 @@ class ServerStats(
         val rest = if (path.startsWith(prefix)) path.substring(prefix.length) else path.trimStart('/')
         if (rest == "health") return null to "health"
         if (rest.startsWith("audio/")) return audioService to "audio"
-        val body = if (rest.startsWith("bc/")) rest.removePrefix("bc/") else rest
+        val body = when {
+            rest.startsWith("bc/") -> rest.removePrefix("bc/")
+            rest.startsWith("lw/") -> rest.removePrefix("lw/")
+            else -> rest
+        }
         val slash = body.indexOf('/')
         if (slash <= 0) return null to "other"
         val service = Service.fromSlug(body.substring(0, slash))

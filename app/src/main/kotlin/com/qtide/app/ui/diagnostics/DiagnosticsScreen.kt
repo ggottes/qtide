@@ -705,6 +705,7 @@ fun DiagnosticsScreen(
                     val links = LinkFactory.serviceLinks(pathKey, svc, port)
                     CopyRow("${stringResource(R.string.home_mochy_link)} · ${svc.slug}", links.mochy, copyAction)
                     CopyRow("${stringResource(R.string.home_bitchord_link)} · ${svc.slug}", links.bitchord, copyAction)
+                    CopyRow("${stringResource(R.string.home_lastwave_link)} · ${svc.slug}", links.lastwave, copyAction)
                     CopyRow("${stringResource(R.string.home_share_code)} · ${svc.slug}", links.shareCode, copyAction)
                 }
             }

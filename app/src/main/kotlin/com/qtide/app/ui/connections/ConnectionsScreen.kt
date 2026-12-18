@@ -86,10 +86,11 @@ internal fun shortLink(full: String, max: Int = 44): String {
 
 internal fun glyphFor(target: TargetApp): BrandGlyph = BrandGlyph.of(target)
 
-/** Default tab target: the first stored target (Mochy wins when both are selected). */
+/** Default tab target: the first stored target (Mochy, then BitChord, then LastWave). */
 internal fun defaultTarget(settings: SettingsStore): TargetApp = when {
     settings.targetMochy -> TargetApp.MOCHY
     settings.targetBitchord -> TargetApp.BITCHORD
+    settings.targetLastWave -> TargetApp.LASTWAVE
     else -> TargetApp.MOCHY
 }
 
@@ -323,6 +324,13 @@ private fun ServiceLinkBlock(
                     label = stringResource(R.string.home_share_code),
                 )
             }
+            TargetApp.LASTWAVE -> LinkCodeRow(
+                value = links.lastwave,
+                onCopy = {
+                    copyAction.copyWithMessage(links.lastwave, linkCopiedMsg)
+                    onCopied()
+                },
+            )
         }
     }
 }
@@ -337,6 +345,10 @@ private fun GuideSteps(target: TargetApp) {
         TargetApp.BITCHORD -> listOf(
             R.string.connections_guide_bitchord_1,
             R.string.connections_guide_bitchord_2,
+        )
+        TargetApp.LASTWAVE -> listOf(
+            R.string.connections_guide_lastwave_android,
+            R.string.connections_guide_lastwave_desktop,
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

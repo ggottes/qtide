@@ -27,27 +27,28 @@ enum class Quality(val value: String) {
         }
 
         /**
-         * Parses a `quality` query value (Mochy chip value, BitChord picker value or
-         * download tier such as `HIGH`/`LOW`). Unknown values fall back safely:
+         * Parses a `quality` query value (Mochy chip value, BitChord picker value, LastWave
+         * tier or download tier such as `HIGH`/`LOW`). `atmos` is accepted as "best tier,
+         * immersive when the caller also asks for Atmos". Unknown values fall back safely:
          * Qobuz -> lossless, the others -> service default.
          */
         fun parse(service: Service, raw: String?): Quality {
             val key = normalise(raw) ?: return defaultFor(service)
             return when (service) {
                 Service.DEEZER -> when (key) {
-                    "lossless", "flac", "hi-fi", "hifi", "cd" -> LOSSLESS
+                    "lossless", "flac", "hi-fi", "hifi", "cd", "atmos" -> LOSSLESS
                     "high", "mp3_320", "mp3-320", "320", "normal", "standard" -> HIGH
                     "low", "mp3_128", "mp3-128", "128", "min", "data-saver", "datasaver", "saver" -> LOW
                     else -> defaultFor(service)
                 }
                 Service.QOBUZ -> when (key) {
-                    "hires", "hi-res", "hi_res", "24", "24bit", "24-bit" -> HIRES
+                    "hires", "hi-res", "hi_res", "24", "24bit", "24-bit", "atmos" -> HIRES
                     "lossless", "cd", "flac", "16", "16bit", "16-bit" -> LOSSLESS
                     // No lossy Qobuz tiers in v1: anything else (high/low/...) falls back to lossless.
                     else -> LOSSLESS
                 }
                 Service.TIDAL -> when (key) {
-                    "hires", "hi-res", "hi_res", "hi_res_lossless", "hireslossless", "24" -> HIRES
+                    "hires", "hi-res", "hi_res", "hi_res_lossless", "hireslossless", "24", "atmos" -> HIRES
                     "lossless", "cd", "flac" -> LOSSLESS
                     "high", "aac320", "aac_320", "320", "normal", "standard" -> HIGH
                     "low", "aac96", "aac_96", "96", "min", "data-saver", "datasaver", "saver" -> LOW

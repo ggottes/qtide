@@ -6,8 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 
 /**
- * The two applications Qtide serves. Package candidates are ordered by preference:
- * release > profileable > debug > benchmark.
+ * The three applications Qtide serves (Mochy, BitChord, LastWave). Package candidates
+ * are ordered by preference: release > profileable > debug > benchmark.
  */
 enum class TargetApp(val label: String, val packageCandidates: List<String>) {
     MOCHY(
@@ -26,6 +26,10 @@ enum class TargetApp(val label: String, val packageCandidates: List<String>) {
             "com.dev.bitchord",
             "com.dev.bitchord.benchmark",
         ),
+    ),
+    LASTWAVE(
+        label = "LastWave",
+        packageCandidates = listOf("com.lastwave.app"),
     ),
     ;
 
