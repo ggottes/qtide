@@ -63,7 +63,12 @@ Before opening a pull request, run at least:
 - `app/` — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
   (`service/`), encrypted secret storage (`data/`), in-app browser sign-in for Deezer and Qobuz
   (`web/`), target app definitions and link generation (`util/`).
-- `docs/` — user documentation in English, plus brand assets under `docs/assets/`.
+- `docs/` — user documentation in English, the GitHub Pages site (`docs/index.html`,
+  `docs/setup.html`, `docs/troubleshooting.html`, `docs/privacy.html`) and brand assets under
+  `docs/assets/`. The three documentation pages are generated from `docs/SETUP.md`,
+  `docs/TROUBLESHOOTING.md` and `docs/PRIVACY.md` with `node tools/build-site-docs.mjs`; edit
+  the Markdown files and re-run the script instead of editing the HTML by hand. The site loads
+  Material 3 Expressive web components from `materialwebunofficial.github.io` (GitHub Pages).
 
 ## Coding guidelines
 

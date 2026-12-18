@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="docs/assets/qtide-icon.png" alt="Qtide app icon" width="104" height="104">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qtide-logo.png">
-  <img src="docs/assets/qtide-logo-light.png" alt="Qtide" width="300">
+  <img src="docs/assets/qtide-logo-light.png" alt="Qtide" width="320">
 </picture>
 
 ### Your music accounts, bridged to the apps you already use
@@ -11,11 +13,12 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz** and **Ti
 on your phone and serves them to **Mochy**, **BitChord** and **LastWave** through a local server
 running only on `127.0.0.1:8765`.
 
-[![License](https://img.shields.io/badge/license-GPLv3-blue?style=for-the-badge&labelColor=0d1117)](LICENSE)
-[![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=0d1117&logo=android&logoColor=white)](#requirements)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&labelColor=0d1117&logo=kotlin&logoColor=white)](#architecture)
+[![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-7658F5?style=for-the-badge&labelColor=0B0F14)](https://ggottes.github.io/qtide/)
+[![License](https://img.shields.io/badge/license-GPLv3-2BD4C4?style=for-the-badge&labelColor=0B0F14)](LICENSE)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=white)](#requirements)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&labelColor=0B0F14&logo=kotlin&logoColor=white)](#architecture)
 
-[**Install**](#install) · [**Features**](#features) · [**Supported apps**](#supported-apps) · [**Privacy**](#privacy-and-security) · [**Docs**](#documentation) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer--legal)
+[**Website**](https://ggottes.github.io/qtide/) · [**Install**](#install) · [**Features**](#features) · [**Supported apps**](#supported-apps) · [**Privacy**](#privacy-and-security) · [**Docs**](#documentation) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer--legal)
 
 <br>
 
@@ -122,16 +125,21 @@ running only on `127.0.0.1:8765`.
 
 <h2><a id="install"></a>Install</h2>
 
-<a href="https://github.com/ggottes/qtide/releases">
-  <img src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&labelColor=0d1117&logo=android&logoColor=white" alt="Download for Android">
+<a href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk">
+  <img src="https://img.shields.io/badge/Download-Universal%20APK-7658F5?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=2BD4C4" alt="Download the universal APK">
 </a>
+<a href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk">
+  <img src="https://img.shields.io/badge/Download-ARM64%20APK-2BD4C4?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=0B0F14" alt="Download the ARM64 APK">
+</a>
+
+[**Download page**](https://ggottes.github.io/qtide/#download) · [**All releases**](https://github.com/ggottes/qtide/releases)
 
 </div>
 
-Grab the latest signed APK from the [Releases](https://github.com/ggottes/qtide/releases) page:
-`qtide_universal.apk` works on every device, `qtide_arm64-v8a.apk` is the smaller arm64-only
-build. Sideloading requires enabling **Install unknown apps** for the app you use to open the
-APK.
+Grab the latest signed APK from the [Releases](https://github.com/ggottes/qtide/releases) page
+(or the [download page](https://ggottes.github.io/qtide/#download)): `qtide_universal.apk` works
+on every device, `qtide_arm64-v8a.apk` is the smaller arm64-only build. Sideloading requires
+enabling **Install unknown apps** for the app you use to open the APK.
 
 1. **Install Qtide** and open it.
 2. Follow the onboarding wizard: choose your language, pick your target apps, select your
@@ -144,8 +152,8 @@ APK.
    URL → Test connection).
 
 Full step-by-step instructions, including sign-in help for each service:
-**[Setup Guide](docs/SETUP.md)** · **Something not working?**
-**[Troubleshooting](docs/TROUBLESHOOTING.md)**
+**[Setup Guide](https://ggottes.github.io/qtide/setup.html)** · **Something not working?**
+**[Troubleshooting](https://ggottes.github.io/qtide/troubleshooting.html)**
 
 ### Requirements
 
@@ -197,7 +205,7 @@ The `/health` endpoint needs no key and only reports that the server is running.
   `qobuz.com` over HTTPS; file access is off and cookies are cleared when you leave). The
   Deezer password is never stored or logged.
 
-Read the full [Privacy and Security Note](docs/PRIVACY.md).
+Read the full [Privacy and Security Note](https://ggottes.github.io/qtide/privacy.html).
 
 ---
 
@@ -207,10 +215,13 @@ Read the full [Privacy and Security Note](docs/PRIVACY.md).
 
 </div>
 
-- [Setup Guide](docs/SETUP.md) — install, onboarding, account sign-ins, Mochy / BitChord /
-  LastWave setup and post-install checklist
-- [Troubleshooting](docs/TROUBLESHOOTING.md) — server, account, addon, playback and cache issues
-- [Privacy and Security](docs/PRIVACY.md) — what is stored, where, and how it is protected
+- [Setup Guide](https://ggottes.github.io/qtide/setup.html) — install, onboarding, account
+  sign-ins, Mochy / BitChord / LastWave setup and post-install checklist
+- [Troubleshooting](https://ggottes.github.io/qtide/troubleshooting.html) — server, account,
+  addon, playback and cache issues
+- [Privacy and Security](https://ggottes.github.io/qtide/privacy.html) — what is stored, where,
+  and how it is protected
+- [Website](https://ggottes.github.io/qtide/) — downloads, features and documentation
 - [Contributing](CONTRIBUTING.md) — development setup, coding and localization guidelines
 - [Changelog](CHANGELOG.md) — version history
 

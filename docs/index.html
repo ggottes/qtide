@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Qtide — Your music accounts, bridged to the apps you already use</title>
+  <meta name="description" content="Qtide keeps your Deezer, Qobuz and Tidal accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server that only listens on 127.0.0.1:8765.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fef7ff">
+  <meta property="og:title" content="Qtide — Your music accounts, bridged to the apps you already use">
+  <meta property="og:description" content="Open-source Android app that bridges your own Deezer, Qobuz and Tidal accounts to Mochy, BitChord and LastWave — entirely on your phone.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ggottes.github.io/qtide/">
+  <meta property="og:image" content="https://ggottes.github.io/qtide/assets/qtide-icon.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/qtide-icon.png">
+  <script>
+    (function () {
+      var mode = 'light';
+      try {
+        var saved = localStorage.getItem('qtide-theme');
+        if (saved === 'light' || saved === 'dark') mode = saved;
+        else if (matchMedia('(prefers-color-scheme: dark)').matches) mode = 'dark';
+      } catch (e) { /* storage can be blocked */ }
+      document.documentElement.setAttribute('data-theme', mode);
+    })();
+  </script>
+  <link rel="preconnect" href="https://materialwebunofficial.github.io" crossorigin>
+  <link rel="stylesheet" href="https://materialwebunofficial.github.io/dist/tokens.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script type="module" src="https://materialwebunofficial.github.io/dist/md3-expressive.esm.js"></script>
+  <script type="module" src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <md-expressive-theme id="qtide-theme" global primary-seed="#7658F5" color-mode="light" palette-variant="vibrant">
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="index.html" aria-label="Qtide home">
+          <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
+          <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#supported-apps">Supported apps</a>
+          <a href="#docs">Docs</a>
+          <a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <div class="site-header__actions">
+          <md-icon-button data-theme-toggle icon="dark_mode" aria-label="Switch to dark theme"></md-icon-button>
+          <md-button class="nav-cta" variant="filled" size="s" icon="download" href="#download">Download</md-button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero__grid">
+          <div class="hero__copy">
+            <span class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>Open source · GPLv3 · Android 8.0+</span>
+            <h1 id="hero-title">Your music accounts, bridged to the <span class="text-gradient">apps you already use</span></h1>
+            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong> and <strong>Tidal</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server that only listens on <code>127.0.0.1:8765</code>.</p>
+            <div class="hero__actions">
+              <md-button variant="filled" size="m" icon="download" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk">Download universal APK</md-button>
+              <md-button variant="tonal" size="m" icon="download" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk">ARM64 APK</md-button>
+              <md-button variant="text" size="m" trailing-icon="arrow_forward" href="setup.html">Setup guide</md-button>
+            </div>
+            <ul class="hero__meta" role="list">
+              <li><span class="material-symbols-rounded" aria-hidden="true">new_releases</span><span data-latest-version>v1.3.2</span>&nbsp;latest release</li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">download</span><span data-release-size="universal">17.2 MB</span></li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">verified</span>Signed APK</li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">lock</span>On-device only</li>
+            </ul>
+          </div>
+          <div class="hero__visual">
+            <div class="device" role="img" aria-label="Diagram: Deezer, Qobuz and Tidal accounts on the phone are bridged through Qtide's local server at 127.0.0.1:8765 to Mochy, BitChord and LastWave.">
+              <div class="device__halo" aria-hidden="true"></div>
+              <div class="device__frame">
+                <div class="device__head">
+                  <img class="device__app" src="assets/qtide-icon.png" alt="" width="52" height="52">
+                  <div class="device__titles">
+                    <strong>Qtide</strong>
+                    <span class="device__status"><span class="device__status-dot" aria-hidden="true"></span>Server running</span>
+                  </div>
+                </div>
+                <div class="device__addr"><span class="material-symbols-rounded" aria-hidden="true">lock</span>127.0.0.1:8765</div>
+                <p class="device__label">Your accounts</p>
+                <div class="device__row">
+                  <span class="device__tile"><img src="assets/services/deezer.svg" alt="" width="34" height="34">Deezer</span>
+                  <span class="device__tile"><img src="assets/services/qobuz.svg" alt="" width="34" height="34">Qobuz</span>
+                  <span class="device__tile"><img src="assets/services/tidal.svg" alt="" width="34" height="34">Tidal</span>
+                </div>
+                <div class="flow" aria-hidden="true">
+                  <span class="flow__line"></span>
+                  <span class="flow__badge"><span class="material-symbols-rounded">bolt</span></span>
+                  <span class="flow__line flow__line--out"></span>
+                </div>
+                <p class="device__label">Target apps</p>
+                <div class="device__row">
+                  <span class="device__tile"><img src="assets/apps/mochy.svg" alt="" width="34" height="34">Mochy</span>
+                  <span class="device__tile"><img src="assets/apps/bitchord.svg" alt="" width="34" height="34">BitChord</span>
+                  <span class="device__tile"><img src="assets/apps/lastwave.svg" alt="" width="34" height="34">LastWave</span>
+                </div>
+                <div class="device__tags"><span class="tag">Search</span><span class="tag">Stream</span><span class="tag">Seek</span><span class="tag">Download</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="section-head__eyebrow">Features</p>
+            <h2 id="features-title">Everything stays on your phone</h2>
+            <p>One foreground service bridges your own accounts to the apps you use — with a private path key, a full quality ladder and no cloud in between.</p>
+          </div>
+          <div class="card-grid card-grid--features">
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">phone_alt</span></span>
+              <h3>Runs on your phone</h3>
+              <p>A foreground service serves a loopback-only HTTP server at <code>127.0.0.1:8765</code>. Nothing is exposed to the internet or other devices.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">extension</span></span>
+              <h3>One link per service, per app</h3>
+              <p>Mochy, BitChord and LastWave each get the link format they expect, with the same accounts and quality ladder behind them.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">lock</span></span>
+              <h3>Private path key</h3>
+              <p>Every endpoint lives under a random 32-character path key generated on first launch; requests with an unknown key get a <code>404</code>.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">waves</span></span>
+              <h3>Full quality ladder</h3>
+              <p>FLAC and Hi-Res where your account and the track allow it: Tidal Hi-Res and Dolby Atmos, Qobuz up to 24-bit, Deezer HiFi FLAC, with AAC/MP3 fallbacks.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">play_circle</span></span>
+              <h3>Search, stream and seek</h3>
+              <p>HTTP Range seeking, cached audio to replay without re-downloading, and BitChord downloads with on-the-fly Deezer decryption. Previews are never played.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">verified</span></span>
+              <h3>Encrypted and device-only</h3>
+              <p>Secrets are AES-GCM encrypted with a key held by Android Keystore, backups are disabled, logs mask passwords and tokens, and there are no analytics or ads.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">tune</span></span>
+              <h3>Material 3 Expressive</h3>
+              <p>Dynamic color on Android 12+, Light, Dark and System themes, a guided seven-step onboarding and complete English and Türkçe localization.</p>
+            </md-card>
+            <md-card variant="filled" class="feature-card">
+              <span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">bug_report</span></span>
+              <h3>Diagnostics built in</h3>
+              <p>Per-service search, stream, Range and auth tests, live server statistics, recent errors and a secret-masked support report.</p>
+            </md-card>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="supported-apps" aria-labelledby="supported-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="section-head__eyebrow">Supported apps &amp; services</p>
+            <h2 id="supported-title">Works with the apps you already use</h2>
+            <p>No changes to the target apps: they connect as a module or addon and keep working as they are. Connect any combination of the three services — each one is optional.</p>
+          </div>
+
+          <h3 class="sub-heading">Target apps</h3>
+          <div class="entity-grid">
+            <md-card variant="outlined" class="entity-card">
+              <div class="entity-card__inner">
+                <span class="entity-card__icon"><img src="assets/apps/mochy.svg" alt="" width="48" height="48"></span>
+                <div class="entity-card__body">
+                  <h3>Mochy</h3>
+                  <p>Turn on <strong>Settings → Security &amp; privacy → Allow HTTP</strong>, then add the link in <strong>Settings → Modules → Add a module</strong>.</p>
+                  <div class="entity-sub"><span class="tag">Modules</span><span class="tag">Allow HTTP first</span></div>
+                </div>
+              </div>
+            </md-card>
+            <md-card variant="outlined" class="entity-card">
+              <div class="entity-card__inner">
+                <span class="entity-card__icon"><img src="assets/apps/bitchord.svg" alt="" width="48" height="48"></span>
+                <div class="entity-card__body">
+                  <h3>BitChord</h3>
+                  <p>Add the link or share code in <strong>Settings → Sources → Add an addon</strong>. Downloads work with on-the-fly Deezer decryption.</p>
+                  <div class="entity-sub"><span class="tag">Sources → Add an addon</span><span class="tag">Share code</span></div>
+                </div>
+              </div>
+            </md-card>
+            <md-card variant="outlined" class="entity-card">
+              <div class="entity-card__inner">
+                <span class="entity-card__icon"><img src="assets/apps/lastwave.svg" alt="" width="48" height="48"></span>
+                <div class="entity-card__body">
+                  <h3>LastWave</h3>
+                  <p>Android: <strong>Provider Modules → Addon URL → Test connection</strong>. Desktop: <strong>Settings → Sources → Add addon</strong>.</p>
+                  <div class="entity-sub"><span class="tag">Provider Modules</span><span class="tag">Android &amp; desktop</span></div>
+                </div>
+              </div>
+            </md-card>
+          </div>
+
+          <h3 class="sub-heading">Services <span class="sub-heading__note">bring your own accounts</span></h3>
+          <div class="entity-grid">
+            <md-card variant="outlined" class="entity-card">
+              <div class="entity-card__inner">
+                <span class="entity-card__icon"><img src="assets/services/deezer.svg" alt="" width="48" height="48"></span>
+                <div class="entity-card__body">
+                  <h3>Deezer</h3>
+                  <p>FLAC on HiFi accounts with MP3 fallback. Sign in through Deezer's own login page, or use e-mail and password or an ARL under Other methods.</p>
+                  <div class="entity-sub"><span class="tag">HiFi FLAC</span><span class="tag">ARL sign-in</span></div>
+                </div>
+              </div>
+            </md-card>
+            <md-card variant="outlined" class="entity-card">
+              <div class="entity-card__inner">
+                <span class="entity-card__icon"><img src="assets/services/qobuz.svg" alt="" width="48" height="48"></span>
+                <div class="entity-card__body">
+                  <h3>Qobuz</h3>
+                  <p>FLAC 16/44.1 and up to 24-bit on Studio accounts. Sign in through Qobuz's own login page or paste a user token.</p>
+                  <div class="entity-sub"><span class="tag">Up to 24-bit</span><span class="tag">User token</span></div>
+                </div>
+              </div>
+            </md-card>
+            <md-card variant="outlined" class="entity-card">
+              <div class="entity-card__inner">
+                <span class="entity-card__icon"><img src="assets/services/tidal.svg" alt="" width="48" height="48"></span>
+                <div class="entity-card__body">
+                  <h3>Tidal</h3>
+                  <p>FLAC and Hi-Res, Dolby Atmos via DASH and AAC fallback. Sign in with a device code at <code>link.tidal.com</code> or paste a refresh token.</p>
+                  <div class="entity-sub"><span class="tag">Hi-Res</span><span class="tag">Dolby Atmos</span></div>
+                </div>
+              </div>
+            </md-card>
+          </div>
+        </div>
+      </section>
+
+      <section class="block block--flush-top" id="how-it-works" aria-labelledby="how-title">
+        <div class="wrap">
+          <div class="panel">
+            <div class="section-head">
+              <p class="section-head__eyebrow">How it works</p>
+              <h2 id="how-title">From APK to first track in four steps</h2>
+            </div>
+            <div class="steps">
+              <div class="step">
+                <span class="step__num" aria-hidden="true">1</span>
+                <h3>Install Qtide</h3>
+                <p>Download the signed universal or ARM64 APK and sideload it. Android 8.0 or newer is required.</p>
+              </div>
+              <div class="step">
+                <span class="step__num" aria-hidden="true">2</span>
+                <h3>Pick apps &amp; sign in</h3>
+                <p>Choose your target apps and services in the onboarding wizard, then sign in to your own accounts. Anything can be skipped and done later.</p>
+              </div>
+              <div class="step">
+                <span class="step__num" aria-hidden="true">3</span>
+                <h3>Copy your links</h3>
+                <p>Open the <strong>Add-ons</strong> tab and copy the link box for each service and target app — every link carries your private path key.</p>
+              </div>
+              <div class="step">
+                <span class="step__num" aria-hidden="true">4</span>
+                <h3>Connect &amp; play</h3>
+                <p>Paste the link into Mochy, BitChord or LastWave. For Mochy, enable <strong>Allow HTTP</strong> in Settings → Security &amp; privacy first.</p>
+              </div>
+            </div>
+            <div class="panel__actions">
+              <md-button variant="filled" size="m" icon="menu_book" href="setup.html">Read the setup guide</md-button>
+              <md-button variant="tonal" size="m" icon="help" href="troubleshooting.html">Troubleshooting</md-button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="docs" aria-labelledby="docs-title">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="section-head__eyebrow">Documentation</p>
+            <h2 id="docs-title">Guides, fixes and the fine print</h2>
+            <p>Short, practical docs that match the app — from first launch to support reports.</p>
+          </div>
+          <div class="doc-grid">
+            <a class="doc-link" href="setup.html">
+              <md-card variant="elevated" class="doc-card">
+                <div class="doc-card__top"><span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">menu_book</span></span><span class="material-symbols-rounded doc-card__arrow" aria-hidden="true">arrow_forward</span></div>
+                <h3>Setup Guide</h3>
+                <p>Install Qtide, complete onboarding, sign in to Deezer, Qobuz and Tidal, and add the links in Mochy, BitChord and LastWave.</p>
+              </md-card>
+            </a>
+            <a class="doc-link" href="troubleshooting.html">
+              <md-card variant="elevated" class="doc-card">
+                <div class="doc-card__top"><span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">help</span></span><span class="material-symbols-rounded doc-card__arrow" aria-hidden="true">arrow_forward</span></div>
+                <h3>Troubleshooting</h3>
+                <p>Fixes for the most common server, account, addon, playback and cache problems.</p>
+              </md-card>
+            </a>
+            <a class="doc-link" href="privacy.html">
+              <md-card variant="elevated" class="doc-card">
+                <div class="doc-card__top"><span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">lock</span></span><span class="material-symbols-rounded doc-card__arrow" aria-hidden="true">arrow_forward</span></div>
+                <h3>Privacy &amp; Security</h3>
+                <p>What Qtide stores, where it lives and how it is protected — on your phone only.</p>
+              </md-card>
+            </a>
+            <a class="doc-link" href="https://github.com/ggottes/qtide/blob/main/CHANGELOG.md" target="_blank" rel="noopener">
+              <md-card variant="elevated" class="doc-card">
+                <div class="doc-card__top"><span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">history</span></span><span class="material-symbols-rounded doc-card__arrow" aria-hidden="true">open_in_new</span></div>
+                <h3>Changelog</h3>
+                <p>Version history for every Qtide release, from new features to playback fixes.</p>
+              </md-card>
+            </a>
+            <a class="doc-link" href="https://github.com/ggottes/qtide/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">
+              <md-card variant="elevated" class="doc-card">
+                <div class="doc-card__top"><span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">code</span></span><span class="material-symbols-rounded doc-card__arrow" aria-hidden="true">open_in_new</span></div>
+                <h3>Contributing</h3>
+                <p>Development setup, coding conventions and localization guidelines for contributors.</p>
+              </md-card>
+            </a>
+            <a class="doc-link" href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">
+              <md-card variant="elevated" class="doc-card">
+                <div class="doc-card__top"><span class="icon-bubble" aria-hidden="true"><span class="material-symbols-rounded">terminal</span></span><span class="material-symbols-rounded doc-card__arrow" aria-hidden="true">open_in_new</span></div>
+                <h3>Source on GitHub</h3>
+                <p>Browse the Kotlin source, report an issue or follow the project on GitHub.</p>
+              </md-card>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="block block--flush-top" id="download" aria-labelledby="download-title">
+        <div class="wrap">
+          <md-theme class="cta-theme" color-mode="dark" primary-seed="#7658F5" palette-variant="vibrant">
+            <div class="cta">
+              <div class="cta__glow" aria-hidden="true"></div>
+              <img class="cta__icon" src="assets/qtide-icon.png" alt="" width="84" height="84">
+              <h2 id="download-title">Ready to bridge your music?</h2>
+              <p>Download the latest signed release (<span data-latest-version>v1.3.2</span>), connect your own accounts and start playing in the apps you already use.</p>
+              <div class="cta__actions">
+                <md-button variant="filled" size="m" icon="download" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk">Download universal APK</md-button>
+                <md-button variant="outlined" size="m" icon="download" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk">ARM64 APK</md-button>
+              </div>
+              <div class="cta__links">
+                <a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">new_releases</span>All releases</a>
+                <a href="https://github.com/ggottes/qtide/releases/latest" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">description</span>Release notes &amp; checksums</a>
+                <a href="setup.html"><span class="material-symbols-rounded" aria-hidden="true">menu_book</span>Setup guide</a>
+              </div>
+            </div>
+          </md-theme>
+        </div>
+      </section>
+
+      <section class="legal" aria-labelledby="legal-title">
+        <div class="wrap">
+          <div class="panel legal__panel">
+            <h2 id="legal-title">Independent project</h2>
+            <p>Qtide is not affiliated with, endorsed by or supported by Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal. It does not host or provide any content; it only bridges the streams of the services you are signed in to with your own accounts to apps running on your own device. Complying with the terms of service of your accounts is your responsibility.</p>
+            <p><a href="https://github.com/ggottes/qtide/blob/main/README.md#disclaimer--legal" target="_blank" rel="noopener">Read the full disclaimer</a> · <a href="privacy.html">Privacy and Security Note</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="index.html" aria-label="Qtide home">
+              <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
+              <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
+            </a>
+            <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+          </div>
+          <div class="site-footer__cols">
+            <div class="site-footer__col">
+              <h2>Product</h2>
+              <ul>
+                <li><a href="#download">Download</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#supported-apps">Supported apps</a></li>
+                <li><a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">Releases</a></li>
+              </ul>
+            </div>
+            <div class="site-footer__col">
+              <h2>Docs</h2>
+              <ul>
+                <li><a href="setup.html">Setup Guide</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+                <li><a href="privacy.html">Privacy &amp; Security</a></li>
+                <li><a href="https://github.com/ggottes/qtide/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a></li>
+              </ul>
+            </div>
+            <div class="site-footer__col">
+              <h2>Project</h2>
+              <ul>
+                <li><a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="https://github.com/ggottes/qtide/issues" target="_blank" rel="noopener">Issues</a></li>
+                <li><a href="https://github.com/ggottes/qtide/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a></li>
+                <li><a href="https://github.com/ggottes/qtide/blob/main/LICENSE" target="_blank" rel="noopener">GPLv3 License</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="site-footer__bottom">
+          <p>© <span data-year>2026</span> Qtide contributors · Licensed under GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+          <p>Built with <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">Material 3 Expressive web components</a>, hosted on GitHub.</p>
+        </div>
+      </div>
+    </footer>
+  </md-expressive-theme>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Troubleshooting — Qtide</title>
+  <meta name="description" content="Quick fixes for the most common server, account, addon, playback and cache problems.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fef7ff">
+  <meta property="og:title" content="Troubleshooting — Qtide">
+  <meta property="og:description" content="Quick fixes for the most common server, account, addon, playback and cache problems.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ggottes.github.io/qtide/troubleshooting.html">
+  <meta property="og:image" content="https://ggottes.github.io/qtide/assets/qtide-icon.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/qtide-icon.png">
+  <script>
+    (function () {
+      var mode = 'light';
+      try {
+        var saved = localStorage.getItem('qtide-theme');
+        if (saved === 'light' || saved === 'dark') mode = saved;
+        else if (matchMedia('(prefers-color-scheme: dark)').matches) mode = 'dark';
+      } catch (e) { /* storage can be blocked */ }
+      document.documentElement.setAttribute('data-theme', mode);
+    })();
+  </script>
+  <link rel="preconnect" href="https://materialwebunofficial.github.io" crossorigin>
+  <link rel="stylesheet" href="https://materialwebunofficial.github.io/dist/tokens.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script type="module" src="https://materialwebunofficial.github.io/dist/md3-expressive.esm.js"></script>
+  <script type="module" src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <md-expressive-theme id="qtide-theme" global primary-seed="#7658F5" color-mode="light" palette-variant="vibrant">
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="index.html" aria-label="Qtide home">
+          <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
+          <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="index.html#features">Features</a>
+          <a href="index.html#supported-apps">Supported apps</a>
+          <a href="index.html#docs" aria-current="page">Docs</a>
+          <a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <div class="site-header__actions">
+          <md-icon-button data-theme-toggle icon="dark_mode" aria-label="Switch to dark theme"></md-icon-button>
+          <md-button class="nav-cta" variant="filled" size="s" icon="download" href="index.html#download">Download</md-button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="doc-hero">
+        <div class="wrap">
+          <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
+          <p class="doc-hero__eyebrow">Documentation · Troubleshooting</p>
+          <h1>Qtide Troubleshooting</h1>
+          <p class="doc-hero__lede">Quick fixes for the most common server, account, addon, playback and cache problems.</p>
+        </div>
+      </div>
+      <div class="wrap doc-layout">
+        <aside class="doc-toc" aria-label="On this page">
+          <p class="doc-toc__title">On this page</p>
+          <ul>
+        <li><a href="#server-and-connection">Server and connection</a></li>
+        <li><a href="#accounts">Accounts</a></li>
+        <li><a href="#bitchord">BitChord</a></li>
+        <li><a href="#playback-and-performance">Playback and performance</a></li>
+        <li><a href="#app-and-onboarding">App and onboarding</a></li>
+        <li><a href="#general">General</a></li>
+          </ul>
+          <div class="doc-toc__edit"><a href="https://github.com/ggottes/qtide/blob/main/docs/TROUBLESHOOTING.md" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
+        </aside>
+        <article class="prose">
+<h2 id="server-and-connection">Server and connection</h2>
+<h3 id="port-8765-is-in-use-by-another-app-portbusy">&quot;Port 8765 is in use by another app&quot; (PortBusy)</h3>
+<ul><li>Another app is holding port 8765. Close that app (or restart the phone) and start the server again in Qtide.</li><li>The port cannot be changed; Mochy, BitChord and LastWave links are tied to this port.</li></ul>
+<h3 id="server-off--server-stopped">Server off / &quot;Server stopped&quot;</h3>
+<ul><li>Tap <strong>Start server</strong> on the server card on Home. The notification should show &quot;Qtide is running&quot;.</li><li>Make sure <strong>Settings → Server → Start when the app opens</strong> is on. If the server does not start by itself after a phone restart (experimental feature), opening Qtide once is enough.</li><li>If battery optimization restricts Qtide: <strong>Settings → About → Show setup wizard again</strong> → repeat <strong>Open battery settings</strong> on the Permissions step, or System Settings → Battery → Qtide → Unrestricted.</li><li>If the title or content sits under the system bar/notification panel: fully close and reopen the app; if the problem persists, note a screenshot (all screens are laid out inside safe areas by <code>QtideScaffold</code>).</li><li>If the connection drops during long background playback: open Qtide and check that the server is <strong>Running</strong>; restart the track.</li></ul>
+<h3 id="mochy-module-does-not-open--could-not-connect">Mochy module does not open / &quot;could not connect&quot;</h3>
+<ol><li>Is Qtide open and the server <strong>Running</strong>?</li><li>Is Mochy → <strong>Settings → Security &amp; privacy → Allow HTTP</strong> on? (If off, Mochy cannot connect to <code>http://127.0.0.1:8765/...</code>.)</li><li>Is the link correct? It must look like <code>http://127.0.0.1:8765/&lt;K&gt;/deezer</code> and end with <code>/deezer</code>, <code>/qobuz</code> or <code>/tidal</code>. Open Qtide's <strong>Add-ons</strong> tab, expand the service and copy the <strong>Mochy link</strong> box.</li><li>Check Diagnostics → the relevant service tests (search/stream/Range) and the <strong>Recent errors</strong> list.</li></ol>
+<h3 id="lastwave-addon-does-not-connect">LastWave addon does not connect</h3>
+<ul><li>The link must use the <code>/lw/</code> prefix: <code>http://127.0.0.1:8765/&lt;K&gt;/lw/deezer</code> (same for <code>qobuz</code> and <code>tidal</code>). The Mochy link (<code>.../&lt;K&gt;/deezer</code>) and the BitChord link (<code>.../&lt;K&gt;/bc/deezer</code>) are different and will not work in LastWave.</li><li>On Android use <strong>Provider Modules → Addon URL → Test connection</strong>; on desktop use <strong>Settings → Sources → Add addon</strong>.</li><li>LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is <strong>Running</strong> and copy the link again (see <a href="#unknown-pathkey--404">Unknown pathKey / 404</a>).</li></ul>
+<h3 id="unknown-pathkey--404">Unknown <code>pathKey</code> / 404</h3>
+<ul><li>The <code>&lt;K&gt;</code> may have changed while copying the link, or app data may have been cleared (<code>pathKey</code> is regenerated after a reinstall). Copy the link from Qtide's <strong>Add-ons</strong> tab again and update the module/addon in Mochy, BitChord or LastWave.</li></ul>
+<h2 id="accounts">Accounts</h2>
+<h3 id="deezer-sign-in-fails">Deezer sign-in fails</h3>
+<p>The sign-in screen shows what happened on every error and at which stage it stopped; the <strong>Stage / Code</strong> line under the message is enough for support (it contains no secrets).</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Shown on screen</th><th scope="col">Meaning / what to do</th></tr></thead><tbody><tr><td>&quot;Incorrect email or password.&quot; (Code 160)</td><td>Wrong e-mail or password. Check the password with the eye icon and re-enter it; after 3 password failures the ARL path is suggested.</td></tr><tr><td>&quot;Deezer refused the sign-in (code 150).&quot;</td><td>Deezer refused this client form (hash/aid mismatch). Use <strong>Sign in with Deezer</strong> on the in-app page, or <strong>Other methods → Sign in with ARL</strong>.</td></tr><tr><td>&quot;Deezer asked for verification (captcha)…&quot;</td><td>Deezer bot protection is active. Use <strong>Sign in with Deezer</strong> (in-app login page) or <strong>Other methods → Sign in with ARL</strong>.</td></tr><tr><td>&quot;Could not reach the Deezer sign-in server (connect.deezer.com)…&quot;</td><td>The network/private DNS is blocking <code>connect.deezer.com</code>. Use <strong>Sign in with Deezer</strong> or an ARL instead.</td></tr><tr><td>&quot;Deezer saw too many attempts…&quot; (Code 429)</td><td>Wait a few minutes and try again.</td></tr><tr><td>&quot;Deezer sign-in timed out…&quot;</td><td>The connection is slow; try again or use <strong>Sign in with Deezer</strong>.</td></tr></tbody></table></div>
+<ul><li><strong>Sign in with Deezer</strong> (main path): Deezer's own login page opens in the in-app browser; you complete e-mail/password, captcha and two-step verification on the page. When sign-in finishes, the session is captured and verified automatically. Social sign-in with Google/Apple/Facebook may not work in this view; use the ARL method for those accounts. Deezer cookies are deleted from the device when you leave the page.</li><li><strong>Other methods → Sign in with email and password</strong>: only the session key (ARL) is stored encrypted on the device; the password is never stored or logged.</li><li><strong>Other methods → Sign in with ARL</strong>: on a computer go to <code>deezer.com</code> → F12 → Application → Cookies → copy the <code>arl</code> value and paste it.</li><li>If it says &quot;Sign-in required again&quot;: Services → Deezer → <strong>Sign in</strong> (or sign in with a new ARL).</li><li>If the plan is not HiFi, MP3 is returned instead of FLAC; this is not an error.</li><li>30-second previews are never used; a preview response is reported as an error.</li><li><code>account</code> logs contain only <code>deezer login: stage=… result=failed code=…</code> lines; e-mail, password, hash, <code>sid</code>, token or ARL are never written to logs.</li></ul>
+<h3 id="qobuz-login-page-does-not-open--token-errors">Qobuz: login page does not open / token errors</h3>
+<ul><li>The main path is <strong>Sign in with Qobuz</strong>: Qobuz's own login page opens in the in-app browser and the session is captured when sign-in finishes. If the page does not open or Qobuz shows a warning, use the token method:</li><li>Sign in to Qobuz in your phone's or computer's browser, open the web player's developer tools → Network, copy the <code>X-User-Auth-Token</code> request header value, then open <strong>Other methods → Paste token</strong> and paste it into the <strong>Qobuz user token</strong> field → <strong>Save</strong>.</li><li>If it says &quot;Qobuz did not accept this token&quot;, copy the token again (make sure it is complete and has no trailing newline).</li></ul>
+<h3 id="tidal-code-expired--confirmation-page-did-not-open">Tidal code expired / confirmation page did not open</h3>
+<ul><li>Tap <strong>Get new code</strong>. Enter the code at <code>link.tidal.com</code> and confirm it; Qtide checks for confirmation itself. The code must be used within a few minutes.</li><li>After confirming, wait a few seconds; &quot;Waiting for approval&quot; disappears and the account becomes connected.</li><li>Alternative: open <strong>Other methods → Paste refresh token</strong> and paste a refresh token.</li></ul>
+<h3 id="account-is-not-connected--sign-in-required-again">Account is not connected / &quot;Sign-in required again&quot;</h3>
+<ul><li>On the service page choose <strong>Sign in</strong>, or <strong>Sign out</strong> and repeat the sign-in.</li><li>Run <strong>Verify account</strong> on the service page; check Diagnostics → the relevant service tests and the <strong>Recent errors</strong> list (contains no secrets).</li></ul>
+<h2 id="bitchord">BitChord</h2>
+<h3 id="outdated-addon">&quot;Outdated addon&quot;</h3>
+<ul><li>BitChord shows this note when it considers the addon manifest (or verification format) too old. Upgrade Qtide to the current version, remove the addon and add it again with the current link/share code from Qtide.</li><li>The manifest cache can be kept for up to 10 minutes; adding the addon again bypasses the cache.</li><li><strong>Settings → Server → Advanced → BitChord authentication (experimental)</strong> should only be enabled if your BitChord version sends signature headers. The Diagnostics → <strong>BitChord auth test</strong> line shows what is going on: the manifest <code>bitchordAuth</code> field and the unauthenticated search request are expected to return 200 (flag off) or 401 <code>missing</code> (flag on).</li></ul>
+<h3 id="bitchord-search-finds-nothing--does-not-play">BitChord search finds nothing / does not play</h3>
+<ul><li>Is the BitChord link in the form <code>.../&lt;K&gt;/bc/deezer</code>? (The Mochy link is <code>.../&lt;K&gt;/deezer</code>; the BitChord addon does not work without <code>/bc</code>.)</li><li>Is the server <strong>Running</strong>? An old <code>.../bc/...</code> link stops working when <code>pathKey</code> changes; add it again from the <strong>Add-ons</strong> tab.</li></ul>
+<h3 id="download-fails">Download fails</h3>
+<ul><li>Check the internet connection; the operation is retried automatically once. If disk space is low, free some up; <strong>Settings → Data → Clear cache</strong> makes room.</li><li>Deezer downloads keep memory usage low even for big FLAC files; if the operation cannot finish in 120 seconds it returns &quot;busy&quot; (503) and can be retried afterwards.</li></ul>
+<h2 id="playback-and-performance">Playback and performance</h2>
+<h3 id="track-stalls--stops-in-the-middle">Track stalls / stops in the middle</h3>
+<ul><li>In Tidal DASH streams the segment URLs belong to the Tidal CDN and may expire; if long tracks stall, restart the track.</li><li>If the server is busy (e.g. several downloads + playback at once) a request may return 503 <code>busy</code>; it recovers on its own after a few seconds.</li><li>If playback stops while the screen is locked, check the battery optimization exemption and the notification permission.</li></ul>
+<h3 id="cache-is-full--i-want-to-free-space">Cache is full / I want to free space</h3>
+<ul><li><strong>Settings → Data → Storage</strong>: shows the limit in MB, file count and used space. When the limit is exceeded, the oldest unused files are deleted.</li><li><strong>Clear cache</strong> deletes all downloaded audio; the track is downloaded again on the next playback.</li></ul>
+<h3 id="tidal-hi-res-track-drops-to-cd">Tidal &quot;Hi-Res&quot; track drops to CD</h3>
+<ul><li>If your account does not support Hi-Res or the track is not Hi-Res, the server uses the highest supported step (CD FLAC or AAC). This is not an error.</li></ul>
+<h2 id="app-and-onboarding">App and onboarding</h2>
+<h3 id="an-app-shows-as-not-installed-in-onboarding">An app shows as &quot;Not installed&quot; in onboarding</h3>
+<ul><li>Tap <strong>Scan again</strong>; the list also rescans automatically when you return from the system settings. Qtide only queries the Mochy, BitChord and LastWave package names with <code>&lt;queries&gt;</code> (no full app list is requested).</li><li>If the app still does not appear you can still select it manually; the links in the <strong>Add-ons</strong> tab work in any case.</li></ul>
+<h3 id="onboarding-says-port-8765-is-in-use-or-the-server-did-not-start-in-3-seconds">Onboarding says &quot;Port 8765 is in use&quot; or the server did not start in 3 seconds</h3>
+<ul><li>Close the other app and tap <strong>Try again</strong>. If you prefer, use <strong>Finish anyway</strong> to complete onboarding and start the server later from Home. Choices and accounts are kept.</li></ul>
+<h3 id="reopening-onboarding--changing-settings">Reopening onboarding / changing settings</h3>
+<ul><li><strong>Settings → About → Show setup wizard again</strong>: target apps, services and connected accounts are pre-filled; accounts are not deleted and a running server is not restarted.</li><li>In the <strong>Add-ons</strong> tab, each service row lists one link box per selected target (Mochy, BitChord, LastWave). Tap <strong>Target apps → Change</strong> to choose which targets are shown; the round buttons above the list open the selected target apps, and the target choice is persistent.</li><li>Other settings live on their own pages: <strong>Settings → General</strong> (theme, dynamic color, language, updates), <strong>Settings → Server</strong> (start switches, Diagnostics, Logs, log file, BitChord authentication), <strong>Settings → Data</strong> (cache, backup, privacy note) and <strong>Settings → About</strong> (help, donate, GitHub, setup wizard, version).</li></ul>
+<h2 id="general">General</h2>
+<h3 id="no-internet">No internet</h3>
+<ul><li>Search and new track resolution do not work; previously downloaded tracks in the cache mostly keep playing. Errors return quickly as 502/504.</li></ul>
+<h3 id="logs--support-report">Logs / support report</h3>
+<ul><li>Diagnostics → <strong>Copy report</strong> (the copy icon in the Results header) masks secrets; you can share the report safely. The <strong>Logs</strong> screen has copy, share and clear actions in its top bar. Still, if you do not want to share your account names, review the lines first.</li></ul>
+        </article>
+      </div>
+      <nav class="wrap doc-next" aria-label="More documentation">
+<a class="doc-next__link doc-next__link--prev" href="setup.html"><span class="doc-next__label"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Previous</span><span class="doc-next__title">Qtide Setup Guide</span></a>
+<a class="doc-next__link doc-next__link--next" href="privacy.html"><span class="doc-next__label">Next<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></span><span class="doc-next__title">Qtide Privacy and Security Note</span></a>
+      </nav>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="index.html" aria-label="Qtide home">
+              <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
+              <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
+            </a>
+            <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+          </div>
+          <div class="site-footer__cols">
+            <div class="site-footer__col">
+              <h2>Product</h2>
+              <ul>
+                <li><a href="index.html#download">Download</a></li>
+                <li><a href="index.html#features">Features</a></li>
+                <li><a href="index.html#supported-apps">Supported apps</a></li>
+                <li><a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">Releases</a></li>
+              </ul>
+            </div>
+            <div class="site-footer__col">
+              <h2>Docs</h2>
+              <ul>
+                <li><a href="setup.html">Setup Guide</a></li>
+                <li><a href="troubleshooting.html">Troubleshooting</a></li>
+                <li><a href="privacy.html">Privacy &amp; Security</a></li>
+                <li><a href="https://github.com/ggottes/qtide/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a></li>
+              </ul>
+            </div>
+            <div class="site-footer__col">
+              <h2>Project</h2>
+              <ul>
+                <li><a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="https://github.com/ggottes/qtide/issues" target="_blank" rel="noopener">Issues</a></li>
+                <li><a href="https://github.com/ggottes/qtide/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a></li>
+                <li><a href="https://github.com/ggottes/qtide/blob/main/LICENSE" target="_blank" rel="noopener">GPLv3 License</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="site-footer__bottom">
+          <p>© <span data-year>2026</span> Qtide contributors · Licensed under GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+          <p>Built with <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">Material 3 Expressive web components</a>, hosted on GitHub.</p>
+        </div>
+      </div>
+    </footer>
+  </md-expressive-theme>
+</body>
+</html>

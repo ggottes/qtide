@@ -16,7 +16,8 @@ the Windows Segoe UI fonts) so the pictures can be regenerated and reviewed:
 | --- | --- |
 | `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `ic_launcher_background.xml` | Adaptive launcher icon (`mipmap-anydpi-v26/ic_launcher*.xml`): white mark on a violet gradient, same geometry as the script |
 | `docs/assets/qtide-icon.png` (512²) | Preview of the launcher icon |
-| `docs/assets/qtide-logo.png` / `qtide-logo-light.png` (580×216, transparent) | README wordmark for dark / light backgrounds |
+| `docs/assets/qtide-logo.png` / `qtide-logo-light.png` (580×216, transparent) | README and website wordmark for dark / light backgrounds |
+| `docs/favicon.svg` | Website favicon — the same mark on the violet gradient squircle |
 | `docs/assets/mochy/icon-{deezer,qobuz,tidal,pool}.png` (512²) | Mochy web-module icons |
 | `docs/assets/mochy/banner.png` (1200×600) | Mochy web-module banner (bottom third kept calm) |
 
