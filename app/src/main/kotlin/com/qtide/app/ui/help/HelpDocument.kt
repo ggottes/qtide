@@ -70,18 +70,29 @@ object HelpDocument {
         return topics
     }
 
-    /** Entries whose title/body contains [query]; a topic title hit returns all its entries. */
+    /**
+     * Entries whose title/body contains [query]; a hit in the topic title or its intro
+     * returns all entries of that topic.
+     */
     fun search(topics: List<HelpTopic>, query: String): List<HelpMatch> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         return topics.flatMap { topic ->
-            if (topic.title.contains(q, ignoreCase = true)) {
+            val introHit = topic.intro.isNotBlank() && plain(topic.intro).contains(q, ignoreCase = true)
+            if (topic.title.contains(q, ignoreCase = true) || introHit) {
                 topic.items.map { HelpMatch(topic.title, it) }
             } else {
                 topic.items
                     .filter { it.plainText.contains(q, ignoreCase = true) }
                     .map { HelpMatch(topic.title, it) }
             }
+        }
+    }
+
+    private fun plain(markdown: String): String = buildString {
+        for (block in MarkdownParser.parse(markdown)) {
+            append(MarkdownParser.plain(block.spans))
+            append(' ')
         }
     }
 }

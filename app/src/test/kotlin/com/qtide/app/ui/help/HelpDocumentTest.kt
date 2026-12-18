@@ -46,6 +46,7 @@ class HelpDocumentTest {
         assertEquals(listOf("Port busy"), HelpDocument.search(topics, "port").map { it.item.title })
         assertEquals(listOf("Deezer sign-in"), HelpDocument.search(topics, "web page").map { it.item.title })
         assertEquals(2, HelpDocument.search(topics, "Server and connection").size)
+        assertEquals(2, HelpDocument.search(topics, "Short intro").size)
         assertTrue(HelpDocument.search(topics, "  ").isEmpty())
         assertTrue(HelpDocument.search(topics, "zzzz").isEmpty())
     }

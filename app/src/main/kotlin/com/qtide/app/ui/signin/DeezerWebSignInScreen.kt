@@ -111,7 +111,12 @@ fun DeezerWebSignInScreen(
                         ) {
                             Text(stringResource(R.string.signin_deezer_retry))
                         }
-                        TextButton(onClick = onBack) {
+                        TextButton(
+                            onClick = {
+                                viewModel.cancel()
+                                onBack()
+                            },
+                        ) {
                             Text(stringResource(R.string.signin_deezer_web_close))
                         }
                     }

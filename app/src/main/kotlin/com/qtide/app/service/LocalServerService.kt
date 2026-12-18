@@ -90,16 +90,17 @@ class LocalServerService : Service() {
         updateNotification()
         val port = container.settings.port
         val pathKey = container.settings.pathKey()
+        val cache = AudioCache(
+            dir = java.io.File(applicationContext.cacheDir, "audio"),
+            maxBytes = container.settings.cacheMaxMb.toLong() * 1024L * 1024L,
+            maxFiles = container.settings.cacheMaxFiles,
+        )
         val p = ProtocolService(
             context = applicationContext,
             pathKey = pathKey,
             port = port,
             registry = ServiceRegistry(ServiceRegistry.productionBackends(container.secretSource)),
-            cache = AudioCache(
-                dir = java.io.File(applicationContext.cacheDir, "audio"),
-                maxBytes = container.settings.cacheMaxMb.toLong() * 1024L * 1024L,
-                maxFiles = container.settings.cacheMaxFiles,
-            ),
+            cache = cache,
             requestLogger = { req, status, bytes, ms ->
                 val line = RequestLogMasker.format(
                     method = req.method,
@@ -121,6 +122,7 @@ class LocalServerService : Service() {
             container.serverStats.onServerStarted()
             p.start()
             protocol = p
+            activeCache = cache
             _state.value = ServerState.Running(port)
             updateNotification()
         } catch (e: BindException) {
@@ -141,6 +143,7 @@ class LocalServerService : Service() {
     private fun stopServer() {
         protocol?.stop()
         protocol = null
+        activeCache = null
         releaseWakeLockNow()
         container.serverStats.onServerStopped()
         _state.value = ServerState.Stopped
@@ -149,6 +152,7 @@ class LocalServerService : Service() {
     override fun onDestroy() {
         protocol?.stop()
         protocol = null
+        activeCache = null
         releaseWakeLockNow()
         container.serverStats.onServerStopped()
         val current = _state.value
@@ -263,6 +267,24 @@ class LocalServerService : Service() {
 
         /** Observable server state shared by the service and the Compose UI. */
         val state: StateFlow<ServerState> = _state
+
+        @Volatile
+        private var activeCache: AudioCache? = null
+
+        /** Marks the server as starting before the service receives ACTION_START. */
+        internal fun markStarting() {
+            val current = _state.value
+            if (current is ServerState.Running || current is ServerState.Starting) return
+            _state.value = ServerState.Starting
+        }
+
+        internal fun markStartFailed(reason: String) {
+            _state.value = ServerState.Error(reason)
+        }
+
+        internal fun updateCacheLimits(maxBytes: Long, maxFiles: Int) {
+            activeCache?.updateLimits(maxBytes, maxFiles)
+        }
 
         /** Creates the LOW-importance `qtide_server` notification channel (idempotent). */
         fun ensureChannel(context: Context) {

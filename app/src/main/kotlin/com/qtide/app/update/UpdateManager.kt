@@ -132,11 +132,19 @@ class UpdateManager(
             if (run != downloadRun) return@launch
             val target = File(updatesDir, "qtide-${info.version}.apk")
             val part = File("$target.part")
+            var opened: StreamCall? = null
             try {
                 if (!updatesDir.exists()) updatesDir.mkdirs()
                 target.delete()
                 part.delete()
                 val call = http.openStream(asset.url, headers = mapOf("Accept" to "application/octet-stream"))
+                opened = call
+                // A cancel that landed while openStream was connecting already advanced
+                // downloadRun; never publish a stale call or state for it.
+                if (run != downloadRun) {
+                    runCatching { call.cancel() }
+                    throw CancellationException("superseded")
+                }
                 activeCall = call
                 call.use { stream ->
                     if (stream.status != 200) throw IOException("download answered ${stream.status}")
@@ -177,7 +185,10 @@ class UpdateManager(
                 part.delete()
                 if (run == downloadRun) _state.value = UpdateState.DownloadFailed(info)
             } finally {
-                if (run == downloadRun) activeCall = null
+                // Always drop our own call reference (even when superseded) so a later cancel
+                // cannot touch a call that belongs to a previous run.
+                val mine = opened
+                if (mine != null && activeCall === mine) activeCall = null
             }
         }
     }
@@ -209,8 +220,9 @@ class UpdateManager(
             return false
         }
         if (!canInstallFromThisSource()) {
-            openInstallSettings()
-            return false
+            // Opening the system "install unknown apps" screen is a successful handoff, not a
+            // failure: the UI must not claim the installer could not be opened.
+            return openInstallSettings()
         }
         return runCatching {
             val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
@@ -222,15 +234,13 @@ class UpdateManager(
     }
 
     /** Opens the system "install unknown apps" settings page for Qtide. */
-    fun openInstallSettings() {
-        runCatching {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                "package:${appContext.packageName}".toUri(),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            appContext.startActivity(intent)
-        }
-    }
+    fun openInstallSettings(): Boolean = runCatching {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            "package:${appContext.packageName}".toUri(),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(intent)
+    }.isSuccess
 
     private fun startCheck() {
         if (checkJob?.isActive == true) return

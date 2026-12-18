@@ -106,6 +106,8 @@ fun ServiceDetailScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
 
     val verifying = account is AccountUiState.Checking || service in state.verifying
+    // Keep the stored account visible while it is re-checking, needs re-auth or the last check
+    // failed, so Sign out and the account rows never disappear on a transient error.
     val signedDetails: StoredAccount? = when (account) {
         is AccountUiState.SignedIn -> StoredAccount(
             label = account.label,
@@ -113,10 +115,14 @@ fun ServiceDetailScreen(
             country = account.country,
             qualitySummary = account.qualitySummary,
         )
-        is AccountUiState.Checking -> stored
+        else -> stored
+    }
+    val problemMessage: String? = when (account) {
+        is AccountUiState.NeedsReauth -> account.message
+        is AccountUiState.Error -> stringResource(R.string.account_error, account.message)
         else -> null
     }
-    val displayLabel = signedDetails?.label ?: (account as? AccountUiState.NeedsReauth)?.let { stored?.label }
+    val displayLabel = signedDetails?.label
     val chips = listOfNotNull(
         signedDetails?.plan,
         signedDetails?.country,
@@ -213,6 +219,18 @@ fun ServiceDetailScreen(
                     label = stringResource(R.string.service_detail_label_last_check),
                     value = relativeTimeLabel(state.lastCheckAt[service], now),
                 )
+                if (problemMessage != null) {
+                    Text(
+                        text = problemMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (account is AccountUiState.Error) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -238,6 +256,16 @@ fun ServiceDetailScreen(
                             text = stringResource(R.string.service_detail_sign_out),
                             color = MaterialTheme.colorScheme.error,
                         )
+                    }
+                }
+                if (account is AccountUiState.NeedsReauth || account is AccountUiState.Error) {
+                    Button(
+                        onClick = onSignIn,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    ) {
+                        Text(stringResource(R.string.service_detail_sign_in))
                     }
                 }
             } else {
@@ -282,7 +310,10 @@ fun ServiceDetailScreen(
                 expanded = activityExpanded,
                 onToggle = { activityExpanded = !activityExpanded },
             ) {
-                val lastRequests = logEntries.filter { it.tag == "http" }.takeLast(5).reversed()
+                val lastRequests = logEntries
+                    .filter { it.tag == "http" && requestTargetsService(it.message, service) }
+                    .takeLast(5)
+                    .reversed()
                 if (lastRequests.isEmpty()) {
                     Text(
                         text = stringResource(R.string.service_detail_no_activity),
@@ -324,6 +355,14 @@ fun ServiceDetailScreen(
             onDismiss = { confirmRemove = false },
         )
     }
+}
+
+/** True when a masked HTTP request line belongs to [service]'s own routes (not /audio/). */
+private fun requestTargetsService(message: String, service: Service): Boolean {
+    val slug = service.slug
+    return message.contains("/$slug/") ||
+        message.contains("/bc/$slug") ||
+        message.contains("/lw/$slug")
 }
 
 @Composable

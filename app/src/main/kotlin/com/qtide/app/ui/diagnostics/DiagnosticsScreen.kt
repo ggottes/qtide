@@ -40,11 +40,8 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.AppContainer
 import com.qtide.app.R
 import com.qtide.app.data.LogLevel
@@ -88,9 +86,6 @@ import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -102,7 +97,7 @@ import java.util.concurrent.TimeUnit
 // with 2-3 compact tonal buttons, 15 tests in total. Order is the "Run all" order.
 // ---------------------------------------------------------------------------------------------
 
-private enum class DiagTest(
+internal enum class DiagTest(
     @param:StringRes val labelRes: Int,
     @param:StringRes val prefixRes: Int,
 ) {
@@ -123,7 +118,7 @@ private enum class DiagTest(
     TIDAL_STREAM(R.string.diagnostics_test_stream, R.string.diagnostics_prefix_tidal_stream),
 }
 
-private enum class DiagSource(val label: String, val glyph: BrandGlyph, val tests: List<DiagTest>) {
+internal enum class DiagSource(val label: String, val glyph: BrandGlyph, val tests: List<DiagTest>) {
     MOCHY(
         label = "Mochy",
         glyph = BrandGlyph.MOCHY,
@@ -174,9 +169,12 @@ private data class HttpResp(
     val bodyText: String,
 )
 
+// The local server waits up to 60 s for an audio download job before answering HEAD/Range
+// probes, so the diagnostics read timeout must be longer than that.
 private val diagClient: OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(3, TimeUnit.SECONDS)
-    .readTimeout(15, TimeUnit.SECONDS)
+    .readTimeout(90, TimeUnit.SECONDS)
+    .callTimeout(120, TimeUnit.SECONDS)
     .build()
 
 private fun fetch(
@@ -191,7 +189,9 @@ private fun fetch(
         val bytes = if (method == "HEAD") ByteArray(0) else r.body.bytes()
         val h = LinkedHashMap<String, String>()
         for (i in 0 until r.headers.size) h[r.headers.name(i).lowercase()] = r.headers.value(i)
-        val text = if (method == "HEAD") "" else String(bytes, Charsets.UTF_8).take(4096)
+        // Keep the full body: search responses for real accounts are several KB and must parse
+        // whole. Error previews truncate at the call site (take(120)).
+        val text = if (method == "HEAD") "" else String(bytes, Charsets.UTF_8)
         return HttpResp(r.code, h, bytes.size, text)
     }
 }
@@ -638,12 +638,12 @@ private fun tidalStream(context: Context, out: MutableList<String>, base: String
     }
 }
 
-private data class TestOutcome(
+internal data class TestOutcome(
     val lines: List<String>,
     val trackIds: Map<Service, String> = emptyMap(),
 )
 
-private suspend fun executeTest(
+internal suspend fun executeTest(
     context: Context,
     test: DiagTest,
     base: String,
@@ -733,7 +733,7 @@ fun DiagnosticsScreen(
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val stats by container.serverStats.state.collectAsStateWithLifecycle()
     val statsNow = rememberNow(15_000L)
-    val scope = rememberCoroutineScope()
+    val diag: DiagnosticsViewModel = viewModel()
     val reportCopiedMsg = stringResource(R.string.diagnostics_report_copied)
     val reportSavedMsg = stringResource(R.string.diagnostics_report_saved)
     val reportSaveFailedMsg = stringResource(R.string.diagnostics_report_save_failed)
@@ -744,15 +744,15 @@ fun DiagnosticsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
 
-    val results = remember { mutableStateListOf<String>() }
-    var runningTest by remember { mutableStateOf<DiagTest?>(null) }
-    var runAllActive by remember { mutableStateOf(false) }
-    var runAllDone by remember { mutableIntStateOf(0) }
-    var runAllTotal by remember { mutableIntStateOf(0) }
-    var runAllJob by remember { mutableStateOf<Job?>(null) }
-    var trackIds by remember { mutableStateOf<Map<Service, String>>(emptyMap()) }
-    var confirmClear by remember { mutableStateOf(false) }
-    var pendingReport by remember { mutableStateOf("") }
+    // Results, run-all progress and track IDs live in the screen-scoped ViewModel so a
+    // rotation never wipes them and the running test keeps going.
+    val results = diag.results
+    val runningTest = diag.runningTest
+    val runAllActive = diag.runAllActive
+    val runAllDone = diag.runAllDone
+    val runAllTotal = diag.runAllTotal
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var pendingReport by rememberSaveable { mutableStateOf("") }
     var errorFilter by rememberSaveable { mutableStateOf(ErrorFilter.ALL) }
     var errorQuery by rememberSaveable { mutableStateOf("") }
 
@@ -780,61 +780,12 @@ fun DiagnosticsScreen(
         }
     }
 
-    fun runSingle(test: DiagTest) {
-        if (!running || runningTest != null || runAllActive) return
-        runningTest = test
-        scope.launch {
-            try {
-                val outcome = executeTest(context, test, base, trackIds)
-                trackIds = trackIds + outcome.trackIds
-                results.addAll(outcome.lines)
-            } finally {
-                runningTest = null
-            }
-        }
-    }
-
-    fun startRunAll() {
-        if (runAllActive || runningTest != null || !running) return
-        val order = DiagSource.entries.flatMap { it.tests }
-        runAllActive = true
-        runAllTotal = order.size
-        runAllDone = 0
-        runAllJob = scope.launch {
-            try {
-                for (test in order) {
-                    ensureActive()
-                    runningTest = test
-                    val outcome = executeTest(context, test, base, trackIds)
-                    trackIds = trackIds + outcome.trackIds
-                    results.addAll(outcome.lines)
-                    runAllDone += 1
-                }
-            } finally {
-                runningTest = null
-                runAllActive = false
-                runAllJob = null
-                runAllDone = 0
-                runAllTotal = 0
-            }
-        }
-    }
-
-    fun toggleRunAll() {
-        if (runAllActive) {
-            // Second tap cancels; the job's finally block resets the button state.
-            runAllJob?.cancel()
-        } else {
-            startRunAll()
-        }
-    }
-
     // Home's "Run all tests" opens Diagnostics with autorun; start the suite once the server is up.
     var autorunDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(autorun, running) {
         if (autorun && !autorunDone && running) {
             autorunDone = true
-            startRunAll()
+            diag.startRunAll(base, running)
         }
     }
 
@@ -912,7 +863,7 @@ fun DiagnosticsScreen(
                 title = stringResource(R.string.diagnostics_tests_title),
                 action = {
                     TextButton(
-                        onClick = { toggleRunAll() },
+                        onClick = { diag.toggleRunAll(base, running) },
                         enabled = runAllActive || (running && runningTest == null),
                     ) {
                         if (runAllActive) {
@@ -928,7 +879,7 @@ fun DiagnosticsScreen(
                     source = source,
                     runningTest = runningTest,
                     enabled = running && runningTest == null && !runAllActive,
-                    onRun = { runSingle(it) },
+                    onRun = { diag.runSingle(it, base, running) },
                 )
                 if (index < DiagSource.entries.lastIndex) HorizontalDivider()
             }
@@ -1129,7 +1080,7 @@ fun DiagnosticsScreen(
             text = stringResource(R.string.diagnostics_clear_results_body),
             confirmLabel = stringResource(R.string.logs_clear),
             onConfirm = {
-                results.clear()
+                diag.clearResults()
                 confirmClear = false
                 copyAction.showMessage(clearedMsg)
             },

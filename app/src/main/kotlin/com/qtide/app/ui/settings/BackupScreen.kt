@@ -68,6 +68,8 @@ import com.qtide.app.ui.components.StatusTone
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.statusColors
+import com.qtide.app.util.AppLocale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,14 +100,15 @@ fun BackupScreen(onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     var exportDialogOpen by rememberSaveable { mutableStateOf(false) }
-    var exportPassword by remember { mutableStateOf<CharArray?>(null) }
+    // Survives rotation/process death while the system file picker is in front; "" means none.
+    var exportPassword by rememberSaveable { mutableStateOf("") }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
-        val password = exportPassword
-        exportPassword = null
-        if (uri != null && password != null) {
+        val password = exportPassword.toCharArray()
+        exportPassword = ""
+        if (uri != null && password.isNotEmpty()) {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
@@ -113,13 +116,16 @@ fun BackupScreen(onBack: () -> Unit) {
                         val out = context.contentResolver.openOutputStream(uri)
                             ?: error("no output stream")
                         out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                    }.isSuccess
+                    }.isSuccess.also { success ->
+                        if (!success) runCatching { context.contentResolver.delete(uri, null, null) }
+                    }
                 }
                 password.fill('\u0000')
                 copyAction.showMessage(if (ok) savedMsg else saveFailedMsg)
             }
         } else {
-            password?.fill('\u0000')
+            password.fill('\u0000')
+            if (uri != null) copyAction.showMessage(saveFailedMsg)
         }
     }
 
@@ -158,6 +164,8 @@ fun BackupScreen(onBack: () -> Unit) {
                 }
             }
             decrypting = false
+            val cancelled = result.exceptionOrNull() as? CancellationException
+            if (cancelled != null) throw cancelled
             result.fold(
                 onSuccess = { value ->
                     parsed = value
@@ -187,6 +195,10 @@ fun BackupScreen(onBack: () -> Unit) {
             summaryOpen = false
             parsed = null
             copyAction.showMessage(if (ok) restoredMsg else restoreFailedMsg)
+            if (ok) {
+                // The backup may carry a different language; apply it to the live UI.
+                AppLocale.activity(context)?.let { AppLocale.reapply(it, container.settings.language) }
+            }
         }
     }
 
@@ -312,7 +324,7 @@ fun BackupScreen(onBack: () -> Unit) {
         ExportPasswordDialog(
             onConfirm = { password ->
                 exportDialogOpen = false
-                exportPassword = password
+                exportPassword = String(password)
                 val stamp = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
                 exportLauncher.launch("qtide-backup-$stamp.qtidebak")
             },

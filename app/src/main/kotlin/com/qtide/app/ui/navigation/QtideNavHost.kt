@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,6 +23,7 @@ import com.qtide.app.ui.help.HelpScreen
 import com.qtide.app.ui.home.HomeScreen
 import com.qtide.app.ui.logs.LogsScreen
 import com.qtide.app.ui.onboarding.OnboardingScreen
+import com.qtide.app.ui.onboarding.OnboardingUi
 import com.qtide.app.ui.onboarding.OnboardingViewModel
 import com.qtide.app.ui.onboarding.signInEyebrow
 import com.qtide.app.ui.service.ServiceDetailScreen
@@ -149,24 +151,29 @@ fun QtideNavHost(startOnboarding: Boolean) {
             arguments = listOf(navArgument("svc") { type = NavType.StringType }),
         ) { entry ->
             val service = serviceFromArg(entry.arguments?.getString("svc"))
-            val onboardingEntry = remember(entry) { nav.getBackStackEntry(Routes.ONBOARDING) }
-            val onboardingVm: OnboardingViewModel = viewModel(onboardingEntry)
-            val ui by onboardingVm.ui.collectAsStateWithLifecycle()
+            // The onboarding entry can already be gone after a state restore; never crash.
+            val onboardingEntry = remember(entry) {
+                runCatching { nav.getBackStackEntry(Routes.ONBOARDING) }.getOrNull()
+            }
+            val onboardingVm: OnboardingViewModel? = onboardingEntry?.let { viewModel(it) }
+            val uiState = onboardingVm?.ui?.collectAsStateWithLifecycle()
+                ?: remember { mutableStateOf<OnboardingUi?>(null) }
+            val ui = uiState.value
             val afterSignIn: (Service?) -> Unit = { next ->
-                if (next != null) {
-                    nav.navigate(Routes.onboardingSignin(next)) {
+                when {
+                    next != null -> nav.navigate(Routes.onboardingSignin(next)) {
                         popUpTo(Routes.ONBOARDING_SIGNIN) { inclusive = true }
                     }
-                } else {
-                    nav.popBackStack(Routes.ONBOARDING, inclusive = false)
+                    onboardingVm == null -> nav.popBackStack()
+                    else -> nav.popBackStack(Routes.ONBOARDING, inclusive = false)
                 }
             }
             SignInRoute(
                 service = service,
-                eyebrow = signInEyebrow(ui.plan, service),
+                eyebrow = ui?.let { signInEyebrow(it.plan, service) },
                 onBack = { nav.popBackStack() },
-                onSignedIn = { afterSignIn(onboardingVm.onSignedIn(service)) },
-                onSkip = { afterSignIn(onboardingVm.onSkipped(service)) },
+                onSignedIn = { afterSignIn(onboardingVm?.onSignedIn(service)) },
+                onSkip = { afterSignIn(onboardingVm?.onSkipped(service)) },
                 onWebSignIn = { nav.navigate(Routes.DEEZER_WEB) },
             )
         }
@@ -191,14 +198,16 @@ fun QtideNavHost(startOnboarding: Boolean) {
         composable(Routes.DEEZER_WEB) { entry ->
             // Sign-in launched this screen; on success drop it together with the sign-in
             // screen below and (in onboarding) hand the queue to the next service.
-            val belowEntry = nav.previousBackStackEntry
+            val belowEntry = remember(entry) { nav.previousBackStackEntry }
             val below = belowEntry?.destination?.route
-            val onboardingVm: OnboardingViewModel? = if (below == Routes.ONBOARDING_SIGNIN) {
-                val onboardingEntry = remember(entry) { nav.getBackStackEntry(Routes.ONBOARDING) }
-                viewModel(onboardingEntry)
-            } else {
-                null
+            val onboardingEntry = remember(entry, below) {
+                if (below == Routes.ONBOARDING_SIGNIN) {
+                    runCatching { nav.getBackStackEntry(Routes.ONBOARDING) }.getOrNull()
+                } else {
+                    null
+                }
             }
+            val onboardingVm: OnboardingViewModel? = onboardingEntry?.let { viewModel(it) }
             DeezerWebSignInScreen(
                 onBack = { nav.popBackStack() },
                 onSignedIn = {

@@ -80,8 +80,9 @@ fun HelpScreen(onBack: () -> Unit) {
     val container = remember { AppContainer.from(context) }
     val serverState by ServerController.state.collectAsStateWithLifecycle()
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
-    val pathKey = remember { container.settings.pathKey() }
-    val language = container.settings.language
+    val revision by container.settings.revision.collectAsStateWithLifecycle()
+    val pathKey = remember(revision) { container.settings.pathKey() }
+    val language = remember(revision) { container.settings.language }
     val markdown = remember(language) {
         val res = if (language == AppLocale.TURKISH) R.raw.help_tr else R.raw.help_en
         resources.openRawResource(res).bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -193,17 +194,17 @@ fun HelpScreen(onBack: () -> Unit) {
             )
 
             AnimatedContent(
-                targetState = query.trim().isNotEmpty(),
+                targetState = query.trim(),
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
                 label = "helpSearchMode",
-            ) { searching ->
-                if (searching) {
-                    val matches = HelpDocument.search(topics, query)
+            ) { trimmed ->
+                if (trimmed.isNotEmpty()) {
+                    val matches = HelpDocument.search(topics, trimmed)
                     if (matches.isEmpty()) {
                         EmptyState(
                             iconRes = R.drawable.ic_symbol_search,
                             title = stringResource(R.string.help_no_results),
-                            text = stringResource(R.string.help_no_results_hint, query.trim()),
+                            text = stringResource(R.string.help_no_results_hint, trimmed),
                         )
                     } else {
                         Column(

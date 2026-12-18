@@ -177,4 +177,16 @@ class AudioCacheTest {
         assertFalse(k1 == k3)
         assertEquals(com.qtide.core.util.Hash.sha256Hex("deezer|3135556|lossless"), k1)
     }
+
+    @Test
+    fun updateLimitsTrimsLiveCache() {
+        val dir = tempDir()
+        val cache = AudioCache(dir, maxBytes = 1_000_000, maxFiles = 10, protectRecentMs = 0)
+        store(cache, "a", ByteArray(1000))
+        store(cache, "b", ByteArray(1000))
+        store(cache, "c", ByteArray(1000))
+        cache.updateLimits(maxBytes = 100_000, maxFiles = 1)
+        val remaining = listOf("a", "b", "c").count { cache.get(it) != null }
+        assertEquals(1, remaining)
+    }
 }

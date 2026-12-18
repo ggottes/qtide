@@ -58,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.AppContainer
 import com.qtide.app.R
 import com.qtide.app.data.SettingsStore
+import com.qtide.app.service.ServerController
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
 import com.qtide.app.ui.components.ExpressiveTopBar
@@ -101,6 +102,19 @@ fun SettingsScreen(
     val container = remember { AppContainer.from(context) }
     val settings = viewModel.settings
     val appState by viewModel.state.collectAsStateWithLifecycle()
+    // AppState does not carry the plain preferences below, so its StateFlow conflates equal
+    // snapshots; observing the settings revision directly makes every switch/stepper refresh.
+    val revision by settings.revision.collectAsStateWithLifecycle()
+    val themeMode = remember(revision) { settings.themeMode }
+    val dynamicColor = remember(revision) { settings.dynamicColor }
+    val language = remember(revision) { settings.language }
+    val serverAutostart = remember(revision) { settings.serverAutostart }
+    val serverBoot = remember(revision) { settings.serverBoot }
+    val cacheMaxMb = remember(revision) { settings.cacheMaxMb }
+    val cacheMaxFiles = remember(revision) { settings.cacheMaxFiles }
+    val logToFile = remember(revision) { settings.logToFile }
+    val bitchordAuth = remember(revision) { settings.bitchordAuthEnabled }
+    val updateLastCheck = remember(revision) { settings.updateLastCheck }
     val updateState by container.updates.state.collectAsStateWithLifecycle()
     val now = rememberNow(30_000L)
     val logsCopiedMsg = stringResource(R.string.logs_copied)
@@ -118,7 +132,7 @@ fun SettingsScreen(
     val openFailedMsg = stringResource(R.string.help_open_failed)
 
     val usedBytes = remember(appState, cacheTick) { container.audioCacheBytes() }
-    val cacheLimitBytes = settings.cacheMaxMb.toLong() * 1024L * 1024L
+    val cacheLimitBytes = cacheMaxMb.toLong() * 1024L * 1024L
     val cacheFraction by animateFloatAsState(
         targetValue = if (cacheLimitBytes <= 0L) {
             0f
@@ -155,7 +169,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
-            val mode = ThemeMode.fromKey(settings.themeMode)
+            val mode = ThemeMode.fromKey(themeMode)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 ThemeMode.entries.forEachIndexed { index, entry ->
                     SegmentedButton(
@@ -174,7 +188,7 @@ fun SettingsScreen(
                 SwitchRow(
                     title = stringResource(R.string.settings_dynamic_color),
                     supporting = stringResource(R.string.settings_dynamic_color_note),
-                    checked = settings.dynamicColor,
+                    checked = dynamicColor,
                     onCheckedChange = { settings.dynamicColor = it },
                 )
             }
@@ -182,11 +196,11 @@ fun SettingsScreen(
             SettingRow(
                 title = stringResource(R.string.settings_language),
                 trailingText = stringResource(
-                    if (settings.language == AppLocale.TURKISH) R.string.language_turkish else R.string.language_english,
+                    if (language == AppLocale.TURKISH) R.string.language_turkish else R.string.language_english,
                 ),
                 trailingIconRes = R.drawable.ic_symbol_chevron_right,
                 onClick = {
-                    pendingLanguage = settings.language
+                    pendingLanguage = language
                     languageOpen = true
                 },
             )
@@ -195,13 +209,13 @@ fun SettingsScreen(
             SectionHeader(title = stringResource(R.string.settings_server_section))
             SwitchRow(
                 title = stringResource(R.string.settings_autostart),
-                checked = settings.serverAutostart,
+                checked = serverAutostart,
                 onCheckedChange = { settings.serverAutostart = it },
             )
             HorizontalDivider()
             SwitchRow(
                 title = stringResource(R.string.settings_boot),
-                checked = settings.serverBoot,
+                checked = serverBoot,
                 onCheckedChange = { settings.serverBoot = it },
             )
             HorizontalDivider()
@@ -220,7 +234,7 @@ fun SettingsScreen(
                 else -> null
             }
             if (updateInfo != null) {
-                val checkedAt = (updateState as? UpdateState.Available)?.checkedAt ?: settings.updateLastCheck
+                val checkedAt = (updateState as? UpdateState.Available)?.checkedAt ?: updateLastCheck
                 UpdateHighlightRow(
                     info = updateInfo,
                     checkedAt = checkedAt,
@@ -275,20 +289,29 @@ fun SettingsScreen(
                 )
                 StepperRow(
                     label = stringResource(R.string.settings_cache_max_mb),
-                    value = settings.cacheMaxMb,
+                    value = cacheMaxMb,
                     step = 50,
                     min = SettingsStore.MIN_CACHE_MB,
                     max = SettingsStore.MAX_CACHE_MB,
-                    onChange = { settings.cacheMaxMb = it },
+                    onChange = {
+                        settings.cacheMaxMb = it
+                        // Apply the new limit to the live cache immediately (trims if smaller).
+                        ServerController.applyCacheLimits(settings.cacheMaxMb, settings.cacheMaxFiles)
+                        cacheTick++
+                    },
                 )
                 HorizontalDivider()
                 StepperRow(
                     label = stringResource(R.string.settings_cache_max_files),
-                    value = settings.cacheMaxFiles,
+                    value = cacheMaxFiles,
                     step = 1,
                     min = SettingsStore.MIN_CACHE_FILES,
                     max = SettingsStore.MAX_CACHE_FILES,
-                    onChange = { settings.cacheMaxFiles = it },
+                    onChange = {
+                        settings.cacheMaxFiles = it
+                        ServerController.applyCacheLimits(settings.cacheMaxMb, settings.cacheMaxFiles)
+                        cacheTick++
+                    },
                 )
                 HorizontalDivider()
                 FlatRow(
@@ -323,7 +346,7 @@ fun SettingsScreen(
             HorizontalDivider()
             SwitchRow(
                 title = stringResource(R.string.settings_log_file),
-                checked = settings.logToFile,
+                checked = logToFile,
                 onCheckedChange = { settings.logToFile = it },
             )
             HorizontalDivider()
@@ -338,7 +361,7 @@ fun SettingsScreen(
             SwitchRow(
                 title = stringResource(R.string.settings_bitchord_auth),
                 supporting = stringResource(R.string.settings_bitchord_auth_note),
-                checked = settings.bitchordAuthEnabled,
+                checked = bitchordAuth,
                 onCheckedChange = { settings.bitchordAuthEnabled = it },
             )
             HorizontalDivider()

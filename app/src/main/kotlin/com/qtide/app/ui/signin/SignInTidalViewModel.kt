@@ -145,7 +145,8 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
             return BeginOutcome.Failed(R.string.signin_tidal_error_recent_request)
         }
         if (fresh) settings.clearTidalPending()
-        settings.setTidalPendingRequestedAt(now)
+        // The 30 s guard timestamp is written by saveTidalPending only after Tidal accepted the
+        // request, so a network failure can be retried immediately.
         val login = try {
             TidalAuth.beginDevice(http)
         } catch (e: IOException) {

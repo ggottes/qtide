@@ -171,8 +171,9 @@ private fun SummaryFlatRow(
 private fun FinishServerCard(ui: OnboardingUi) {
     val finish = ui.finish
     val server = ui.serverState
-    val waiting = finish is OnboardingFinish.Waiting || (finish is OnboardingFinish.Idle && server is ServerState.Starting)
-    val running = finish is OnboardingFinish.Done || (finish is OnboardingFinish.Idle && server is ServerState.Running)
+    val running = finish is OnboardingFinish.Done || server is ServerState.Running
+    val waiting = !running &&
+        (finish is OnboardingFinish.Waiting || (finish is OnboardingFinish.Idle && server is ServerState.Starting))
     val port = (server as? ServerState.Running)?.port ?: SettingsStore.DEFAULT_PORT
 
     val tone = when {

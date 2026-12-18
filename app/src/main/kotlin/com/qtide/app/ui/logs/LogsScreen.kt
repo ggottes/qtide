@@ -93,7 +93,7 @@ fun LogsScreen(onBack: () -> Unit) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     var filter by rememberSaveable { mutableStateOf(LogFilter.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
-    var confirmClear by remember { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     val filtered = remember(entries, filter, query) {
         val q = query.trim()

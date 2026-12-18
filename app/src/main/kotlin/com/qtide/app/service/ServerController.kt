@@ -12,9 +12,19 @@ object ServerController {
 
     fun start(context: Context) {
         val app = context.applicationContext
+        // Flip to Starting synchronously so callers that await a state transition never
+        // match the previous terminal state (e.g. a stale PortBusy/Error before retry).
+        LocalServerService.markStarting()
         val intent = Intent(app, LocalServerService::class.java)
             .setAction(LocalServerService.ACTION_START)
-        ContextCompat.startForegroundService(app, intent)
+        runCatching { ContextCompat.startForegroundService(app, intent) }.onFailure { e ->
+            LocalServerService.markStartFailed(e.javaClass.simpleName)
+        }
+    }
+
+    /** Applies new cache limits to the live cache and trims it right away. */
+    fun applyCacheLimits(maxMb: Int, maxFiles: Int) {
+        LocalServerService.updateCacheLimits(maxMb.toLong() * 1024L * 1024L, maxFiles)
     }
 
     fun stop(context: Context) {

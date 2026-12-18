@@ -107,6 +107,16 @@ class AppLog(
             buffer.clear()
             _entries.value = emptyList()
         }
+        // "Clear logs" must also remove the optional file sink (qtide.log + qtide.log.1).
+        val target = file ?: return
+        runCatching {
+            fileExecutor.execute {
+                synchronized(fileLock) {
+                    runCatching { target.delete() }
+                    runCatching { File(target.parentFile, target.name + ".1").delete() }
+                }
+            }
+        }
     }
 
     fun snapshot(): List<LogEntry> = synchronized(lock) { buffer.toList() }

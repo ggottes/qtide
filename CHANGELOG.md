@@ -3,6 +3,20 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## Unreleased
+
+- **Connections:** shows every selected target app (Mochy, BitChord, LastWave) instead of a
+  single target selector; each service lists one labelled link/code row per selected target
+  plus "Open <app>" shortcuts for installed targets. Home "Copy links" copies all selected
+  targets.
+- **Fixes:** diagnostics searches parse full responses (90 s timeout) and results survive
+  rotation; service detail keeps Sign out and shows per-service activity on account errors;
+  onboarding retry no longer matches a stale server error; settings switches and cache
+  steppers update live and cache limits trim immediately; backup restore stores secrets
+  atomically and reapplies the restored language; update download cancel race and
+  "install unknown apps" handoff; help search flash and intro search; log clear removes log
+  files; Tidal device-code retry after network errors; Deezer WebView Close cancels sign-in.
+
 ## 1.3.0 - 18.12.2026
 
 UI redesign phases 2–10 (`qtide-ui-tasarim-plani.md`): the app moves to the new Material 3

@@ -77,18 +77,24 @@ class SecretStore(context: Context) {
 
     /**
      * Replaces every stored secret with [values] (backup restore). Each value is re-encrypted
-     * with this device's Keystore key; returns false if any value could not be stored.
+     * with this device's Keystore key before anything is written, and the clear+puts are
+     * committed in one edit, so a failure leaves the previous secrets untouched.
      */
     @Synchronized
     fun replaceAll(values: Map<String, String>): Boolean {
-        prefs.edit().clear().commit()
-        var ok = true
+        val key = keyOrNull() ?: return false
+        val editor = prefs.edit().clear()
         for (name in SecretNames.ALL) {
             val value = values[name] ?: continue
             if (value.isEmpty()) continue
-            if (!put(name, value)) ok = false
+            val sealed = try {
+                AesGcmBox.seal(key, name.toByteArray(Charsets.UTF_8), value.toByteArray(Charsets.UTF_8))
+            } catch (e: Exception) {
+                return false
+            }
+            editor.putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP))
         }
-        return ok
+        return editor.commit()
     }
 
     private fun keyOrNull(): SecretKey? = try {

@@ -99,11 +99,11 @@ class BackupManager(
             account.country?.takeIf { it.isNotBlank() }?.let { entries[base + "country"] = it }
             account.qualitySummary?.takeIf { it.isNotBlank() }?.let { entries[base + "quality"] = it }
         }
-        container.settings.replaceAll(entries)
-
         val known = SecretNames.ALL.toSet()
         val restoredSecrets = payload.secrets.filterKeys { it in known }
+        // Secrets first: their replace is atomic, so on failure nothing else has changed yet.
         if (!container.secrets.replaceAll(restoredSecrets)) return false
+        container.settings.replaceAll(entries)
 
         container.accountHealth.reset()
         val pathKey = container.settings.pathKey()

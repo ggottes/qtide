@@ -31,7 +31,11 @@
     <!-- Connections -->
     <string name="connections_title">Connections</string>
     <string name="connections_server_stopped_short">Server is stopped</string>
-    <string name="connections_target_section">Target</string>
+    <string name="connections_target_section">Target apps</string>
+    <string name="connections_targets_change">Change</string>
+    <string name="connections_targets_empty">No target apps selected. Choose the apps you use to see their links.</string>
+    <string name="connections_targets_choose">Choose apps</string>
+    <string name="connections_target_share_code">%1$s share code</string>
     <string name="connections_open_target">Open %1$s</string>
     <string name="connections_open_failed">Could not open the app.</string>
     <string name="connections_link_copied">%1$s link copied</string>

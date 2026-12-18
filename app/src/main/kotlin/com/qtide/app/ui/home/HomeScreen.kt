@@ -129,6 +129,8 @@ fun HomeScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
     LifecycleResumeEffect(Unit) {
         scanTick += 1
+        // Recompute notification permission etc. after returning from system settings.
+        viewModel.refresh()
         onPauseOrDispose { }
     }
 
@@ -202,8 +204,6 @@ fun HomeScreen(
         }
         candidates.firstOrNull { installed[it] != null }
     }
-    val copyTarget: TargetApp = TargetApp.entries.firstOrNull { it in state.selectedTargets } ?: TargetApp.MOCHY
-
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -322,12 +322,26 @@ fun HomeScreen(
                         label = stringResource(R.string.home_copy_links),
                         iconRes = R.drawable.ic_symbol_link,
                         onClick = {
-                            val lines = Service.entries.flatMap { service ->
-                                val links = LinkFactory.serviceLinks(state.pathKey, service)
-                                when (copyTarget) {
-                                    TargetApp.MOCHY -> listOf(links.mochy)
-                                    TargetApp.BITCHORD -> listOf(links.bitchord, links.shareCode)
-                                    TargetApp.LASTWAVE -> listOf(links.lastwave)
+                            val targets = if (state.selectedTargets.isEmpty()) {
+                                TargetApp.entries.toList()
+                            } else {
+                                TargetApp.entries.filter { it in state.selectedTargets }
+                            }
+                            val lines = buildList {
+                                targets.forEachIndexed { targetIndex, target ->
+                                    if (targetIndex > 0) add("")
+                                    add(target.label)
+                                    Service.entries.forEach { service ->
+                                        val links = LinkFactory.serviceLinks(state.pathKey, service)
+                                        when (target) {
+                                            TargetApp.MOCHY -> add(links.mochy)
+                                            TargetApp.BITCHORD -> {
+                                                add(links.bitchord)
+                                                add(links.shareCode)
+                                            }
+                                            TargetApp.LASTWAVE -> add(links.lastwave)
+                                        }
+                                    }
                                 }
                             }
                             copyAction.copyWithMessage(lines.joinToString("\n"), linksCopiedMsg)

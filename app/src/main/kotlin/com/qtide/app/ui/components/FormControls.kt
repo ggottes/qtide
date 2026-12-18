@@ -21,6 +21,10 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -201,6 +205,9 @@ fun StepperRow(
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Local mirror updated synchronously on tap so rapid presses never compute from a stale
+    // composition value; resets whenever the persisted value changes.
+    var current by remember(value) { mutableIntStateOf(value) }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -214,20 +221,28 @@ fun StepperRow(
             modifier = Modifier.weight(1f),
         )
         FilledTonalIconButton(
-            onClick = { onChange((value - step).coerceAtLeast(min)) },
-            enabled = value > min,
+            onClick = {
+                val next = (current - step).coerceAtLeast(min)
+                current = next
+                onChange(next)
+            },
+            enabled = current > min,
         ) {
             Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease))
         }
         Text(
-            text = value.toString(),
+            text = current.toString(),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 48.dp),
         )
         FilledTonalIconButton(
-            onClick = { onChange((value + step).coerceAtMost(max)) },
-            enabled = value < max,
+            onClick = {
+                val next = (current + step).coerceAtMost(max)
+                current = next
+                onChange(next)
+            },
+            enabled = current < max,
         ) {
             Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase))
         }

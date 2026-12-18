@@ -34,14 +34,25 @@ data class AudioMeta(
  */
 class AudioCache(
     val dir: File,
-    private val maxBytes: Long = DEFAULT_MAX_BYTES,
-    private val maxFiles: Int = DEFAULT_MAX_FILES,
+    maxBytes: Long = DEFAULT_MAX_BYTES,
+    maxFiles: Int = DEFAULT_MAX_FILES,
     private val protectRecentMs: Long = 2 * 60 * 1000L,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    private var maxBytes: Long = maxBytes
+    private var maxFiles: Int = maxFiles
+
     init {
         if (!dir.exists()) dir.mkdirs()
         purge()
+        trim()
+    }
+
+    /** Replaces the size/file limits and trims immediately (settings changed while running). */
+    @Synchronized
+    fun updateLimits(maxBytes: Long, maxFiles: Int) {
+        this.maxBytes = maxBytes
+        this.maxFiles = maxFiles
         trim()
     }
 

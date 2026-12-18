@@ -31,7 +31,11 @@
     <!-- Bağlantılar -->
     <string name="connections_title">Bağlantılar</string>
     <string name="connections_server_stopped_short">Sunucu kapalı</string>
-    <string name="connections_target_section">Hedef</string>
+    <string name="connections_target_section">Hedef uygulamalar</string>
+    <string name="connections_targets_change">Değiştir</string>
+    <string name="connections_targets_empty">Seçili hedef uygulama yok. Linkleri görmek için kullandığın uygulamaları seç.</string>
+    <string name="connections_targets_choose">Uygulamaları seç</string>
+    <string name="connections_target_share_code">%1$s paylaşım kodu</string>
     <string name="connections_open_target">%1$s uygulamasını aç</string>
     <string name="connections_open_failed">Uygulama açılamadı.</string>
     <string name="connections_link_copied">%1$s linki kopyalandı</string>

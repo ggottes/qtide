@@ -72,6 +72,16 @@ object AppLocale {
         }
     }
 
+    /**
+     * Forces the saved language onto the running app even when the preference was already
+     * replaced (backup restore): on Android 13+ this updates the per-app locale, below it
+     * recreates the activity.
+     */
+    fun reapply(activity: Activity, tag: String) {
+        set(activity, sanitize(tag))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) activity.recreate()
+    }
+
     /** Walks [ContextWrapper]s from [context] to the hosting [Activity], or null outside one. */
     tailrec fun activity(context: Context): Activity? = when (context) {
         is Activity -> context

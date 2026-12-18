@@ -72,7 +72,21 @@ class OnboardingViewModel(app: Application, private val handle: SavedStateHandle
 
     init {
         viewModelScope.launch {
-            ServerController.state.collect { recompute() }
+            ServerController.state.collect { state ->
+                // A late start (after a timeout/port-busy/error card) still completes the wizard:
+                // once the server is actually running there is nothing left to retry.
+                val retrying = finishState.let {
+                    it is OnboardingFinish.Waiting ||
+                        it is OnboardingFinish.PortBusy ||
+                        it is OnboardingFinish.Error ||
+                        it is OnboardingFinish.Timeout
+                }
+                if (state is ServerState.Running && retrying) {
+                    complete()
+                } else {
+                    recompute()
+                }
+            }
         }
     }
 
