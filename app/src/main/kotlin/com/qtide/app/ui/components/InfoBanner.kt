@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +33,8 @@ fun InfoBanner(
     @DrawableRes iconRes: Int? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
+    dismissContentDescription: String? = null,
 ) {
     val statusTone = when (tone) {
         BannerTone.INFO -> StatusTone.INFO
@@ -53,7 +56,7 @@ fun InfoBanner(
         androidx.compose.foundation.layout.Row(
             modifier = Modifier
                 .defaultMinSize(minHeight = 48.dp)
-                .padding(start = 16.dp, end = if (onAction != null && actionLabel != null) 4.dp else 16.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = 16.dp, end = if (onDismiss != null) 0.dp else if (onAction != null && actionLabel != null) 4.dp else 16.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
@@ -75,6 +78,15 @@ fun InfoBanner(
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.content),
                 ) {
                     Text(actionLabel)
+                }
+            }
+            if (onDismiss != null && dismissContentDescription != null) {
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_symbol_close),
+                        contentDescription = dismissContentDescription,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }

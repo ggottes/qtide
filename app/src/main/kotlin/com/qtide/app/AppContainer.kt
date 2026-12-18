@@ -9,6 +9,7 @@ import com.qtide.app.data.SecretStore
 import com.qtide.app.data.SettingsStore
 import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
+import com.qtide.app.update.UpdateManager
 import com.qtide.core.server.ServerStats
 import java.io.File
 
@@ -39,6 +40,9 @@ class AppContainer(context: Context) {
 
     /** Encrypted `.qtidebak` backup export/import over settings, accounts and secrets. */
     val backup: BackupManager = BackupManager(app, this)
+
+    /** GitHub release update checker and APK downloader (own scope; survives screen changes). */
+    val updates: UpdateManager = UpdateManager(app, settings)
 
     init {
         // pathKey is never printed in logs/reports; register it as a literal secret.

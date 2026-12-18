@@ -59,6 +59,7 @@ import com.qtide.app.data.TargetApp
 import com.qtide.app.data.TargetApps
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
+import com.qtide.app.update.UpdateState
 import com.qtide.app.ui.components.ActionTile
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
@@ -101,12 +102,16 @@ fun HomeScreen(
     onSignIn: (Service) -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenUpdates: () -> Unit,
     onRunAllTests: () -> Unit,
     onSelectTab: (RootTab) -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updateState by viewModel.updates.collectAsStateWithLifecycle()
+    val settingsRevision by viewModel.settings.revision.collectAsStateWithLifecycle()
+    val dismissedUpdate = remember(settingsRevision) { viewModel.settings.updateDismissedVersion }
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     val snackbarHostState = remember { SnackbarHostState() }
@@ -232,6 +237,29 @@ fun HomeScreen(
                     onStart = { viewModel.startServer() },
                     onStop = { viewModel.stopServer() },
                     onRetry = { viewModel.startServer() },
+                )
+            }
+
+            val updateVersion = when (val s = updateState) {
+                is UpdateState.Available -> s.info.version
+                is UpdateState.Downloading -> s.info.version
+                is UpdateState.Downloaded -> s.info.version
+                else -> null
+            }
+            AnimatedVisibility(
+                visible = updateVersion != null && updateVersion != dismissedUpdate,
+                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
+            ) {
+                InfoBanner(
+                    text = stringResource(R.string.home_update_banner, updateVersion.orEmpty()),
+                    tone = com.qtide.app.ui.components.BannerTone.INFO,
+                    iconRes = R.drawable.ic_symbol_download,
+                    actionLabel = stringResource(R.string.updates_see),
+                    onAction = onOpenUpdates,
+                    onDismiss = { viewModel.settings.updateDismissedVersion = updateVersion },
+                    dismissContentDescription = stringResource(R.string.updates_dismiss),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
 

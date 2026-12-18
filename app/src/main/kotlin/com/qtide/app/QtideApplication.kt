@@ -18,5 +18,6 @@ class QtideApplication : Application() {
         AppLocale.ensureDefault(this)
         container = AppContainer(this)
         LocalServerService.ensureChannel(this)
+        container.updates.autoCheckIfDue()
     }
 }

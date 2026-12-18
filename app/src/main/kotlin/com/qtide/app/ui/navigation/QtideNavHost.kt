@@ -27,6 +27,7 @@ import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.services.ServicesScreen
 import com.qtide.app.ui.settings.BackupScreen
 import com.qtide.app.ui.settings.SettingsScreen
+import com.qtide.app.ui.settings.UpdatesScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
@@ -44,6 +45,7 @@ object Routes {
     const val LOGS = "logs"
     const val HELP = "help"
     const val BACKUP = "settings/backup"
+    const val UPDATES = "settings/updates"
     const val SERVICE = "service/{svc}"
     const val SIGNIN = "signin/{svc}"
     const val ONBOARDING_SIGNIN = "onboarding/signin/{svc}"
@@ -101,6 +103,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onSignIn = { nav.navigate(Routes.signin(it)) },
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
                 onRunAllTests = { nav.navigate(Routes.diagnostics(true)) },
                 onSelectTab = tabNavigate,
             )
@@ -223,6 +226,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
                 onOpenHelp = { nav.navigate(Routes.HELP) },
                 onOpenBackup = { nav.navigate(Routes.BACKUP) },
+                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
             )
         }
         composable(Routes.HELP) {
@@ -230,6 +234,9 @@ fun QtideNavHost(startOnboarding: Boolean) {
         }
         composable(Routes.BACKUP) {
             BackupScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.UPDATES) {
+            UpdatesScreen(onBack = { nav.popBackStack() })
         }
         composable(
             Routes.DIAGNOSTICS_ROUTE,

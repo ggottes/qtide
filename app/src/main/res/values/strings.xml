@@ -308,6 +308,45 @@
     <string name="backup_error_version">This backup was created by a newer Qtide version.</string>
     <string name="backup_error_format">Not a valid Qtide backup file.</string>
 
+    <!-- Updates -->
+    <string name="updates_title">Updates</string>
+    <string name="updates_status_current">Current version</string>
+    <string name="updates_status_checking">Checking…</string>
+    <string name="updates_status_up_to_date">Up to date</string>
+    <string name="updates_status_available">Update available</string>
+    <string name="updates_status_downloading">Downloading…</string>
+    <string name="updates_status_downloaded">Ready to install</string>
+    <string name="updates_status_download_failed">Download failed</string>
+    <string name="updates_status_check_failed">Could not check for updates</string>
+    <string name="updates_version_code">Version code %1$d</string>
+    <string name="updates_version_checked">Version code %1$d · %2$s</string>
+    <string name="updates_checked_label">last check %1$s</string>
+    <string name="updates_checked_just_now">just now</string>
+    <string name="updates_checked_minutes_ago">%1$d min ago</string>
+    <string name="updates_checked_hours_ago">%1$d h ago</string>
+    <string name="updates_checked_days_ago">%1$d d ago</string>
+    <string name="updates_check_button">Check for updates</string>
+    <string name="updates_available_support">%1$s → %2$s · %3$s</string>
+    <string name="updates_available_support_no_size">%1$s → %2$s</string>
+    <string name="updates_download_button">Download update</string>
+    <string name="updates_progress_percent">%1$d%%</string>
+    <string name="updates_progress_bytes">%1$s / %2$s</string>
+    <string name="updates_progress_downloaded">%1$s downloaded</string>
+    <string name="updates_install_button">Install update</string>
+    <string name="updates_install_permission">Allow installs from this source to install the update.</string>
+    <string name="updates_open_settings">Open settings</string>
+    <string name="updates_try_again">Try again</string>
+    <string name="updates_installer_failed">Could not open the installer.</string>
+    <string name="updates_auto_check">Automatic update check</string>
+    <string name="updates_whats_new">What\'s new</string>
+    <string name="updates_no_notes">No release notes.</string>
+    <string name="updates_view_on_github">View release on GitHub</string>
+    <string name="updates_see">See</string>
+    <string name="updates_dismiss">Dismiss</string>
+    <string name="home_update_banner">Update available · v%1$s</string>
+    <string name="settings_update_available_row">Update available · v%1$s</string>
+    <string name="settings_update_current_row">Current %1$s · %2$s</string>
+
     <!-- Help -->
     <string name="help_title">Help &amp; troubleshooting</string>
     <string name="help_search_placeholder">Search help…</string>

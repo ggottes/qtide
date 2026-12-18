@@ -31,6 +31,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -69,8 +70,11 @@ import com.qtide.app.ui.components.StepperRow
 import com.qtide.app.ui.components.SwitchRow
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.rememberCopyAction
+import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.home.HomeViewModel
 import com.qtide.app.ui.theme.ThemeMode
+import com.qtide.app.update.UpdateInfo
+import com.qtide.app.update.UpdateState
 import com.qtide.app.util.AppLocale
 import com.qtide.core.util.QtideVersion
 
@@ -87,6 +91,7 @@ fun SettingsScreen(
     onOpenOnboarding: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenUpdates: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -94,6 +99,8 @@ fun SettingsScreen(
     val container = remember { AppContainer.from(context) }
     val settings = viewModel.settings
     val appState by viewModel.state.collectAsStateWithLifecycle()
+    val updateState by container.updates.state.collectAsStateWithLifecycle()
+    val now = rememberNow(30_000L)
     val logsCopiedMsg = stringResource(R.string.logs_copied)
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
@@ -200,6 +207,38 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_port_label),
                 trailingText = stringResource(R.string.settings_port_fixed, settings.port),
             )
+
+            // --- Updates ----------------------------------------------------------------
+            SectionHeader(title = stringResource(R.string.updates_title))
+            val updateInfo = when (val s = updateState) {
+                is UpdateState.Available -> s.info
+                is UpdateState.Downloading -> s.info
+                is UpdateState.Downloaded -> s.info
+                is UpdateState.DownloadFailed -> s.info
+                else -> null
+            }
+            if (updateInfo != null) {
+                val checkedAt = (updateState as? UpdateState.Available)?.checkedAt ?: settings.updateLastCheck
+                UpdateHighlightRow(
+                    info = updateInfo,
+                    checkedAt = checkedAt,
+                    now = now,
+                    onClick = onOpenUpdates,
+                )
+            } else {
+                val statusText = when (updateState) {
+                    is UpdateState.UpToDate -> stringResource(R.string.updates_status_up_to_date)
+                    UpdateState.Checking -> stringResource(R.string.updates_status_checking)
+                    else -> null
+                }
+                SettingRow(
+                    title = stringResource(R.string.updates_title),
+                    iconRes = R.drawable.ic_symbol_download,
+                    trailingText = statusText,
+                    trailingIconRes = R.drawable.ic_symbol_chevron_right,
+                    onClick = onOpenUpdates,
+                )
+            }
 
             // --- Data & storage ---------------------------------------------------------
             SectionHeader(title = stringResource(R.string.settings_data_section))
@@ -422,6 +461,59 @@ fun SettingsScreen(
                     Text(stringResource(R.string.signin_deezer_web_close))
                 }
             }
+        }
+    }
+}
+
+/** The single emphasized Settings surface: shown only while an update is available. */
+@Composable
+private fun UpdateHighlightRow(
+    info: UpdateInfo,
+    checkedAt: Long,
+    now: Long,
+    onClick: () -> Unit,
+) {
+    val checkedLabel = stringResource(R.string.updates_checked_label, checkedAgoText(checkedAt, now))
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minHeight = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SymbolIcon(
+                iconRes = R.drawable.ic_symbol_download,
+                contentDescription = null,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_update_available_row, info.version),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_update_current_row,
+                        QtideVersion.MANIFEST,
+                        checkedLabel,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+            }
+            SymbolIcon(
+                iconRes = R.drawable.ic_symbol_chevron_right,
+                contentDescription = null,
+            )
         }
     }
 }

@@ -308,6 +308,45 @@
     <string name="backup_error_version">Bu yedek daha yeni bir Qtide sürümüyle oluşturulmuş.</string>
     <string name="backup_error_format">Geçerli bir Qtide yedek dosyası değil.</string>
 
+    <!-- Güncellemeler -->
+    <string name="updates_title">Güncellemeler</string>
+    <string name="updates_status_current">Geçerli sürüm</string>
+    <string name="updates_status_checking">Denetleniyor…</string>
+    <string name="updates_status_up_to_date">Güncel</string>
+    <string name="updates_status_available">Güncelleme var</string>
+    <string name="updates_status_downloading">İndiriliyor…</string>
+    <string name="updates_status_downloaded">Kuruluma hazır</string>
+    <string name="updates_status_download_failed">İndirme başarısız</string>
+    <string name="updates_status_check_failed">Güncellemeler denetlenemedi</string>
+    <string name="updates_version_code">Sürüm kodu %1$d</string>
+    <string name="updates_version_checked">Sürüm kodu %1$d · %2$s</string>
+    <string name="updates_checked_label">son kontrol %1$s</string>
+    <string name="updates_checked_just_now">az önce</string>
+    <string name="updates_checked_minutes_ago">%1$d dk önce</string>
+    <string name="updates_checked_hours_ago">%1$d sa önce</string>
+    <string name="updates_checked_days_ago">%1$d gün önce</string>
+    <string name="updates_check_button">Güncellemeleri denetle</string>
+    <string name="updates_available_support">%1$s → %2$s · %3$s</string>
+    <string name="updates_available_support_no_size">%1$s → %2$s</string>
+    <string name="updates_download_button">Güncellemeyi indir</string>
+    <string name="updates_progress_percent">%1$d%%</string>
+    <string name="updates_progress_bytes">%1$s / %2$s</string>
+    <string name="updates_progress_downloaded">%1$s indirildi</string>
+    <string name="updates_install_button">Güncellemeyi kur</string>
+    <string name="updates_install_permission">Güncellemeyi kurmak için bu kaynaktan yüklemelere izin ver.</string>
+    <string name="updates_open_settings">Ayarları aç</string>
+    <string name="updates_try_again">Tekrar dene</string>
+    <string name="updates_installer_failed">Yükleyici açılamadı.</string>
+    <string name="updates_auto_check">Otomatik güncelleme denetimi</string>
+    <string name="updates_whats_new">Yenilikler</string>
+    <string name="updates_no_notes">Sürüm notu yok.</string>
+    <string name="updates_view_on_github">Sürümü GitHub\'da gör</string>
+    <string name="updates_see">Gör</string>
+    <string name="updates_dismiss">Kapat</string>
+    <string name="home_update_banner">Güncelleme var · v%1$s</string>
+    <string name="settings_update_available_row">Güncelleme var · v%1$s</string>
+    <string name="settings_update_current_row">Geçerli %1$s · %2$s</string>
+
     <!-- Yardım -->
     <string name="help_title">Yardım ve sorun giderme</string>
     <string name="help_search_placeholder">Yardımda ara…</string>

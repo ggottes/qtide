@@ -126,6 +126,21 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_CONNECTIONS_ONBOARDED, false)
         set(value) = edited { it.putBoolean(KEY_CONNECTIONS_ONBOARDED, value) }
 
+    /** Automatic update check on launch, at most once every 24 hours (default on). */
+    var updateAutoCheck: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_AUTO_CHECK, true)
+        set(value) = edited { it.putBoolean(KEY_UPDATE_AUTO_CHECK, value) }
+
+    /** Wall-clock millis of the last update check (0 = never checked). */
+    var updateLastCheck: Long
+        get() = prefs.getLong(KEY_UPDATE_LAST_CHECK, 0L)
+        set(value) = edited { it.putLong(KEY_UPDATE_LAST_CHECK, value) }
+
+    /** Version whose Home update banner was dismissed (null = not dismissed). */
+    var updateDismissedVersion: String?
+        get() = prefs.getString(KEY_UPDATE_DISMISSED, null)
+        set(value) = edited { putOrRemove(it, KEY_UPDATE_DISMISSED, value) }
+
     fun storedAccount(service: Service): StoredAccount? {
         val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
         return StoredAccount(
@@ -238,6 +253,9 @@ class SettingsStore(context: Context) {
         private const val KEY_SERVICES_WANTED = "services_wanted"
         private const val KEY_ONBOARDING_TARGETS_DONE = "onboarding_targets_done"
         private const val KEY_CONNECTIONS_ONBOARDED = "connections_onboarded"
+        private const val KEY_UPDATE_AUTO_CHECK = "update_auto_check"
+        private const val KEY_UPDATE_LAST_CHECK = "update_last_check"
+        private const val KEY_UPDATE_DISMISSED = "update_dismissed_version"
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
