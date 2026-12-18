@@ -37,6 +37,12 @@ Version `1.3.2` / `versionCode 9` (`app/build.gradle.kts`, `QtideVersion.MANIFES
 - **Logs:** copy, share and clear actions moved to the top bar; search field stays.
 - **Donate:** five verified addresses (BTC, ETH, USDT, SOL, LTC) with one-tap copy boxes, a
   USDT network warning and a plain footnote; no QR codes.
+- **Playback fix (Tidal Hi-Res and Dolby Atmos):** DASH manifests are rewritten to point at
+  the loopback server and every initialization/media segment is proxied by Qtide
+  (`/audio/<token>/d/<index>`, Range/HEAD aware), so apps that sandbox add-on traffic by host
+  allowlist no longer block Tidal's signed CDN hosts ("stream interrupted") and Dolby Atmos
+  streams play. Signed upstream URLs never reach the client; expired signatures are
+  re-resolved transparently on 403/410.
 - **Album artwork and metadata:** Tidal's bare cover UUIDs are expanded to
   `resources.tidal.com` image URLs; Deezer tries every `cover` size and Qobuz falls back from
   the track image to the album image and smaller sizes; plain-HTTP cover links are upgraded to
@@ -48,6 +54,9 @@ Version `1.3.2` / `versionCode 9` (`app/build.gradle.kts`, `QtideVersion.MANIFES
   and refreshed README logos, all reproducible with `tools/make-art.py`.
 - **Docs and cleanup:** README, Setup Guide, Troubleshooting, Privacy note and Contributing
   updated for Add-ons, browser sign-in and the Settings sub-pages; unused drawables removed.
+- **Release:** the repository is public and ships GitHub Releases with two signed APKs:
+  `qtide_universal.apk` (every bundled ABI) and `qtide_arm64-v8a.apk` (arm64-v8a split). The
+  in-app updater prefers the universal asset.
 
 ## 1.3.1 - 18.12.2026
 

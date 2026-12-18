@@ -15,8 +15,19 @@ android {
         applicationId = "com.qtide.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 8
-        versionName = "1.3.1"
+        versionCode = 9
+        versionName = "1.3.2"
+    }
+
+    // Release artifacts: one universal APK with every bundled ABI plus per-ABI splits
+    // (the arm64-v8a split is published as qtide_arm64-v8a.apk next to qtide_universal.apk).
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            isUniversalApk = true
+        }
     }
 
     // Release signing material lives outside the repo: qtide-app/keystore.properties

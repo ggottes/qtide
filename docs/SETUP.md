@@ -5,13 +5,14 @@ the links for Mochy, BitChord and LastWave.
 
 ## 1. Installing the Qtide app
 
-1. Download `app-release.apk` from the [Releases](https://github.com/ggottes/qtide/releases) page
+1. Download `qtide_universal.apk` (works on every phone) or the smaller `qtide_arm64-v8a.apk`
+   (64-bit ARM phones) from the [Releases](https://github.com/ggottes/qtide/releases) page
    or copy it to your phone (USB, cloud drive, e-mail, etc.).
 2. Tap the APK in the Files app. If this is your first sideload, allow **Install unknown apps**
    for the app you are opening it with.
 3. **Install** → **Open**.
 
-If the phone is connected (optional): `adb install -r app\build\outputs\apk\release\app-release.apk`
+If the phone is connected (optional): `adb install -r app\build\outputs\apk\release\app-universal-release.apk`
 
 ## 2. Onboarding
 

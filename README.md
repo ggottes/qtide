@@ -128,8 +128,10 @@ running only on `127.0.0.1:8765`.
 
 </div>
 
-Grab the latest signed APK from the [Releases](https://github.com/ggottes/qtide/releases) page.
-Sideloading requires enabling **Install unknown apps** for the app you use to open the APK.
+Grab the latest signed APK from the [Releases](https://github.com/ggottes/qtide/releases) page:
+`qtide_universal.apk` works on every device, `qtide_arm64-v8a.apk` is the smaller arm64-only
+build. Sideloading requires enabling **Install unknown apps** for the app you use to open the
+APK.
 
 1. **Install Qtide** and open it.
 2. Follow the onboarding wizard: choose your language, pick your target apps, select your
@@ -254,10 +256,11 @@ LastWave  ──┘        (this phone only)              server   ├──► 
 # Android unit tests
 .\gradlew.bat :app:testDebugUnitTest
 
-# Debug APK → app\build\outputs\apk\debug\app-debug.apk
+# Debug APK → app\build\outputs\apk\debug\app-universal-debug.apk
 .\gradlew.bat :app:assembleDebug
 
-# Release APK → app\build\outputs\apk\release\app-release.apk (requires keystore.properties)
+# Release APKs → app\build\outputs\apk\release\app-universal-release.apk and
+# app-arm64-v8a-release.apk (requires keystore.properties)
 .\gradlew.bat :app:assembleRelease
 
 # Lint

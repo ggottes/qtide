@@ -38,10 +38,11 @@ and Git. Project root: `qtide-app`.
 # Android unit tests
 .\gradlew.bat :app:testDebugUnitTest
 
-# Debug APK → app\build\outputs\apk\debug\app-debug.apk
+# Debug APK → app\build\outputs\apk\debug\app-universal-debug.apk
 .\gradlew.bat :app:assembleDebug
 
-# Release APK (requires local keystore.properties; unsigned if missing)
+# Release APKs → app\build\outputs\apk\release\app-universal-release.apk and
+# app-arm64-v8a-release.apk (requires local keystore.properties; unsigned if missing)
 .\gradlew.bat :app:assembleRelease
 
 # Android lint

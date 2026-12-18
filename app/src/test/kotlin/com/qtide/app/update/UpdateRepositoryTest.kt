@@ -62,6 +62,37 @@ class UpdateRepositoryTest {
     }
 
     @Test
+    fun universalAssetIsPreferredOverAbiSplits() {
+        val json = """
+            {
+              "tag_name": "v1.3.2",
+              "body": "## Notes",
+              "draft": false,
+              "prerelease": false,
+              "assets": [
+                {"name": "qtide_arm64-v8a.apk", "browser_download_url": "https://github.com/ggottes/qtide/releases/download/v1.3.2/qtide_arm64-v8a.apk", "size": 17000000, "digest": "sha256:$sha"},
+                {"name": "qtide_universal.apk", "browser_download_url": "https://github.com/ggottes/qtide/releases/download/v1.3.2/qtide_universal.apk", "size": 18000000, "digest": "sha256:$sha"}
+              ]
+            }
+        """.trimIndent()
+        val info = (UpdateRepository(FakeHttp(200, json)).latest() as LatestRelease.Found).info
+        assertEquals("1.3.2", info.version)
+        assertEquals("qtide_universal.apk", info.apk?.name)
+        assertEquals(18_000_000L, info.apk?.size)
+        assertEquals(sha, info.apk?.sha256)
+        assertTrue(info.apk?.url?.endsWith("qtide_universal.apk") == true)
+
+        // Without a universal asset the first APK asset is still used.
+        val armOnly = UpdateRepository.parseRelease(
+            json.replace(
+                Regex(""",\s*\{"name": "qtide_universal\.apk"[^}]*\}"""),
+                "",
+            ),
+        )
+        assertEquals("qtide_arm64-v8a.apk", armOnly?.apk?.name)
+    }
+
+    @Test
     fun notFoundIsReportedSeparatelyFromErrors() {
         assertEquals(LatestRelease.NotFound, UpdateRepository(FakeHttp(404, "{}")).latest())
         assertThrows(IOException::class.java) { UpdateRepository(FakeHttp(500, "oops")).latest() }

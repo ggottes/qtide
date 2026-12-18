@@ -33,14 +33,15 @@ data class UpdateInfo(
 sealed interface LatestRelease {
     data class Found(val info: UpdateInfo) : LatestRelease
 
-    /** 404: no published release, or the repository is private for unauthenticated calls. */
+    /** 404: the repository has no published release yet. */
     data object NotFound : LatestRelease
 }
 
 /**
- * Reads the latest GitHub release of `ggottes/qtide` through the Releases API. The repository
- * is private right now, so an unauthenticated call answers 404 → [LatestRelease.NotFound],
- * shown as a friendly "Could not check for updates" state (never retried automatically).
+ * Reads the latest GitHub release of `ggottes/qtide` through the Releases API. Releases carry
+ * a universal APK and an arm64-v8a split; the universal asset is preferred because it installs
+ * on every device. A 404 → [LatestRelease.NotFound], shown as a friendly "Could not check for
+ * updates" state (never retried automatically).
  */
 class UpdateRepository(
     private val http: HttpClient,
@@ -76,7 +77,7 @@ class UpdateRepository(
             val tag = root["tag_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
             val version = normalizeVersion(tag) ?: return null
             val assets = (root["assets"] as? JsonArray).orEmpty()
-            val apk = assets.mapNotNull { it as? JsonObject }
+            val apks = assets.mapNotNull { it as? JsonObject }
                 .mapNotNull { asset ->
                     val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                     if (!name.endsWith(".apk", ignoreCase = true)) return@mapNotNull null
@@ -90,7 +91,10 @@ class UpdateRepository(
                         ?.takeIf { it.length == 64 }
                     ReleaseAsset(name = name, url = url, size = size, sha256 = sha)
                 }
-                .firstOrNull()
+            // Releases attach a universal APK and an arm64-v8a split; the universal build works
+            // on every device, so prefer it over a device-specific split.
+            val apk = apks.firstOrNull { it.name.contains("universal", ignoreCase = true) }
+                ?: apks.firstOrNull()
             val htmlUrl = root["html_url"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                 ?: "$RELEASES_URL/tag/$tag"
             return UpdateInfo(
