@@ -19,11 +19,11 @@ data class LogEntry(
     val tag: String,
     val message: String,
 ) {
+    /** Wall-clock `HH:mm:ss` of this entry. */
+    fun time(): String = synchronized(TIME_FORMAT) { TIME_FORMAT.format(Date(timestampMs)) }
+
     /** `HH:mm:ss L TAG message`, e.g. `12:04:09 I http GET /***/deezer/search?q=... 200 0 4`. */
-    fun format(): String {
-        val time = synchronized(TIME_FORMAT) { TIME_FORMAT.format(Date(timestampMs)) }
-        return "$time ${level.name.first()} $tag $message"
-    }
+    fun format(): String = "${time()} ${level.name.first()} $tag $message"
 
     companion object {
         private val TIME_FORMAT = SimpleDateFormat("HH:mm:ss", Locale.US)

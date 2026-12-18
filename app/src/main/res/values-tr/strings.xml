@@ -269,22 +269,44 @@
 
     <!-- Loglar -->
     <string name="logs_title">Loglar</string>
-    <string name="logs_empty">Henüz log yok.</string>
-    <string name="logs_copy">Logları kopyala</string>
+    <string name="logs_empty">Henüz log yok</string>
+    <string name="logs_copy">Kopyala</string>
     <string name="logs_copied">Loglar kopyalandı</string>
+    <string name="logs_share">Paylaş</string>
+    <string name="logs_share_failed">Loglar paylaşılamadı.</string>
     <string name="logs_clear">Temizle</string>
     <string name="logs_cleared">Loglar temizlendi</string>
+    <string name="logs_clear_title">Tüm loglar temizlensin mi?</string>
+    <string name="logs_clear_body">Bu cihazdaki tüm log satırları kaldırılacak.</string>
+    <string name="logs_no_match">Filtreye uyan log yok.</string>
+    <string name="logs_filter_all">Hepsi</string>
+    <string name="logs_filter_info">Bilgi</string>
+    <string name="logs_filter_warn">Uyarı</string>
+    <string name="logs_filter_error">Hata</string>
+    <string name="logs_search_placeholder">Loglarda ara…</string>
 
     <!-- Tanılama -->
     <string name="diagnostics_title">Tanılama</string>
-    <string name="diagnostics_copy_report">Raporu kopyala</string>
+    <string name="diagnostics_summary_line">Çalışma süresi %1$s · %2$d istek · %3$s gönderildi</string>
+    <string name="diagnostics_tests_title">Testler</string>
+    <string name="diagnostics_run_all">Tümünü çalıştır</string>
+    <string name="diagnostics_running_count">Çalışıyor %1$d/%2$d</string>
     <string name="diagnostics_results_title">Sonuçlar</string>
-    <string name="diagnostics_links_title">Linkler (dokun → kopyala)</string>
-    <string name="diagnostics_mochy_hint">Mochy: Settings → Security &amp; privacy → Allow HTTP açık olmalı. Eski zip Qtide modüllerini kaldır.</string>
-    <string name="diagnostics_activity_title">Son log (50)</string>
-    <string name="diagnostics_errors_title">Son hatalar</string>
-    <string name="diagnostics_errors_empty">Hata kaydı yok.</string>
+    <string name="diagnostics_copy_report">Raporu kopyala</string>
+    <string name="diagnostics_save_report">Raporu kaydet</string>
+    <string name="diagnostics_share_report">Raporu paylaş</string>
+    <string name="diagnostics_clear_results">Sonuçları temizle</string>
+    <string name="diagnostics_clear_results_title">Sonuçlar temizlensin mi?</string>
+    <string name="diagnostics_clear_results_body">Bu ekrandaki test sonuçları kaldırılacak.</string>
+    <string name="diagnostics_results_cleared">Sonuçlar temizlendi</string>
     <string name="diagnostics_report_copied">Rapor kopyalandı</string>
+    <string name="diagnostics_report_saved">Rapor kaydedildi</string>
+    <string name="diagnostics_report_save_failed">Rapor kaydedilemedi.</string>
+    <string name="diagnostics_report_share_failed">Rapor paylaşılamadı.</string>
+    <string name="diagnostics_errors_title">Son hatalar</string>
+    <string name="diagnostics_errors_empty">Son hata yok</string>
+    <string name="diagnostics_all_logs">Tüm loglar</string>
+    <string name="diagnostics_footer">Qtide · Yerel medya sunucusu · %1$s</string>
 
     <!-- Qobuz girişi -->
     <string name="signin_qobuz_title">Qobuz girişi</string>
@@ -412,37 +434,35 @@
     <string name="diagnostics_test_manifest">Manifest</string>
     <string name="diagnostics_test_search">Ara</string>
     <string name="diagnostics_test_stream">Stream</string>
-    <string name="diagnostics_test_range">Range 0-1023</string>
-    <string name="diagnostics_test_head">HEAD</string>
-    <string name="diagnostics_test_all">Hepsi</string>
-    <string name="diagnostics_section_mochy">Mochy testleri</string>
-    <string name="diagnostics_clear_results">Sonuçları temizle</string>
+    <string name="diagnostics_test_auth">Auth</string>
     <string name="diagnostics_report_recent_errors">\nSon hatalar:\n</string>
-    <string name="diagnostics_qobuz_search_button">Qobuz Ara</string>
-    <string name="diagnostics_qobuz_stream_button">Qobuz Stream</string>
-    <string name="diagnostics_qobuz_range_button">Qobuz Range 0-1023</string>
-    <string name="diagnostics_deezer_search_button">Deezer Ara</string>
-    <string name="diagnostics_deezer_stream_button">Deezer Stream (tam dosya)</string>
-    <string name="diagnostics_tidal_search_button">Tidal Ara</string>
-    <string name="diagnostics_tidal_stream_button">Tidal Stream (.mpd)</string>
-    <string name="diagnostics_bitchord_test_button">BitChord auth testi</string>
     <string name="diagnostics_qobuz_stream_need_search">Qobuz stream: önce Qobuz Ara</string>
-    <string name="diagnostics_qobuz_range_need_search">Qobuz Range: önce Qobuz Ara/Stream</string>
     <string name="diagnostics_deezer_stream_need_search">Deezer stream: önce Deezer Ara</string>
     <string name="diagnostics_tidal_stream_need_search">Tidal stream: önce Tidal Ara</string>
     <string name="diagnostics_line_error">%1$s: HATA %2$s: %3$s</string>
     <string name="diagnostics_prefix_search">Arama</string>
+    <string name="diagnostics_prefix_mochy_manifest">Mochy manifest</string>
+    <string name="diagnostics_prefix_mochy_stream">Mochy stream</string>
     <string name="diagnostics_prefix_qobuz_search">Qobuz arama</string>
     <string name="diagnostics_prefix_qobuz_stream">Qobuz stream</string>
-    <string name="diagnostics_prefix_qobuz_range">Qobuz Range</string>
     <string name="diagnostics_prefix_deezer_search">Deezer arama</string>
     <string name="diagnostics_prefix_deezer_stream">Deezer stream</string>
     <string name="diagnostics_prefix_tidal_search">Tidal arama</string>
     <string name="diagnostics_prefix_tidal_stream">Tidal stream</string>
     <string name="diagnostics_prefix_bitchord_auth">BitChord auth</string>
+    <string name="diagnostics_prefix_bitchord_search">BitChord arama</string>
+    <string name="diagnostics_prefix_bitchord_stream">BitChord stream</string>
+    <string name="diagnostics_prefix_lastwave_manifest">LastWave manifest</string>
+    <string name="diagnostics_prefix_lastwave_search">LastWave arama</string>
+    <string name="diagnostics_prefix_lastwave_stream">LastWave stream</string>
     <string name="diagnostics_search_match">%1$s: %2$d · %3$d parça · Mochy eşleşmesi: %4$s — %5$s (%6$s)</string>
     <string name="diagnostics_search_no_match">%1$s: %2$d · %3$d parça · eşleşen satır YOK</string>
     <string name="diagnostics_search_http">%1$s: %2$d %3$s</string>
+    <string name="diagnostics_bitchord_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · encrypted=%4$s</string>
+    <string name="diagnostics_lastwave_manifest">LastWave manifest: %1$d · id=%2$s · resources=[%3$s] · BitChord bayrakları=%4$s</string>
+    <string name="diagnostics_lastwave_manifest_http">LastWave manifest: %1$d %2$s</string>
+    <string name="diagnostics_lastwave_first_row">LastWave ilk satır: format=%1$s · audioQuality=%2$s · audioMode=%3$s · atmos=%4$s</string>
+    <string name="diagnostics_lastwave_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · audioQuality=%4$s · audioMode=%5$s · atmos=%6$s</string>
     <string name="diagnostics_range_no_url">Range: stream URL alınamadı</string>
     <string name="diagnostics_head_no_url">HEAD: stream URL alınamadı</string>
     <string name="diagnostics_search_first">%1$s: 200 · %2$d parça · ilk: %3$s — %4$s (%5$s)</string>

@@ -230,6 +230,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
         ) { entry ->
             DiagnosticsScreen(
                 onBack = { nav.popBackStack() },
+                onOpenLogs = { nav.navigate(Routes.LOGS) },
                 autorun = entry.arguments?.getBoolean("autorun") ?: false,
             )
         }

@@ -269,22 +269,44 @@
 
     <!-- Logs -->
     <string name="logs_title">Logs</string>
-    <string name="logs_empty">No logs yet.</string>
-    <string name="logs_copy">Copy logs</string>
+    <string name="logs_empty">No logs yet</string>
+    <string name="logs_copy">Copy</string>
     <string name="logs_copied">Logs copied</string>
+    <string name="logs_share">Share</string>
+    <string name="logs_share_failed">Could not share logs.</string>
     <string name="logs_clear">Clear</string>
     <string name="logs_cleared">Logs cleared</string>
+    <string name="logs_clear_title">Clear all logs?</string>
+    <string name="logs_clear_body">All log lines on this device will be removed.</string>
+    <string name="logs_no_match">No logs match the filter.</string>
+    <string name="logs_filter_all">All</string>
+    <string name="logs_filter_info">Info</string>
+    <string name="logs_filter_warn">Warn</string>
+    <string name="logs_filter_error">Error</string>
+    <string name="logs_search_placeholder">Search logs…</string>
 
     <!-- Diagnostics -->
     <string name="diagnostics_title">Diagnostics</string>
-    <string name="diagnostics_copy_report">Copy report</string>
+    <string name="diagnostics_summary_line">Uptime %1$s · %2$d requests · %3$s sent</string>
+    <string name="diagnostics_tests_title">Tests</string>
+    <string name="diagnostics_run_all">Run all</string>
+    <string name="diagnostics_running_count">Running %1$d/%2$d</string>
     <string name="diagnostics_results_title">Results</string>
-    <string name="diagnostics_links_title">Links (tap → copy)</string>
-    <string name="diagnostics_mochy_hint">Mochy: Settings → Security &amp; privacy → Allow HTTP must be on. Remove old Qtide zip modules.</string>
-    <string name="diagnostics_activity_title">Recent log (50)</string>
-    <string name="diagnostics_errors_title">Recent errors</string>
-    <string name="diagnostics_errors_empty">No errors recorded.</string>
+    <string name="diagnostics_copy_report">Copy report</string>
+    <string name="diagnostics_save_report">Save report</string>
+    <string name="diagnostics_share_report">Share report</string>
+    <string name="diagnostics_clear_results">Clear results</string>
+    <string name="diagnostics_clear_results_title">Clear results?</string>
+    <string name="diagnostics_clear_results_body">The test results on this screen will be removed.</string>
+    <string name="diagnostics_results_cleared">Results cleared</string>
     <string name="diagnostics_report_copied">Report copied</string>
+    <string name="diagnostics_report_saved">Report saved</string>
+    <string name="diagnostics_report_save_failed">Could not save the report.</string>
+    <string name="diagnostics_report_share_failed">Could not share the report.</string>
+    <string name="diagnostics_errors_title">Recent errors</string>
+    <string name="diagnostics_errors_empty">No recent errors</string>
+    <string name="diagnostics_all_logs">All logs</string>
+    <string name="diagnostics_footer">Qtide · Local media server · %1$s</string>
 
     <!-- Qobuz sign-in -->
     <string name="signin_qobuz_title">Qobuz sign-in</string>
@@ -412,37 +434,35 @@
     <string name="diagnostics_test_manifest">Manifest</string>
     <string name="diagnostics_test_search">Search</string>
     <string name="diagnostics_test_stream">Stream</string>
-    <string name="diagnostics_test_range">Range 0-1023</string>
-    <string name="diagnostics_test_head">HEAD</string>
-    <string name="diagnostics_test_all">All</string>
-    <string name="diagnostics_section_mochy">Mochy tests</string>
-    <string name="diagnostics_clear_results">Clear results</string>
+    <string name="diagnostics_test_auth">Auth</string>
     <string name="diagnostics_report_recent_errors">\nRecent errors:\n</string>
-    <string name="diagnostics_qobuz_search_button">Qobuz Search</string>
-    <string name="diagnostics_qobuz_stream_button">Qobuz Stream</string>
-    <string name="diagnostics_qobuz_range_button">Qobuz Range 0-1023</string>
-    <string name="diagnostics_deezer_search_button">Deezer Search</string>
-    <string name="diagnostics_deezer_stream_button">Deezer Stream (full file)</string>
-    <string name="diagnostics_tidal_search_button">Tidal Search</string>
-    <string name="diagnostics_tidal_stream_button">Tidal Stream (.mpd)</string>
-    <string name="diagnostics_bitchord_test_button">BitChord auth test</string>
     <string name="diagnostics_qobuz_stream_need_search">Qobuz stream: run Qobuz Search first</string>
-    <string name="diagnostics_qobuz_range_need_search">Qobuz Range: run Qobuz Search/Stream first</string>
     <string name="diagnostics_deezer_stream_need_search">Deezer stream: run Deezer Search first</string>
     <string name="diagnostics_tidal_stream_need_search">Tidal stream: run Tidal Search first</string>
     <string name="diagnostics_line_error">%1$s: ERROR %2$s: %3$s</string>
     <string name="diagnostics_prefix_search">Search</string>
+    <string name="diagnostics_prefix_mochy_manifest">Mochy manifest</string>
+    <string name="diagnostics_prefix_mochy_stream">Mochy stream</string>
     <string name="diagnostics_prefix_qobuz_search">Qobuz search</string>
     <string name="diagnostics_prefix_qobuz_stream">Qobuz stream</string>
-    <string name="diagnostics_prefix_qobuz_range">Qobuz Range</string>
     <string name="diagnostics_prefix_deezer_search">Deezer search</string>
     <string name="diagnostics_prefix_deezer_stream">Deezer stream</string>
     <string name="diagnostics_prefix_tidal_search">Tidal search</string>
     <string name="diagnostics_prefix_tidal_stream">Tidal stream</string>
     <string name="diagnostics_prefix_bitchord_auth">BitChord auth</string>
+    <string name="diagnostics_prefix_bitchord_search">BitChord search</string>
+    <string name="diagnostics_prefix_bitchord_stream">BitChord stream</string>
+    <string name="diagnostics_prefix_lastwave_manifest">LastWave manifest</string>
+    <string name="diagnostics_prefix_lastwave_search">LastWave search</string>
+    <string name="diagnostics_prefix_lastwave_stream">LastWave stream</string>
     <string name="diagnostics_search_match">%1$s: %2$d · %3$d tracks · Mochy match: %4$s — %5$s (%6$s)</string>
     <string name="diagnostics_search_no_match">%1$s: %2$d · %3$d tracks · NO matching row</string>
     <string name="diagnostics_search_http">%1$s: %2$d %3$s</string>
+    <string name="diagnostics_bitchord_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · encrypted=%4$s</string>
+    <string name="diagnostics_lastwave_manifest">LastWave manifest: %1$d · id=%2$s · resources=[%3$s] · BitChord flags=%4$s</string>
+    <string name="diagnostics_lastwave_manifest_http">LastWave manifest: %1$d %2$s</string>
+    <string name="diagnostics_lastwave_first_row">LastWave first row: format=%1$s · audioQuality=%2$s · audioMode=%3$s · atmos=%4$s</string>
+    <string name="diagnostics_lastwave_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · audioQuality=%4$s · audioMode=%5$s · atmos=%6$s</string>
     <string name="diagnostics_range_no_url">Range: could not get stream URL</string>
     <string name="diagnostics_head_no_url">HEAD: could not get stream URL</string>
     <string name="diagnostics_search_first">%1$s: 200 · %2$d tracks · first: %3$s — %4$s (%5$s)</string>

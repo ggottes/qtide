@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Diagnostics reports and shared logs written by TextShare (cacheDir/reports). -->
+    <cache-path name="reports" path="reports/" />
+    <!-- Downloaded update APKs written by UpdateManager (added in the Updates phase). -->
+    <files-path name="updates" path="updates/" />
+</paths>

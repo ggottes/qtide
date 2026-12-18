@@ -1,5 +1,6 @@
 package com.qtide.app.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +82,51 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     text: String? = null,
 ) {
+    EmptyStateBody(
+        title = title,
+        modifier = modifier,
+        text = text,
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(40.dp),
+            )
+        },
+    )
+}
+
+/** [EmptyState] variant with a bundled Material Symbols Rounded drawable. */
+@Composable
+fun EmptyState(
+    @DrawableRes iconRes: Int,
+    title: String,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+) {
+    EmptyStateBody(
+        title = title,
+        modifier = modifier,
+        text = text,
+        icon = {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(40.dp),
+            )
+        },
+    )
+}
+
+@Composable
+private fun EmptyStateBody(
+    title: String,
+    modifier: Modifier,
+    text: String?,
+    icon: @Composable () -> Unit,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -87,12 +134,7 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(40.dp),
-        )
+        icon()
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
