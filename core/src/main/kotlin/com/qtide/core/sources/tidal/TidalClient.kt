@@ -18,6 +18,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Tidal backend: refresh-token session (CD + Hi-Res client pairs), catalog search, a
@@ -25,12 +26,12 @@ import java.util.Base64
  * DASH manifests are served from `/audio/<token>.mpd` (XML absolutized, never a
  * `data:` URL); progressive FLAC/AAC files are proxied from Tidal's CDN.
  *
- * Tidal's OpenAPI `trackManifests` endpoint is used for Dolby Atmos (`EAC3_JOC`, only
- * when the caller sent an `atmos` hint and the track has a `DOLBY_ATMOS` mix) and as a
- * fallback for Hi-Res FLAC (`FLAC_HIRES`/`FLAC`) when the standard playback endpoint did
- * not produce a lossless answer. DASH XML is inspected codec-aware: the best audio
- * representation decides the codec, sample rate, bit depth and label, and DRM-protected
- * manifests are refused.
+ * Tidal's OpenAPI `trackManifests` endpoint is used for Dolby Atmos (`EAC3_JOC`, asked
+ * whenever the caller sent an `atmos` hint and falling back to stereo when Tidal has no
+ * immersive mix) and as a fallback for Hi-Res FLAC (`FLAC_HIRES`/`FLAC`) when the standard
+ * playback endpoint did not produce a lossless answer. DASH XML is inspected codec-aware:
+ * the best audio representation decides the codec, sample rate, bit depth and label, and
+ * DRM-protected manifests are refused.
  *
  * The client ids/secrets are the public app pairs from the legacy module (plan 06 §4).
  * The user's tokens come live from [SecretSource] and never appear in logs or errors.
@@ -55,6 +56,9 @@ class TidalClient(
     private var session: TidalSession? = null
     private var sessionToken: String? = null
 
+    /** Tracks Tidal definitively answered "no Atmos" for; avoids an OpenAPI call on every replay. */
+    private val noAtmosTracks = ConcurrentHashMap.newKeySet<String>()
+
     override fun verify(secret: SecretSource): AccountInfo? = TidalAuth.verify(secret, http)
 
     // ---- session -------------------------------------------------------------
@@ -64,6 +68,12 @@ class TidalClient(
             session = null
             sessionToken = null
         }
+        noAtmosTracks.clear()
+    }
+
+    private fun rememberNoAtmos(trackId: String) {
+        if (noAtmosTracks.size >= NO_ATMOS_CACHE_LIMIT) noAtmosTracks.clear()
+        noAtmosTracks += trackId
     }
 
     private fun sessionOrThrow(force: Boolean = false): TidalSession {
@@ -198,8 +208,6 @@ class TidalClient(
 
     private data class TrackInfo(
         val modes: Set<String>?,
-        val actualModes: List<String>,
-        val audioQuality: String?,
         val unauthorized: Boolean = false,
     )
 
@@ -232,10 +240,11 @@ class TidalClient(
         var lastRefusalText = ""
         var lastReasonText = ""
 
-        // 1) Dolby Atmos: OpenAPI trackManifests (EAC3_JOC), only when requested and catalogued.
-        val hasAtmosMode = track.actualModes.any { it == "DOLBY_ATMOS" } ||
-            track.audioQuality?.equals("DOLBY_ATMOS", ignoreCase = true) == true
-        if (atmosWanted && hasAtmosMode) {
+        // 1) Dolby Atmos: OpenAPI trackManifests (EAC3_JOC) whenever the caller asked for it.
+        // `/v1/tracks` audioModes are not a reliable Atmos signal (Tidal can omit DOLBY_ATMOS
+        // there while the OpenAPI manifest still serves EAC3_JOC), so ask Tidal directly and
+        // let the stereo ladder below answer when there is no immersive mix.
+        if (atmosWanted && trackId !in noAtmosTracks) {
             var outcome = openApiManifest(active, trackId, listOf("EAC3_JOC"))
             if (outcome.unauthorized && refreshOnce()) {
                 outcome = openApiManifest(active, trackId, listOf("EAC3_JOC"))
@@ -247,6 +256,10 @@ class TidalClient(
             if (outcome.status != 0) lastStatus = outcome.status
             val atmosFound = if (outcome.attrs != null) buildAtmosFound(outcome.attrs) else null
             if (atmosFound != null) return resolvedFrom(atmosFound)
+            // A definite "no Atmos" answer is remembered; transient errors are retried next time.
+            if (outcome.permanent || outcome.attrs != null || outcome.reason == "preview") {
+                rememberNoAtmos(trackId)
+            }
             if (lastRefusal.isNotBlank()) lastRefusalText = lastRefusal
             if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tidal manifest ${outcome.reason}"
         }
@@ -352,17 +365,17 @@ class TidalClient(
         val response = try {
             get(url, active.accessToken)
         } catch (e: ServiceException) {
-            return TrackInfo(null, emptyList(), null)
+            return TrackInfo(null)
         }
-        if (response.status == 401) return TrackInfo(null, emptyList(), null, unauthorized = true)
-        if (response.status !in 200..299) return TrackInfo(null, emptyList(), null)
-        val body = parseJsonObject(response.bodyText()) ?: return TrackInfo(null, emptyList(), null)
+        if (response.status == 401) return TrackInfo(null, unauthorized = true)
+        if (response.status !in 200..299) return TrackInfo(null)
+        val body = parseJsonObject(response.bodyText()) ?: return TrackInfo(null)
         val song = (body.array("data")?.firstOrNull() as? JsonObject)
             ?: body.takeIf {
                 it.text("id") != null || it.array("audioModes") != null ||
                     it.text("audioMode") != null || it.text("audioQuality") != null
             }
-            ?: return TrackInfo(null, emptyList(), null)
+            ?: return TrackInfo(null)
 
         val actual = LinkedHashSet<String>()
         song.stringList("audioModes").forEach { actual += it.uppercase() }
@@ -388,7 +401,7 @@ class TidalClient(
                 }
             }
         }
-        return TrackInfo(effective, actual.toList(), rawQuality)
+        return TrackInfo(effective)
     }
 
     private fun one(active: TidalSession, trackId: String, step: String): Attempt {
@@ -789,6 +802,7 @@ class TidalClient(
     companion object {
         const val SEARCH_LIMIT: Int = 20
         private const val ASSET_NOT_READY_ATTEMPTS: Int = 2
+        private const val NO_ATMOS_CACHE_LIMIT: Int = 512
 
         private val RUNGS: Map<Quality, List<String>> = mapOf(
             Quality.HIRES to listOf("HI_RES_LOSSLESS", "LOSSLESS"),

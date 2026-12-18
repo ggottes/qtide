@@ -71,6 +71,71 @@ class TidalAtmosTest {
     }
 
     @Test
+    fun atmosHintWithoutCatalogAtmosModeStillUsesOpenApiEac3Joc() {
+        val http = FakeTidalHttp()
+        enqueueSession(http)
+        // `/v1/tracks` can list only the stereo mix while OpenAPI still serves EAC3_JOC;
+        // Mochy's lossless pick sends quality=lossless&atmos=auto and must still get Atmos.
+        http.enqueueJson(200, """{"id":123,"audioModes":["STEREO"],"audioQuality":"HI_RES_LOSSLESS"}""")
+        http.enqueueJson(200, openApiManifestJson(atmosXml))
+
+        val resolved = client(http).resolveStream("123", Quality.LOSSLESS, atmosWanted = true) as ResolvedStream.Dash
+        assertEquals("eac3-joc", resolved.meta.codec)
+        assertEquals(true, resolved.meta.atmos)
+        assertEquals("DOLBY_ATMOS", resolved.meta.audioMode)
+        assertEquals(1, openApiRequests(http).size)
+        assertEquals(0, http.requests.count { it.url.contains("playbackinfopostpaywall") })
+    }
+
+    @Test
+    fun permanentAtmosRefusalFallsBackToStereoAndSkipsOpenApiOnReplay() {
+        val http = FakeTidalHttp()
+        enqueueSession(http)
+        val stereoOnlyTrack = """{"id":123,"audioModes":["STEREO"],"audioQuality":"HIGH"}"""
+        http.enqueueJson(200, stereoOnlyTrack)
+        http.enqueueJson(403, """{"errors":[{"code":"CLIENT_NOT_ENTITLED","detail":"not entitled"}]}""")
+        http.enqueueJson(200, playbackBtsJson("https://cdn.tidal.example/aac/stereo.mp4", codecs = "mp4a.40.2", audioQuality = "HIGH"))
+        http.enqueue(404, """{"error":"notFound"}""")
+
+        val httpClient = client(http)
+        val first = httpClient.resolveStream("123", Quality.HIGH, atmosWanted = true) as ResolvedStream.Proxy
+        assertEquals("aac", first.meta.codec)
+        assertEquals(false, first.meta.atmos)
+        assertEquals(1, openApiRequests(http).size)
+
+        http.enqueueJson(200, stereoOnlyTrack)
+        http.enqueueJson(200, playbackBtsJson("https://cdn.tidal.example/aac/stereo.mp4", codecs = "mp4a.40.2", audioQuality = "HIGH"))
+        http.enqueue(404, """{"error":"notFound"}""")
+
+        val second = httpClient.resolveStream("123", Quality.HIGH, atmosWanted = true) as ResolvedStream.Proxy
+        assertEquals("aac", second.meta.codec)
+        assertEquals(false, second.meta.atmos)
+        assertEquals(1, openApiRequests(http).size)
+    }
+
+    @Test
+    fun rateLimitedAtmosAttemptIsNotCachedAsNoAtmos() {
+        val http = FakeTidalHttp()
+        enqueueSession(http)
+        val stereoOnlyTrack = """{"id":123,"audioModes":["STEREO"],"audioQuality":"HIGH"}"""
+        http.enqueueJson(200, stereoOnlyTrack)
+        http.enqueueJson(429, """{"error":"rate limited"}""")
+        http.enqueueJson(200, playbackBtsJson("https://cdn.tidal.example/aac/stereo.mp4", codecs = "mp4a.40.2", audioQuality = "HIGH"))
+        http.enqueue(404, """{"error":"notFound"}""")
+
+        val httpClient = client(http)
+        httpClient.resolveStream("123", Quality.HIGH, atmosWanted = true)
+        assertEquals(1, openApiRequests(http).size)
+
+        http.enqueueJson(200, stereoOnlyTrack)
+        http.enqueueJson(200, openApiManifestJson(atmosXml))
+
+        val second = httpClient.resolveStream("123", Quality.HIGH, atmosWanted = true) as ResolvedStream.Dash
+        assertEquals("eac3-joc", second.meta.codec)
+        assertEquals(2, openApiRequests(http).size)
+    }
+
+    @Test
     fun previewManifestIsRejectedAndRetriedWithPlaybackUsage() {
         val http = FakeTidalHttp()
         enqueueSession(http)
