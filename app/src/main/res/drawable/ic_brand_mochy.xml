@@ -1,9 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mochy brand glyph from the official Mochy logo (three-stroke play mark). -->
+<!-- Source: https://github.com/realidkroo/Mochy-Music/blob/main/docs/assets/img/logo.svg -->
+<!-- License: GPL-3.0 repository; brand logo used only to identify the app (tinted in BrandTile). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M5,18 V6 h3 l4,5 4,-5 h3 v12 h-3 v-7.5 l-4,5 -4,-5 V18 z" />
+    <group
+        android:translateX="-8.3628"
+        android:translateY="-7.4952"
+        android:scaleX="0.1652"
+        android:scaleY="0.1652">
+        <path
+            android:pathData="M163.5 96.35C180.17 105.97 180.17 130.03 163.5 139.65L108 171.69C91.33 181.32 70.5 169.29 70.5 150.04V85.96C70.5 66.71 91.33 54.68 108 64.31Z"
+            android:fillColor="#00000000"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="19"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M97 112L108.5 98L120 112"
+            android:fillColor="#00000000"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="11"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M110.33 125C111.87 133.44 121.87 148.7 142.94 149.92"
+            android:fillColor="#00000000"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="11"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
 </vector>

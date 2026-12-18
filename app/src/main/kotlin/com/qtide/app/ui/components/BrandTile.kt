@@ -9,16 +9,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qtide.app.R
+import com.qtide.app.data.TargetApp
 import com.qtide.core.model.Service
 
-/** Built-in glyphs for the three services and the two target apps. */
+/** Built-in glyphs for the three services and the target apps (Mochy, BitChord, LastWave). */
 enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
     MOCHY(R.drawable.ic_brand_mochy),
     BITCHORD(R.drawable.ic_brand_bitchord),
+    LASTWAVE(R.drawable.ic_brand_lastwave),
     DEEZER(R.drawable.ic_brand_deezer),
     QOBUZ(R.drawable.ic_brand_qobuz),
     TIDAL(R.drawable.ic_brand_tidal),
@@ -29,6 +32,11 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
             Service.DEEZER -> DEEZER
             Service.QOBUZ -> QOBUZ
             Service.TIDAL -> TIDAL
+        }
+
+        fun of(target: TargetApp): BrandGlyph = when (target) {
+            TargetApp.MOCHY -> MOCHY
+            TargetApp.BITCHORD -> BITCHORD
         }
     }
 }
@@ -41,8 +49,8 @@ fun BrandTile(
     size: Dp = 48.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val container: androidx.compose.ui.graphics.Color
-    val content: androidx.compose.ui.graphics.Color
+    val container: Color
+    val content: Color
     when (glyph) {
         BrandGlyph.MOCHY -> {
             container = scheme.secondaryContainer
@@ -51,6 +59,10 @@ fun BrandTile(
         BrandGlyph.BITCHORD -> {
             container = scheme.tertiaryContainer
             content = scheme.onTertiaryContainer
+        }
+        BrandGlyph.LASTWAVE -> {
+            container = scheme.primaryFixed
+            content = scheme.onPrimaryFixed
         }
         BrandGlyph.DEEZER -> {
             container = scheme.primaryContainer

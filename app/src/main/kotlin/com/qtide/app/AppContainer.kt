@@ -1,6 +1,7 @@
 package com.qtide.app
 
 import android.content.Context
+import com.qtide.app.data.AccountHealthStore
 import com.qtide.app.data.AppLog
 import com.qtide.app.data.SecretNames
 import com.qtide.app.data.SecretStore
@@ -27,6 +28,9 @@ class AppContainer(context: Context) {
         fileEnabled = { settings.logToFile },
     )
     val audioCacheDir: File = File(app.cacheDir, "audio")
+
+    /** Shared session-scoped account verification results for Home/Services/Detail. */
+    val accountHealth: AccountHealthStore = AccountHealthStore()
 
     init {
         // pathKey is never printed in logs/reports; register it as a literal secret.
@@ -55,6 +59,7 @@ class AppContainer(context: Context) {
             }
         }
         settings.clearAccount(service)
+        accountHealth.clear(service)
         log.info("account", "${service.slug}: account removed")
     }
 

@@ -1,13 +1,7 @@
 package com.qtide.app.ui.navigation
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ShortNavigationBar
@@ -15,7 +9,7 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.qtide.app.R
 
@@ -23,12 +17,22 @@ import com.qtide.app.R
 enum class RootTab(
     val route: String,
     val labelRes: Int,
-    val icon: ImageVector,
-    val selectedIcon: ImageVector,
+    @param:DrawableRes val iconRes: Int,
+    @param:DrawableRes val selectedIconRes: Int,
 ) {
-    HOME(Routes.HOME, R.string.tab_home, Icons.Outlined.Home, Icons.Filled.Home),
-    CONNECTIONS(Routes.CONNECTIONS, R.string.tab_connections, Icons.Outlined.Link, Icons.Filled.Link),
-    SETTINGS(Routes.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
+    HOME(Routes.HOME, R.string.tab_home, R.drawable.ic_symbol_home, R.drawable.ic_symbol_home_filled),
+    SERVICES(
+        Routes.SERVICES,
+        R.string.tab_services,
+        R.drawable.ic_symbol_graphic_eq,
+        R.drawable.ic_symbol_graphic_eq_filled,
+    ),
+    CONNECTIONS(
+        Routes.CONNECTIONS,
+        R.string.tab_connections,
+        R.drawable.ic_symbol_link,
+        R.drawable.ic_symbol_link_filled,
+    ),
 }
 
 /**
@@ -49,7 +53,7 @@ fun QtideBottomBar(
                 onClick = { onSelect(tab) },
                 icon = {
                     Icon(
-                        imageVector = if (tab == selected) tab.selectedIcon else tab.icon,
+                        painter = painterResource(if (tab == selected) tab.selectedIconRes else tab.iconRes),
                         contentDescription = null,
                     )
                 },

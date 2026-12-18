@@ -212,6 +212,7 @@ class SignInDeezerViewModel(app: Application) : AndroidViewModel(app) {
                 qualitySummary = info.qualitySummary,
             ),
         )
+        container.accountHealth.clear(Service.DEEZER)
         container.log.info("account", "deezer: sign-in successful")
         return DeezerSignInState.Done(label)
     }

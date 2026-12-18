@@ -23,6 +23,7 @@ import com.qtide.app.R
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 import com.qtide.app.ui.components.StatusPill
+import com.qtide.app.ui.components.StatusTone
 import com.qtide.core.model.Service
 
 /** Short brand name ("Deezer", "Qobuz", "Tidal") shared by the onboarding steps. */
@@ -85,9 +86,7 @@ fun ServicesStep(
                                 if (connected) {
                                     StatusPill(
                                         text = stringResource(R.string.onboarding_services_connected),
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        dotColor = MaterialTheme.colorScheme.secondary,
+                                        tone = StatusTone.RUNNING,
                                     )
                                 }
                             }

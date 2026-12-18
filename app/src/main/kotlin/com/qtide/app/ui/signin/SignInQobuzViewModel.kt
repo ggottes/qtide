@@ -134,6 +134,7 @@ class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
                 qualitySummary = info.qualitySummary,
             ),
         )
+        container.accountHealth.clear(Service.QOBUZ)
         container.log.info("account", "qobuz: sign-in successful")
         return SignInOutcome.Ok(label)
     }

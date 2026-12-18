@@ -36,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,6 +63,7 @@ import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.rememberCopyAction
+import com.qtide.app.ui.components.serverTone
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
@@ -571,7 +572,10 @@ private fun stateLabel(s: ServerState): String = when (s) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiagnosticsScreen(onBack: () -> Unit) {
+fun DiagnosticsScreen(
+    onBack: () -> Unit,
+    autorun: Boolean = false,
+) {
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val pathKey = remember { container.settings.pathKey() }
@@ -621,6 +625,17 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
         }
     }
 
+    // "Run all tests" on Home opens Diagnostics with autorun; run the ALL suite once per visit.
+    var autorunDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(autorun) {
+        if (autorun && !autorunDone && running && runningKey == null) {
+            autorunDone = true
+            launchTest("diag:ALL") {
+                results = results + executeDiag(DiagTest.ALL, base, context)
+            }
+        }
+    }
+
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -654,9 +669,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 ) {
                     StatusPill(
                         text = stateLabel(state),
-                        containerColor = serverPillContainer(state),
-                        contentColor = serverPillContent(state),
-                        dotColor = serverPillDot(state),
+                        tone = serverTone(state),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(
@@ -1014,29 +1027,4 @@ private fun DiagSection(
             )
         }
     }
-}
-
-@Composable
-private fun serverPillContainer(state: ServerState): Color = when (state) {
-    is ServerState.Running -> MaterialTheme.colorScheme.secondaryContainer
-    ServerState.Starting -> MaterialTheme.colorScheme.tertiaryContainer
-    is ServerState.PortBusy, is ServerState.Error -> MaterialTheme.colorScheme.errorContainer
-    ServerState.Stopped -> MaterialTheme.colorScheme.surfaceContainerHighest
-}
-
-@Composable
-private fun serverPillContent(state: ServerState): Color = when (state) {
-    is ServerState.Running -> MaterialTheme.colorScheme.onSecondaryContainer
-    ServerState.Starting -> MaterialTheme.colorScheme.onTertiaryContainer
-    is ServerState.PortBusy, is ServerState.Error -> MaterialTheme.colorScheme.onErrorContainer
-    ServerState.Stopped -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-@Composable
-private fun serverPillDot(state: ServerState): Color = when (state) {
-    is ServerState.Running -> Color(0xFF4CAF50)
-    ServerState.Starting -> MaterialTheme.colorScheme.tertiary
-    is ServerState.PortBusy -> Color(0xFFFF9800)
-    is ServerState.Error -> MaterialTheme.colorScheme.error
-    ServerState.Stopped -> MaterialTheme.colorScheme.onSurfaceVariant
 }

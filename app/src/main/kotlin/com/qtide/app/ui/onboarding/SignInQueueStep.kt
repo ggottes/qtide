@@ -18,6 +18,7 @@ import com.qtide.app.R
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 import com.qtide.app.ui.components.StatusPill
+import com.qtide.app.ui.components.StatusTone
 import com.qtide.core.model.Service
 
 /** Step 3: overview of the sign-in queue; the footer starts or skips the next service. */
@@ -62,38 +63,17 @@ fun SignInQueueStep(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        val (label, container, content, dot) = when {
-                            signedIn -> ServiceQueueColors(
-                                label = stringResource(R.string.onboarding_signin_status_signed_in),
-                                container = MaterialTheme.colorScheme.secondaryContainer,
-                                content = MaterialTheme.colorScheme.onSecondaryContainer,
-                                dot = MaterialTheme.colorScheme.secondary,
-                            )
-                            skipped -> ServiceQueueColors(
-                                label = stringResource(R.string.onboarding_signin_status_skipped),
-                                container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                content = MaterialTheme.colorScheme.onSurfaceVariant,
-                                dot = MaterialTheme.colorScheme.outline,
-                            )
-                            isCurrent -> ServiceQueueColors(
-                                label = stringResource(R.string.onboarding_signin_status_pending),
-                                container = MaterialTheme.colorScheme.primaryContainer,
-                                content = MaterialTheme.colorScheme.onPrimaryContainer,
-                                dot = MaterialTheme.colorScheme.primary,
-                            )
-                            else -> ServiceQueueColors(
-                                label = stringResource(R.string.onboarding_signin_status_pending),
-                                container = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                content = MaterialTheme.colorScheme.onSurfaceVariant,
-                                dot = MaterialTheme.colorScheme.outline,
-                            )
+                        val label = when {
+                            signedIn -> stringResource(R.string.onboarding_signin_status_signed_in)
+                            skipped -> stringResource(R.string.onboarding_signin_status_skipped)
+                            else -> stringResource(R.string.onboarding_signin_status_pending)
                         }
-                        StatusPill(
-                            text = label,
-                            containerColor = container,
-                            contentColor = content,
-                            dotColor = dot,
-                        )
+                        val tone = when {
+                            signedIn -> StatusTone.RUNNING
+                            isCurrent -> StatusTone.INFO
+                            else -> StatusTone.STOPPED
+                        }
+                        StatusPill(text = label, tone = tone)
                     }
                     if (index < summary.services.lastIndex) HorizontalDivider()
                 }
@@ -117,10 +97,3 @@ fun signInEyebrow(plan: com.qtide.app.data.OnboardingPlan, service: Service): St
         shortServiceName(service),
     )
 }
-
-private data class ServiceQueueColors(
-    val label: String,
-    val container: androidx.compose.ui.graphics.Color,
-    val content: androidx.compose.ui.graphics.Color,
-    val dot: androidx.compose.ui.graphics.Color,
-)

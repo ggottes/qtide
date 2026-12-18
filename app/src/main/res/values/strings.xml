@@ -24,23 +24,25 @@
 
     <!-- Bottom tabs -->
     <string name="tab_home">Home</string>
+    <string name="tab_services">Services</string>
     <string name="tab_connections">Connections</string>
-    <string name="tab_settings">Settings</string>
 
     <!-- Connections -->
     <string name="connections_title">Connections</string>
-    <string name="connections_server_stopped">Server is off — links won\'t work.</string>
-    <string name="connections_guide_title">How to add?</string>
+    <string name="connections_server_stopped_short">Server is stopped</string>
+    <string name="connections_target_section">Target</string>
+    <string name="connections_open_target">Open %1$s</string>
+    <string name="connections_open_failed">Could not open the app.</string>
+    <string name="connections_link_copied">%1$s link copied</string>
+    <string name="connections_share_code_copied">%1$s share code copied</string>
+    <string name="connections_guide_title">How do I add these?</string>
     <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP must be on.</string>
     <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → paste the link.</string>
-    <string name="connections_guide_mochy_3">Remove old Qtide zip modules.</string>
     <string name="connections_guide_bitchord_1">BitChord → Settings → Sources → Add an addon.</string>
     <string name="connections_guide_bitchord_2">Paste the Mochy link or share code.</string>
-    <string name="connections_open_mochy">Open Mochy</string>
-    <string name="connections_open_bitchord">Open BitChord</string>
-    <string name="connections_open_failed">Could not open the app.</string>
+    <string name="connections_guide_lastwave_android">LastWave Android → Provider Modules → Addon URL → paste the link → Test connection.</string>
+    <string name="connections_guide_lastwave_desktop">LastWave desktop → Settings → Sources → Add addon → paste the link.</string>
     <string name="connections_bitchord_auth_note">BitChord authentication is on. Use the BitChord auth test in Diagnostics to test.</string>
-    <string name="connections_target_not_installed">This app is not installed on the phone. You can still copy the link and use it.</string>
 
     <!-- Target app picker -->
     <string name="targets_sheet_title">Which app do you use?</string>
@@ -57,33 +59,41 @@
     <string name="server_state_port_busy">Port %1$d is in use by another app. Close that app and try again.</string>
     <string name="server_state_error">Error: %1$s</string>
     <string name="home_server_running">Server running</string>
-    <string name="home_server_running_detail">127.0.0.1:%1$d · Mochy &amp; BitChord</string>
-    <string name="home_server_stopped_detail">Start the server so the links work.</string>
-    <string name="home_server_starting_detail">Preparing server…</string>
     <string name="home_server_error_pill">Server error</string>
     <string name="home_server_start">Start server</string>
-    <string name="home_server_restart">Restart</string>
-    <string name="home_server_settings">Server settings</string>
-    <string name="home_server_menu_more">More server actions</string>
     <string name="home_retry">Try again</string>
-    <string name="home_notifications_hint">Notifications are off — battery saver may stop the server.</string>
-    <string name="home_notifications_open">Notification settings</string>
+    <string name="home_serving">Serving %1$s</string>
+    <string name="home_serving_none">No target app selected</string>
+    <string name="home_stat_uptime">Uptime</string>
+    <string name="home_stat_requests">Requests</string>
+    <string name="home_stat_sent">Sent</string>
+    <plurals name="home_account_attention">
+        <item quantity="one">%d account needs attention</item>
+        <item quantity="other">%d accounts need attention</item>
+    </plurals>
+    <string name="home_notifications_off">Notifications are off</string>
+    <string name="home_notifications_open_action">Open</string>
+    <string name="home_setup_strip_text">Choose the apps you use</string>
+    <string name="home_setup_strip_action">Select</string>
+    <string name="home_quick_actions">Quick actions</string>
+    <string name="home_copy_links">Copy links</string>
+    <string name="home_links_copied">Links copied</string>
+    <string name="home_open_app">Open app</string>
+    <string name="home_open_target">Open %1$s</string>
+    <string name="home_no_target_installed">No target app installed</string>
+    <string name="home_verify_all">Verify all</string>
+    <string name="home_verify_short">Verify</string>
+    <string name="verify_all_done_ok">All accounts verified</string>
+    <plurals name="verify_all_done_attention">
+        <item quantity="one">%d account needs attention</item>
+        <item quantity="other">%d accounts need attention</item>
+    </plurals>
+    <string name="home_run_all_tests">Run all tests</string>
+    <string name="home_start_server_first">Start the server first</string>
     <string name="home_services_section">Services</string>
     <string name="home_sign_in">Sign in</string>
-    <string name="home_connections_ready_mochy">3 modules ready for Mochy</string>
-    <string name="home_connections_ready_bitchord">3 addons ready for BitChord</string>
-    <string name="home_connections_ready_both">Links ready for Mochy and BitChord</string>
-    <string name="home_connections_ready_support">Copy them from the Connections tab and add them to the app.</string>
-    <string name="home_connections_show">Show connections</string>
-    <string name="home_target_pick_title">Which app do you use?</string>
-    <string name="home_target_pick_support">Select Mochy and/or BitChord so the links are ready.</string>
-    <string name="home_target_pick_action">Select</string>
-    <string name="home_setup_title">Add the links to Mochy/BitChord</string>
-    <string name="home_setup_step_1">Copy the link from the Connections tab.</string>
-    <string name="home_setup_step_2">Mochy → Settings → Modules → Add a module (Allow HTTP must be on).</string>
-    <string name="home_setup_step_3">BitChord → Settings → Sources → Add an addon.</string>
-    <string name="home_setup_open">Open Connections</string>
-    <string name="home_setup_hide">Hide</string>
+    <string name="home_support_title">Support Qtide</string>
+    <string name="home_support_soon">Donations are coming in a later update.</string>
     <string name="home_mochy_link">Mochy link</string>
     <string name="home_bitchord_link">BitChord link</string>
     <string name="home_share_code">Share code</string>
@@ -94,26 +104,44 @@
     <string name="account_checking">Checking…</string>
     <string name="account_needs_reauth">Sign-in required again</string>
     <string name="account_error">Error: %1$s</string>
+    <string name="account_error_pill">Error</string>
     <string name="account_remove_title">Remove account</string>
     <string name="account_remove_text">Remove the %1$s account and saved session data from this device?</string>
 
+    <!-- Services tab -->
+    <string name="services_summary">%1$d of %2$d connected</string>
+    <string name="services_needs_sign_in">Needs sign-in</string>
+    <string name="services_last_check">Last check: %1$s</string>
+    <string name="sign_in_to_use">Sign in to use %1$s in your apps.</string>
+
+    <!-- Account health -->
+    <string name="health_last_check_never">never</string>
+    <string name="health_last_check_just_now">just now</string>
+    <string name="health_last_check_minutes">%1$d min ago</string>
+    <string name="health_last_check_hours">%1$d h ago</string>
+
+    <!-- Shared controls -->
+    <string name="expandable_state_expanded">Expanded</string>
+    <string name="expandable_state_collapsed">Collapsed</string>
+    <string name="link_code_copy">Copy</string>
+    <string name="link_code_copied">Copied</string>
+
     <!-- Service detail -->
     <string name="service_detail_sign_in">Sign in</string>
-    <string name="service_detail_reauth">Sign in again</string>
     <string name="service_detail_verify">Verify account</string>
     <string name="service_detail_verify_ok">Account verified: %1$s</string>
     <string name="service_detail_verify_failed">Could not verify the account. The session may be invalid; sign in again.</string>
-    <string name="service_detail_sign_out">Sign out / remove account</string>
-    <string name="service_detail_more">More actions</string>
+    <string name="service_detail_sign_out">Sign out</string>
+    <string name="service_detail_account_section">Account</string>
+    <string name="service_detail_label_plan">Plan</string>
+    <string name="service_detail_label_country">Country</string>
+    <string name="service_detail_label_quality">Quality</string>
+    <string name="service_detail_label_last_check">Last check</string>
     <string name="service_detail_quality_title">How is quality selected?</string>
-    <string name="service_detail_quality_short">Quality is selected by the app that requests the track.</string>
     <string name="service_detail_quality_note">Quality is selected by the app that requests the track (the quality chip in Mochy, the addon quality option in BitChord). The server falls back to the highest step it supports for the requested quality. There is no separate quality setting in the app.</string>
     <string name="service_detail_activity">Recent activity</string>
     <string name="service_detail_no_activity">No requests yet.</string>
-    <string name="service_detail_diagnostics">Open Diagnostics</string>
-    <string name="service_detail_plan">Plan: %1$s</string>
-    <string name="service_detail_country">Country: %1$s</string>
-    <string name="service_detail_quality_summary">Quality: %1$s</string>
+    <string name="service_detail_diagnostics_open">Run diagnostics for %1$s</string>
 
     <!-- Onboarding -->
     <string name="onboarding_step_of">Step %1$d/%2$d</string>

@@ -24,23 +24,25 @@
 
     <!-- Alt sekmeler -->
     <string name="tab_home">Ana Sayfa</string>
+    <string name="tab_services">Servisler</string>
     <string name="tab_connections">Bağlantılar</string>
-    <string name="tab_settings">Ayarlar</string>
 
     <!-- Bağlantılar -->
     <string name="connections_title">Bağlantılar</string>
-    <string name="connections_server_stopped">Sunucu kapalı — linkler çalışmaz.</string>
-    <string name="connections_guide_title">Nasıl eklenir?</string>
+    <string name="connections_server_stopped_short">Sunucu kapalı</string>
+    <string name="connections_target_section">Hedef</string>
+    <string name="connections_open_target">%1$s uygulamasını aç</string>
+    <string name="connections_open_failed">Uygulama açılamadı.</string>
+    <string name="connections_link_copied">%1$s linki kopyalandı</string>
+    <string name="connections_share_code_copied">%1$s paylaşım kodu kopyalandı</string>
+    <string name="connections_guide_title">Bunları nasıl eklerim?</string>
     <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP açık olmalı.</string>
     <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → linki yapıştır.</string>
-    <string name="connections_guide_mochy_3">Eski Qtide zip modüllerini kaldır.</string>
     <string name="connections_guide_bitchord_1">BitChord → Settings → Sources → Add an addon.</string>
     <string name="connections_guide_bitchord_2">Mochy linkini veya paylaşım kodunu yapıştır.</string>
-    <string name="connections_open_mochy">Mochy\'yi aç</string>
-    <string name="connections_open_bitchord">BitChord\'ı aç</string>
-    <string name="connections_open_failed">Uygulama açılamadı.</string>
+    <string name="connections_guide_lastwave_android">LastWave Android → Provider Modules → Addon URL → linki yapıştır → Test connection.</string>
+    <string name="connections_guide_lastwave_desktop">LastWave masaüstü → Settings → Sources → Add addon → linki yapıştır.</string>
     <string name="connections_bitchord_auth_note">BitChord doğrulaması açık. Test için Tanılama\'daki BitChord auth testini kullan.</string>
-    <string name="connections_target_not_installed">Bu uygulama telefonda yüklü değil. Linki kopyalayıp yine de kullanabilirsin.</string>
 
     <!-- Hedef uygulama seçici -->
     <string name="targets_sheet_title">Hangi uygulamayı kullanıyorsun?</string>
@@ -57,33 +59,41 @@
     <string name="server_state_port_busy">%1$d portu başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatın ve tekrar deneyin.</string>
     <string name="server_state_error">Hata: %1$s</string>
     <string name="home_server_running">Sunucu çalışıyor</string>
-    <string name="home_server_running_detail">127.0.0.1:%1$d · Mochy &amp; BitChord</string>
-    <string name="home_server_stopped_detail">Linklerin çalışması için sunucuyu başlat.</string>
-    <string name="home_server_starting_detail">Sunucu hazırlanıyor…</string>
     <string name="home_server_error_pill">Sunucu hatası</string>
     <string name="home_server_start">Sunucuyu başlat</string>
-    <string name="home_server_restart">Yeniden başlat</string>
-    <string name="home_server_settings">Sunucu ayarları</string>
-    <string name="home_server_menu_more">Diğer sunucu işlemleri</string>
     <string name="home_retry">Tekrar dene</string>
-    <string name="home_notifications_hint">Bildirimler kapalı — pil tasarrufu sunucuyu durdurabilir.</string>
-    <string name="home_notifications_open">Bildirim ayarları</string>
+    <string name="home_serving">%1$s için hizmet veriyor</string>
+    <string name="home_serving_none">Hedef uygulama seçilmedi</string>
+    <string name="home_stat_uptime">Çalışma süresi</string>
+    <string name="home_stat_requests">İstek</string>
+    <string name="home_stat_sent">Gönderilen</string>
+    <plurals name="home_account_attention">
+        <item quantity="one">%d hesap için dikkat gerekiyor</item>
+        <item quantity="other">%d hesap için dikkat gerekiyor</item>
+    </plurals>
+    <string name="home_notifications_off">Bildirimler kapalı</string>
+    <string name="home_notifications_open_action">Aç</string>
+    <string name="home_setup_strip_text">Kullandığın uygulamaları seç</string>
+    <string name="home_setup_strip_action">Seç</string>
+    <string name="home_quick_actions">Hızlı işlemler</string>
+    <string name="home_copy_links">Linkleri kopyala</string>
+    <string name="home_links_copied">Linkler kopyalandı</string>
+    <string name="home_open_app">Uygulamayı aç</string>
+    <string name="home_open_target">%1$s uygulamasını aç</string>
+    <string name="home_no_target_installed">Hedef uygulama yüklü değil</string>
+    <string name="home_verify_all">Tümünü doğrula</string>
+    <string name="home_verify_short">Doğrula</string>
+    <string name="verify_all_done_ok">Tüm hesaplar doğrulandı</string>
+    <plurals name="verify_all_done_attention">
+        <item quantity="one">%d hesap için dikkat gerekiyor</item>
+        <item quantity="other">%d hesap için dikkat gerekiyor</item>
+    </plurals>
+    <string name="home_run_all_tests">Tüm testleri çalıştır</string>
+    <string name="home_start_server_first">Önce sunucuyu başlat</string>
     <string name="home_services_section">Servisler</string>
     <string name="home_sign_in">Giriş yap</string>
-    <string name="home_connections_ready_mochy">Mochy için 3 modül hazır</string>
-    <string name="home_connections_ready_bitchord">BitChord için 3 addon hazır</string>
-    <string name="home_connections_ready_both">Mochy ve BitChord için linkler hazır</string>
-    <string name="home_connections_ready_support">Bağlantılar sekmesinden kopyalayıp uygulamaya ekle.</string>
-    <string name="home_connections_show">Bağlantıları göster</string>
-    <string name="home_target_pick_title">Hangi uygulamayı kullanıyorsun?</string>
-    <string name="home_target_pick_support">Mochy ve/veya BitChord seç; linkler hazır olsun.</string>
-    <string name="home_target_pick_action">Seç</string>
-    <string name="home_setup_title">Bağlantıları Mochy/BitChord\'a ekle</string>
-    <string name="home_setup_step_1">Bağlantılar sekmesinden linki kopyala.</string>
-    <string name="home_setup_step_2">Mochy → Settings → Modules → Add a module (Allow HTTP açık olmalı).</string>
-    <string name="home_setup_step_3">BitChord → Settings → Sources → Add an addon.</string>
-    <string name="home_setup_open">Bağlantıları aç</string>
-    <string name="home_setup_hide">Gizle</string>
+    <string name="home_support_title">Qtide\'ı destekle</string>
+    <string name="home_support_soon">Bağış özelliği sonraki bir güncellemede gelecek.</string>
     <string name="home_mochy_link">Mochy linki</string>
     <string name="home_bitchord_link">BitChord linki</string>
     <string name="home_share_code">Paylaşım kodu</string>
@@ -94,26 +104,44 @@
     <string name="account_checking">Kontrol ediliyor…</string>
     <string name="account_needs_reauth">Yeniden giriş gerekli</string>
     <string name="account_error">Hata: %1$s</string>
+    <string name="account_error_pill">Hata</string>
     <string name="account_remove_title">Hesabı kaldır</string>
     <string name="account_remove_text">%1$s hesabı ve kayıtlı oturum bilgileri bu cihazdan silinsin mi?</string>
 
+    <!-- Servisler sekmesi -->
+    <string name="services_summary">%2$d servisten %1$d bağlı</string>
+    <string name="services_needs_sign_in">Giriş gerekli</string>
+    <string name="services_last_check">Son kontrol: %1$s</string>
+    <string name="sign_in_to_use">Uygulamalarında %1$s kullanmak için giriş yap.</string>
+
+    <!-- Hesap sağlığı -->
+    <string name="health_last_check_never">hiç</string>
+    <string name="health_last_check_just_now">az önce</string>
+    <string name="health_last_check_minutes">%1$d dk önce</string>
+    <string name="health_last_check_hours">%1$d sa önce</string>
+
+    <!-- Ortak kontroller -->
+    <string name="expandable_state_expanded">Açık</string>
+    <string name="expandable_state_collapsed">Kapalı</string>
+    <string name="link_code_copy">Kopyala</string>
+    <string name="link_code_copied">Kopyalandı</string>
+
     <!-- Servis detay -->
     <string name="service_detail_sign_in">Giriş yap</string>
-    <string name="service_detail_reauth">Yeniden giriş yap</string>
     <string name="service_detail_verify">Hesabı doğrula</string>
     <string name="service_detail_verify_ok">Hesap doğrulandı: %1$s</string>
     <string name="service_detail_verify_failed">Hesap doğrulanamadı. Oturum geçersiz olabilir; yeniden giriş yap.</string>
-    <string name="service_detail_sign_out">Çıkış yap / hesabı kaldır</string>
-    <string name="service_detail_more">Diğer işlemler</string>
+    <string name="service_detail_sign_out">Çıkış yap</string>
+    <string name="service_detail_account_section">Hesap</string>
+    <string name="service_detail_label_plan">Plan</string>
+    <string name="service_detail_label_country">Ülke</string>
+    <string name="service_detail_label_quality">Kalite</string>
+    <string name="service_detail_label_last_check">Son kontrol</string>
     <string name="service_detail_quality_title">Kalite nasıl seçilir?</string>
-    <string name="service_detail_quality_short">Kalite, isteyen uygulama tarafından seçilir.</string>
     <string name="service_detail_quality_note">Kalite, parçayı isteyen uygulama tarafından seçilir (Mochy\'de kalite çipi, BitChord\'da addon kalite seçeneği). Sunucu istenen kaliteyi desteklediği en yüksek basamağa indirir. Uygulamada ayrı kalite ayarı yoktur.</string>
     <string name="service_detail_activity">Son aktivite</string>
     <string name="service_detail_no_activity">Henüz istek yok.</string>
-    <string name="service_detail_diagnostics">Tanılamayı aç</string>
-    <string name="service_detail_plan">Plan: %1$s</string>
-    <string name="service_detail_country">Ülke: %1$s</string>
-    <string name="service_detail_quality_summary">Kalite: %1$s</string>
+    <string name="service_detail_diagnostics_open">%1$s için tanılama çalıştır</string>
 
     <!-- Onboarding -->
     <string name="onboarding_step_of">Adım %1$d/%2$d</string>

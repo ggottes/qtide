@@ -1,45 +1,36 @@
 package com.qtide.app.ui.service
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,34 +40,45 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.AppContainer
 import com.qtide.app.R
-import com.qtide.app.server.ServiceRegistry
+import com.qtide.app.data.StoredAccount
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
+import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
+import com.qtide.app.ui.components.EmphasizedCard
+import com.qtide.app.ui.components.EmphasizedTone
+import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FlatRow
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
+import com.qtide.app.ui.components.SectionHeader
+import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatusPill
-import com.qtide.app.ui.components.accountStatusColor
 import com.qtide.app.ui.components.accountStatusLabel
+import com.qtide.app.ui.components.accountTone
 import com.qtide.app.ui.components.rememberCopyAction
+import com.qtide.app.ui.components.rememberNow
+import com.qtide.app.ui.components.relativeTimeLabel
 import com.qtide.app.ui.home.HomeViewModel
 import com.qtide.core.model.Service
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+
+private const val DASH = "\u2014"
 
 /**
- * Service detail: account summary, real verification through the service backend, a
- * collapsible quality explanation and the last requests. Links live in the Connections tab
- * and removal is a single flow in the overflow menu.
+ * Service detail: the single identity card (brand tile, name, status pill, account label and
+ * tonal plan/country/quality chips), flat Account label/value rows, body actions (Verify
+ * account + Sign out confirmation, or a full-width Sign in) and flat expandable rows for the
+ * quality explanation and recent activity, then a diagnostics link.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -90,21 +92,38 @@ fun ServiceDetailScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val container = remember { AppContainer.from(context) }
-    val registry = remember { ServiceRegistry.productionBackends(container.secretSource) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val account = state.accounts[service] ?: AccountUiState.SignedOut
+    val stored = viewModel.settings.storedAccount(service)
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
-    val scope = rememberCoroutineScope()
+    val now = rememberNow()
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
     var qualityExpanded by rememberSaveable { mutableStateOf(false) }
     var activityExpanded by rememberSaveable { mutableStateOf(false) }
-    var verifying by remember { mutableStateOf(false) }
-    val scrollState = rememberScrollState()
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
+
+    val verifying = account is AccountUiState.Checking || service in state.verifying
+    val signedDetails: StoredAccount? = when (account) {
+        is AccountUiState.SignedIn -> StoredAccount(
+            label = account.label,
+            plan = account.plan,
+            country = account.country,
+            qualitySummary = account.qualitySummary,
+        )
+        is AccountUiState.Checking -> stored
+        else -> null
+    }
+    val displayLabel = signedDetails?.label ?: (account as? AccountUiState.NeedsReauth)?.let { stored?.label }
+    val chips = listOfNotNull(
+        signedDetails?.plan,
+        signedDetails?.country,
+        signedDetails?.qualitySummary,
+    ).filter { it.isNotBlank() }
+    val verifyOkMsg = stringResource(R.string.service_detail_verify_ok, stored?.label ?: service.displayName)
+    val verifyFailedMsg = stringResource(R.string.service_detail_verify_failed)
 
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -117,147 +136,136 @@ fun ServiceDetailScreen(
         },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
-        Column(
+        CenteredContent(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(padding)
-                .consumeWindowInsets(padding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .consumeWindowInsets(padding),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                BrandTile(glyph = BrandGlyph.of(service), size = 56.dp)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = service.displayName,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    StatusPill(
-                        text = accountStatusLabel(account),
-                        containerColor = statusContainerColor(account),
-                        contentColor = statusContentColor(account),
-                        dotColor = accountStatusColor(account),
-                    )
-                }
-            }
-
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    when (account) {
-                        is AccountUiState.SignedIn -> {
-                            if (account.label.isNotBlank()) {
-                                Text(account.label, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            account.plan?.takeIf { it.isNotBlank() }?.let {
-                                Text(stringResource(R.string.service_detail_plan, it), style = MaterialTheme.typography.bodySmall)
-                            }
-                            account.country?.takeIf { it.isNotBlank() }?.let {
-                                Text(stringResource(R.string.service_detail_country, it), style = MaterialTheme.typography.bodySmall)
-                            }
-                            account.qualitySummary?.takeIf { it.isNotBlank() }?.let {
-                                Text(stringResource(R.string.service_detail_quality_summary, it), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        if (verifying) return@FilledTonalButton
-                                        verifying = true
-                                        scope.launch {
-                                            val backend = registry[service]
-                                            val result = withContext(Dispatchers.IO) {
-                                                runCatching { backend?.verify(container.secretSource) }
-                                            }
-                                            verifying = false
-                                            val info = result.getOrNull()
-                                            val message = if (info != null) {
-                                                resources.getString(R.string.service_detail_verify_ok, info.labelFor(service))
-                                            } else {
-                                                resources.getString(R.string.service_detail_verify_failed)
-                                            }
-                                            copyAction.showMessage(message)
-                                        }
-                                    },
-                                    enabled = !verifying,
-                                ) {
-                                    if (verifying) {
-                                        CircularWavyProgressIndicator(modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                    }
-                                    Text(stringResource(R.string.service_detail_verify))
-                                }
-                                BoxedOverflowMenu(
-                                    open = menuOpen,
-                                    onOpenChange = { menuOpen = it },
-                                    onRemove = {
-                                        menuOpen = false
-                                        confirmRemove = true
-                                    },
+            StaggeredAppear(index = 0) {
+                EmphasizedCard(tone = EmphasizedTone.HERO) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        BrandTile(glyph = BrandGlyph.of(service), size = 56.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = service.displayName,
+                                style = MaterialTheme.typography.headlineSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (!displayLabel.isNullOrBlank()) {
+                                Text(
+                                    text = displayLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        is AccountUiState.NeedsReauth -> {
-                            Text(
-                                text = account.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            )
-                            Button(
-                                onClick = onSignIn,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.service_detail_reauth))
+                        StatusPill(
+                            text = accountStatusLabel(account),
+                            tone = accountTone(account),
+                            loading = verifying,
+                        )
+                    }
+                    if (chips.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (chip in chips) {
+                                TonalChip(text = chip)
                             }
-                            BoxedOverflowMenu(
-                                open = menuOpen,
-                                onOpenChange = { menuOpen = it },
-                                onRemove = {
-                                    menuOpen = false
-                                    confirmRemove = true
-                                },
-                            )
-                        }
-                        is AccountUiState.Error -> {
-                            Text(
-                                text = stringResource(R.string.account_error, account.message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                            Button(
-                                onClick = onSignIn,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.service_detail_sign_in))
-                            }
-                        }
-                        AccountUiState.SignedOut, AccountUiState.Checking -> {
-                            Button(
-                                onClick = onSignIn,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.service_detail_sign_in))
-                            }
-                            Text(
-                                text = stringResource(R.string.service_detail_quality_short),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                         }
                     }
                 }
             }
 
-            CollapsibleCard(
+            Spacer(Modifier.height(8.dp))
+
+            if (signedDetails != null) {
+                SectionHeader(title = stringResource(R.string.service_detail_account_section))
+                DetailRow(
+                    label = stringResource(R.string.service_detail_label_plan),
+                    value = signedDetails.plan?.takeIf { it.isNotBlank() } ?: DASH,
+                )
+                HorizontalDivider()
+                DetailRow(
+                    label = stringResource(R.string.service_detail_label_country),
+                    value = signedDetails.country?.takeIf { it.isNotBlank() } ?: DASH,
+                )
+                HorizontalDivider()
+                DetailRow(
+                    label = stringResource(R.string.service_detail_label_quality),
+                    value = signedDetails.qualitySummary?.takeIf { it.isNotBlank() } ?: DASH,
+                )
+                HorizontalDivider()
+                DetailRow(
+                    label = stringResource(R.string.service_detail_label_last_check),
+                    value = relativeTimeLabel(state.lastCheckAt[service], now),
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = {
+                            viewModel.verify(service) { ok ->
+                                copyAction.showMessage(if (ok) verifyOkMsg else verifyFailedMsg)
+                            }
+                        },
+                        enabled = !verifying,
+                    ) {
+                        if (verifying) {
+                            CircularWavyProgressIndicator(modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(stringResource(R.string.service_detail_verify))
+                    }
+                    TextButton(onClick = { confirmRemove = true }) {
+                        Text(
+                            text = stringResource(R.string.service_detail_sign_out),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            } else {
+                val message = when (account) {
+                    is AccountUiState.NeedsReauth -> account.message
+                    is AccountUiState.Error -> stringResource(R.string.account_error, account.message)
+                    else -> stringResource(R.string.sign_in_to_use, service.displayName)
+                }
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (account is AccountUiState.Error) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                )
+                Button(
+                    onClick = onSignIn,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.service_detail_sign_in))
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            ExpandableRow(
                 title = stringResource(R.string.service_detail_quality_title),
                 expanded = qualityExpanded,
                 onToggle = { qualityExpanded = !qualityExpanded },
@@ -268,8 +276,8 @@ fun ServiceDetailScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            CollapsibleCard(
+            HorizontalDivider()
+            ExpandableRow(
                 title = stringResource(R.string.service_detail_activity),
                 expanded = activityExpanded,
                 onToggle = { activityExpanded = !activityExpanded },
@@ -282,21 +290,25 @@ fun ServiceDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    for (entry in lastRequests) {
-                        Text(
-                            text = entry.format(),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(vertical = 2.dp),
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (entry in lastRequests) {
+                            Text(
+                                text = entry.format(),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                FilledTonalButton(onClick = onOpenDiagnostics) {
-                    Text(stringResource(R.string.service_detail_diagnostics))
-                }
             }
-            Spacer(Modifier.height(20.dp))
+            HorizontalDivider()
+            FlatRow(
+                title = stringResource(R.string.service_detail_diagnostics_open, service.displayName),
+                iconRes = R.drawable.ic_symbol_science,
+                trailingIconRes = R.drawable.ic_symbol_chevron_right,
+                onClick = onOpenDiagnostics,
+            )
+            Spacer(Modifier.height(32.dp))
         }
     }
 
@@ -315,81 +327,44 @@ fun ServiceDetailScreen(
 }
 
 @Composable
-private fun statusContainerColor(account: AccountUiState): androidx.compose.ui.graphics.Color = when (account) {
-    is AccountUiState.SignedIn -> MaterialTheme.colorScheme.secondaryContainer
-    is AccountUiState.NeedsReauth -> MaterialTheme.colorScheme.tertiaryContainer
-    is AccountUiState.Error -> MaterialTheme.colorScheme.errorContainer
-    AccountUiState.SignedOut, AccountUiState.Checking -> MaterialTheme.colorScheme.surfaceContainerHighest
-}
-
-@Composable
-private fun statusContentColor(account: AccountUiState): androidx.compose.ui.graphics.Color = when (account) {
-    is AccountUiState.SignedIn -> MaterialTheme.colorScheme.onSecondaryContainer
-    is AccountUiState.NeedsReauth -> MaterialTheme.colorScheme.onTertiaryContainer
-    is AccountUiState.Error -> MaterialTheme.colorScheme.onErrorContainer
-    AccountUiState.SignedOut, AccountUiState.Checking -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-@Composable
-private fun BoxedOverflowMenu(
-    open: Boolean,
-    onOpenChange: (Boolean) -> Unit,
-    onRemove: () -> Unit,
-) {
-    Box {
-        IconButton(onClick = { onOpenChange(true) }) {
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.service_detail_more),
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }) {
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.service_detail_sign_out),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                },
-                onClick = onRemove,
-            )
-        }
+private fun TonalChip(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 
 @Composable
-private fun CollapsibleCard(
-    title: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        AnimatedVisibility(visible = expanded) {
-            Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                content()
-            }
-        }
+private fun DetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

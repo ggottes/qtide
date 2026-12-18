@@ -241,6 +241,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
                 qualitySummary = info.qualitySummary,
             ),
         )
+        container.accountHealth.clear(Service.TIDAL)
         container.log.info("account", "tidal: sign-in successful")
         return TidalSignInState.Done(label)
     }

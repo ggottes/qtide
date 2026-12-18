@@ -66,8 +66,6 @@ import com.qtide.app.ui.components.StepperRow
 import com.qtide.app.ui.components.SwitchRow
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.home.HomeViewModel
-import com.qtide.app.ui.navigation.QtideBottomBar
-import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.ui.theme.ThemeMode
 import com.qtide.core.util.QtideVersion
 
@@ -86,10 +84,10 @@ private fun SettingsSection(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenOnboarding: () -> Unit,
-    onSelectTab: (RootTab) -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -113,10 +111,10 @@ fun SettingsScreen(
         topBar = {
             ExpressiveTopBar(
                 title = stringResource(R.string.settings_title),
+                onBack = onBack,
                 scrollBehavior = scrollBehavior,
             )
         },
-        bottomBar = { QtideBottomBar(RootTab.SETTINGS, onSelectTab) },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(

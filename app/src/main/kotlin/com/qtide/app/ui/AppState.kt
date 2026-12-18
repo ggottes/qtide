@@ -25,4 +25,8 @@ data class AppState(
     val notificationsAllowed: Boolean,
     val selectedTargets: Set<TargetApp> = emptySet(),
     val connectionsOnboarded: Boolean = false,
+    /** Services whose account is being verified right now (session health store). */
+    val verifying: Set<Service> = emptySet(),
+    /** Last successful or failed verification time per service (wall-clock millis). */
+    val lastCheckAt: Map<Service, Long> = emptyMap(),
 )
