@@ -20,12 +20,13 @@ class TidalSearchTest {
             200,
             """
             {"items":[
-              {"id":123,"title":"Harder Better Faster Stronger","duration":224,"isrc":"GBDUW0000059","audioQuality":"LOSSLESS",
+              {"id":123,"title":"Harder Better Faster Stronger","duration":224,"isrc":"GBDUW0000059","audioQuality":"LOSSLESS","explicit":true,
                "artists":[{"name":"Daft Punk"},{"name":"Guest"}],
                "album":{"title":"Discovery","cover":"https://resources.tidal.com/images/a.jpg"}},
               {"id":456,"title":"Fallback Artist","duration":180,"audioQuality":"HIGH",
                "artist":{"name":"Solo"},
-               "album":{"title":"Album","cover":"abc-123"}},
+               "album":{"title":"Album","cover":"abc12345-1234-5678-9abc-def012345678"}},
+              {"id":789,"title":"No Cover","duration":100,"artist":{"name":"Solo"},"album":{"title":"Plain"}},
               {"title":"Missing id"}
             ]}
             """.trimIndent(),
@@ -33,7 +34,7 @@ class TidalSearchTest {
 
         val tracks = TidalClient(secrets, http).search("daft punk", Quality.HIRES)
 
-        assertEquals(2, tracks.size)
+        assertEquals(3, tracks.size)
         val first = tracks[0]
         assertEquals("123", first.id)
         assertEquals("Harder Better Faster Stronger", first.title)
@@ -43,11 +44,21 @@ class TidalSearchTest {
         assertEquals("GBDUW0000059", first.isrc)
         assertEquals("https://resources.tidal.com/images/a.jpg", first.artworkUrl)
         assertEquals("LOSSLESS", first.audioQuality)
+        assertEquals(true, first.explicit)
 
+        // A bare Tidal image UUID is expanded to the CDN path.
         val second = tracks[1]
         assertEquals("456", second.id)
         assertEquals("Solo", second.artist)
-        assertNull(second.artworkUrl)
+        assertEquals(
+            "https://resources.tidal.com/images/abc12345/1234/5678/9abc/def012345678/640x640.jpg",
+            second.artworkUrl,
+        )
+        assertNull(second.explicit)
+
+        val third = tracks[2]
+        assertEquals("789", third.id)
+        assertNull(third.artworkUrl)
 
         val search = http.requests.last()
         assertEquals("GET", search.method)

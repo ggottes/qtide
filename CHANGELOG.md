@@ -37,6 +37,15 @@ Version `1.3.2` / `versionCode 9` (`app/build.gradle.kts`, `QtideVersion.MANIFES
 - **Logs:** copy, share and clear actions moved to the top bar; search field stays.
 - **Donate:** five verified addresses (BTC, ETH, USDT, SOL, LTC) with one-tap copy boxes, a
   USDT network warning and a plain footnote; no QR codes.
+- **Album artwork and metadata:** Tidal's bare cover UUIDs are expanded to
+  `resources.tidal.com` image URLs; Deezer tries every `cover` size and Qobuz falls back from
+  the track image to the album image and smaller sizes; plain-HTTP cover links are upgraded to
+  HTTPS. Search results now also return `albumArtworkURL` (alias of `artworkURL` for Mochy and
+  BitChord), `explicit`, `bitDepth` and `sampleRate` where the catalogue provides them. Mochy
+  manifests declare the cover CDNs in `domains` plus public HTTPS `icon` and `banner` links.
+- **Brand art:** new Qtide mark (ring, play triangle, wave tail), new adaptive launcher icon
+  (violet gradient + white mark + monochrome layer), recreated Mochy module icons and banner,
+  and refreshed README logos, all reproducible with `tools/make-art.py`.
 - **Docs and cleanup:** README, Setup Guide, Troubleshooting, Privacy note and Contributing
   updated for Add-ons, browser sign-in and the Settings sub-pages; unused drawables removed.
 

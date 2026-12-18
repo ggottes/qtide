@@ -98,6 +98,7 @@ class LastWaveProtocolTest {
         assertEquals("Discovery", first["album"]!!.jsonPrimitive.content)
         assertEquals(320.0, first["duration"]!!.jsonPrimitive.double, 0.0)
         assertEquals("https://example.invalid/cover.jpg", first["artworkURL"]!!.jsonPrimitive.content)
+        assertEquals("https://example.invalid/cover.jpg", first["albumArtworkURL"]!!.jsonPrimitive.content)
         assertEquals("flac", first["format"]!!.jsonPrimitive.content)
         assertEquals("LOSSLESS", first["audioQuality"]!!.jsonPrimitive.content)
         assertEquals(listOf("STEREO"), first["audioModes"]!!.jsonArray.map { it.jsonPrimitive.content })

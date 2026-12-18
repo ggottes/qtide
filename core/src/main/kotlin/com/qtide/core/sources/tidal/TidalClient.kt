@@ -160,6 +160,7 @@ class TidalClient(
                 durationSec = o.long("duration")?.toDouble(),
                 isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
                 artworkUrl = normalizeArtwork(album.text("cover")),
+                explicit = if (o.bool("explicit") == true) true else null,
                 format = when {
                     atmos -> "eac3-joc"
                     qualityUpper?.contains("LOSSLESS") == true || qualityUpper == "HI_RES" -> "flac"
@@ -197,7 +198,13 @@ class TidalClient(
         return when {
             trimmed.startsWith("//") -> "https:$trimmed"
             trimmed.startsWith("https://", ignoreCase = true) -> trimmed
-            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring("http://".length)
+            TIDAL_COVER_ID.matches(trimmed) -> {
+                // Tidal returns album.cover as a bare image UUID (e.g. "abc12345-...");
+                // the CDN path splits it into its groups and appends a size.
+                val path = trimmed.replace('-', '/').replace('_', '/').lowercase()
+                "$TIDAL_IMAGE_BASE$path/$ARTWORK_SIZE.jpg"
+            }
             else -> null
         }
     }
@@ -803,6 +810,11 @@ class TidalClient(
         const val SEARCH_LIMIT: Int = 20
         private const val ASSET_NOT_READY_ATTEMPTS: Int = 2
         private const val NO_ATMOS_CACHE_LIMIT: Int = 512
+        private const val TIDAL_IMAGE_BASE = "https://resources.tidal.com/images/"
+        private const val ARTWORK_SIZE = "640x640"
+        private val TIDAL_COVER_ID = Regex(
+            "^[0-9a-fA-F]{8}[-_][0-9a-fA-F]{4}[-_][0-9a-fA-F]{4}[-_][0-9a-fA-F]{4}[-_][0-9a-fA-F]{12}$",
+        )
 
         private val RUNGS: Map<Quality, List<String>> = mapOf(
             Quality.HIRES to listOf("HI_RES_LOSSLESS", "LOSSLESS"),

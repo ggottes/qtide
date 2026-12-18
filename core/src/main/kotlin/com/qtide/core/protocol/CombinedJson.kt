@@ -14,8 +14,10 @@ import kotlinx.serialization.json.put
  * [JsonObject]s so field order is stable and null/unknown fields are simply omitted.
  * LastWave's AddonTrack/AddonStream models read the same `tracks` / stream fields
  * (`id`, `title`, `artist`, `album`, `duration`, `artworkURL`, `format`, `audioQuality`,
- * `audioMode`, `audioModes`, `atmos`; stream `url`, `format`, `codec`, `manifest`,
- * `quality`, `sampleRate`, `bitDepth`, `bitrate`, `encrypted`).
+ * `audioMode`, `audioModes`, `atmos`, `bitDepth`, `sampleRate`; stream `url`, `format`,
+ * `codec`, `manifest`, `quality`, `sampleRate`, `bitDepth`, `bitrate`, `encrypted`).
+ * `albumArtworkURL` mirrors `artworkURL` so clients that prefer that alias (BitChord,
+ * Mochy) still find the cover.
  */
 object CombinedJson {
 
@@ -32,9 +34,16 @@ object CombinedJson {
         t.album?.let { put("album", it) }
         t.durationSec?.let { put("duration", JsonPrimitive(it)) }
         t.isrc?.let { put("isrc", it) }
-        t.artworkUrl?.let { put("artworkURL", it) }
+        t.artworkUrl?.let {
+            // BitChord and Mochy accept either key; LastWave reads artworkURL.
+            put("artworkURL", it)
+            put("albumArtworkURL", it)
+        }
         t.format?.let { put("format", it) }
         t.audioQuality?.let { put("audioQuality", it) }
+        t.bitDepth?.let { put("bitDepth", JsonPrimitive(it)) }
+        t.sampleRate?.let { put("sampleRate", JsonPrimitive(it)) }
+        if (t.explicit == true) put("explicit", JsonPrimitive(true))
         t.audioMode?.let { put("audioMode", it) }
         if (t.audioModes.isNotEmpty()) put("audioModes", buildJsonArray {
             for (mode in t.audioModes) add(JsonPrimitive(mode))

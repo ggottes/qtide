@@ -301,7 +301,14 @@ class DeezerClient(
             val id = o.text("id")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             val album = o.obj("album")
             val artist = o.obj("artist").text("name")?.takeIf { it.isNotBlank() }
-            val artwork = normalizeArtwork(album.text("cover_xl") ?: album.text("cover_big"))
+            val artwork = normalizeArtwork(
+                album.text("cover_xl")
+                    ?: album.text("cover_big")
+                    ?: album.text("cover_medium")
+                    ?: album.text("cover_small")
+                    ?: album.text("cover"),
+            )
+            val explicit = o.bool("explicit_lyrics") || o.long("explicit_content_lyrics") == 1L
             TrackCandidate(
                 id = id,
                 title = o.text("title").orEmpty(),
@@ -310,6 +317,7 @@ class DeezerClient(
                 durationSec = o.long("duration")?.toDouble(),
                 isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
                 artworkUrl = artwork,
+                explicit = if (explicit) true else null,
                 format = null,
                 audioQuality = null,
             )
@@ -321,7 +329,7 @@ class DeezerClient(
         return when {
             trimmed.startsWith("//") -> "https:$trimmed"
             trimmed.startsWith("https://", ignoreCase = true) -> trimmed
-            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring("http://".length)
             else -> null
         }
     }

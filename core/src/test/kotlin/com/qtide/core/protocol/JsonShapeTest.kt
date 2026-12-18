@@ -31,6 +31,9 @@ class JsonShapeTest {
             artworkUrl = "https://example.invalid/cover.jpg",
             format = "flac",
             audioQuality = "LOSSLESS",
+            bitDepth = 24,
+            sampleRate = 96000,
+            explicit = true,
         )
         val sparse = TrackCandidate(id = "1", title = "Bare")
         val json = parse(CombinedJson.searchResponse(listOf(full, sparse)).toJsonString())
@@ -46,8 +49,14 @@ class JsonShapeTest {
         assertEquals(225.0, first["duration"]!!.jsonPrimitive.content.toDouble(), 0.0)
         assertEquals("GBDUW0000059", first["isrc"]!!.jsonPrimitive.content)
         assertEquals("https://example.invalid/cover.jpg", first["artworkURL"]!!.jsonPrimitive.content)
+        // Mochy and BitChord also read albumArtworkURL; both aliases carry the cover.
+        assertEquals("https://example.invalid/cover.jpg", first["albumArtworkURL"]!!.jsonPrimitive.content)
         assertEquals("flac", first["format"]!!.jsonPrimitive.content)
         assertEquals("LOSSLESS", first["audioQuality"]!!.jsonPrimitive.content)
+        assertEquals(24, first["bitDepth"]!!.jsonPrimitive.content.toInt())
+        assertEquals(96000, first["sampleRate"]!!.jsonPrimitive.content.toInt())
+        assertTrue(first["explicit"]!!.jsonPrimitive.boolean)
+        assertFalse(first["explicit"]!!.jsonPrimitive.isString)
 
         val second = tracks[1].jsonObject
         assertEquals(setOf("id", "title"), second.keys)
@@ -56,8 +65,12 @@ class JsonShapeTest {
         assertNull(second["duration"])
         assertNull(second["isrc"])
         assertNull(second["artworkURL"])
+        assertNull(second["albumArtworkURL"])
         assertNull(second["format"])
         assertNull(second["audioQuality"])
+        assertNull(second["bitDepth"])
+        assertNull(second["sampleRate"])
+        assertNull(second["explicit"])
         assertFalse(second.toString().contains("null"))
     }
 

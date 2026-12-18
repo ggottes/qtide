@@ -1,10 +1,30 @@
 # Icon sources
 
 All interface icons are Android vector drawables converted from SVG/vector sources; no raster
-PNG icons are used. Brand glyphs live in `ic_brand_*` and are tinted inside `BrandTile`.
-Generic icons live in `ic_symbol_*` and come from Material Symbols Rounded (24 dp, weight 400,
-viewport 960, Apache License 2.0). Each drawable keeps its source URL and license note in a
-comment at the top of the file.
+PNG icons are used inside the app. Brand glyphs live in `ic_brand_*` and are tinted inside
+`BrandTile`. Generic icons live in `ic_symbol_*` and come from Material Symbols Rounded
+(24 dp, weight 400, viewport 960, Apache License 2.0). Each drawable keeps its source URL and
+license note in a comment at the top of the file.
+
+## Qtide brand art
+
+The Qtide mark is original artwork: a ring with a play triangle in its counter and a wave tail
+running out at 45 degrees. Everything is drawn by `tools/make-art.py` (needs `skia-python` and
+the Windows Segoe UI fonts) so the pictures can be regenerated and reviewed:
+
+| Output | Used for |
+| --- | --- |
+| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `ic_launcher_background.xml` | Adaptive launcher icon (`mipmap-anydpi-v26/ic_launcher*.xml`): white mark on a violet gradient, same geometry as the script |
+| `docs/assets/qtide-icon.png` (512²) | Preview of the launcher icon |
+| `docs/assets/qtide-logo.png` / `qtide-logo-light.png` (580×216, transparent) | README wordmark for dark / light backgrounds |
+| `docs/assets/mochy/icon-{deezer,qobuz,tidal,pool}.png` (512²) | Mochy web-module icons |
+| `docs/assets/mochy/banner.png` (1200×600) | Mochy web-module banner (bottom third kept calm) |
+
+Mochy rejects loopback or plain-HTTP icon links, so the module manifest points at the copies
+published under `assets/brand/` in the public `ggottes/qtide-old` repository through jsDelivr
+(`ManifestBuilder.ART_WEB_BASE`). The `docs/assets/mochy` files are copied there (and over the
+old module's `assets/icons`, `assets/banner` and `assets/qtide-logo.png` paths) when the art
+changes. Service glyphs in the module icons come from `docs/assets/services/*.svg` below.
 
 ## Brand logos
 

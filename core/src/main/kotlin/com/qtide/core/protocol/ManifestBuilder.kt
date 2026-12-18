@@ -72,9 +72,35 @@ object ManifestBuilder {
                 put("allowDownloads", 1)
                 put("checkValidLossless", 0)
                 put("bitchordAuth", bitchordAuth)
+            } else {
+                // Mochy only loads artwork from hosts the manifest declares, and only resolves
+                // icon/banner links it can reach (public HTTPS). The pictures are published with
+                // the old module's public repository assets (see docs/icon-sources.md).
+                put("icon", moduleIcon(service))
+                put("banner", MODULE_BANNER)
+                put("domains", buildJsonArray {
+                    for (host in artworkDomains(service)) add(JsonPrimitive(host))
+                })
             }
         }
     }
+
+    /** Cover-art CDN hosts Mochy's traffic policy must allow for each service. */
+    fun artworkDomains(service: Service): List<String> = when (service) {
+        Service.DEEZER -> listOf("cdn-images.dzcdn.net", "e-cdns-images.dzcdn.net")
+        Service.QOBUZ -> listOf("static.qobuz.com")
+        Service.TIDAL -> listOf("resources.tidal.com")
+    }
+
+    /**
+     * Public HTTPS base for the module pictures (Mochy rejects loopback/http icon links). The
+     * art lives in the old module's public repository; `assets/brand` holds the recreated
+     * set from tools/make-art.py (see docs/icon-sources.md).
+     */
+    const val ART_WEB_BASE: String = "https://cdn.jsdelivr.net/gh/ggottes/qtide-old@main/assets/brand"
+    private const val MODULE_BANNER = "$ART_WEB_BASE/banner.png"
+
+    private fun moduleIcon(service: Service): String = "$ART_WEB_BASE/icon-${service.slug}.png"
 
     /**
      * LastWave addon manifest: LastWave only reads `id`, `name`, `version`, `resources`

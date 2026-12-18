@@ -162,10 +162,12 @@ class QobuzClient(
         val album = o.obj("album")
         val artist = o.obj("performer")?.text("name")
             ?: album?.obj("artist")?.text("name")
-        val artwork = o.obj("image")?.text("large")
-            ?: album?.obj("image")?.text("large")
-        val bitDepth = o.long("maximum_bit_depth") ?: 0L
-        val hires = o.bool("hires") || o.bool("hires_streamable") || bitDepth >= 24L
+        val artwork = pickImage(o.obj("image")) ?: pickImage(album?.obj("image"))
+        val bitDepth = o.long("maximum_bit_depth")?.toInt()?.takeIf { it > 0 }
+        val hires = o.bool("hires") || o.bool("hires_streamable") || (bitDepth ?: 0) >= 24
+        val rawRate = o.double("maximum_sampling_rate") ?: o.double("sampling_rate")
+        val sampleRate = rawRate?.takeIf { it > 0.0 }?.let { if (it < 1000.0) (it * 1000.0).roundToInt() else it.roundToInt() }
+        val explicit = o.bool("parental_warning") || o.bool("explicit")
         return TrackCandidate(
             id = id,
             title = o.text("title").orEmpty(),
@@ -174,9 +176,24 @@ class QobuzClient(
             durationSec = o.double("duration") ?: o.long("duration")?.toDouble(),
             isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
             artworkUrl = normalizeArtwork(artwork),
-            format = null,
-            audioQuality = if (hires) "HIRES" else null,
+            format = "flac",
+            audioQuality = when {
+                hires -> "HIRES"
+                (bitDepth ?: 0) >= 16 -> "LOSSLESS"
+                else -> null
+            },
+            bitDepth = bitDepth,
+            sampleRate = sampleRate,
+            explicit = if (explicit) true else null,
         )
+    }
+
+    /** Qobuz image objects carry thumbnail (50), small (230) and large (600) variants. */
+    private fun pickImage(image: JsonObject?): String? {
+        if (image == null) return null
+        return image.text("large")?.takeIf { it.isNotBlank() }
+            ?: image.text("small")?.takeIf { it.isNotBlank() }
+            ?: image.text("thumbnail")?.takeIf { it.isNotBlank() }
     }
 
     private fun normalizeArtwork(raw: String?): String? {
@@ -184,7 +201,7 @@ class QobuzClient(
         return when {
             trimmed.startsWith("//") -> "https:$trimmed"
             trimmed.startsWith("https://", ignoreCase = true) -> trimmed
-            trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring("http://".length)
             else -> null
         }
     }

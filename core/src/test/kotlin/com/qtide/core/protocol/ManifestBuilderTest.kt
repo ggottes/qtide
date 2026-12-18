@@ -49,9 +49,36 @@ class ManifestBuilderTest {
             assertNull(m["allowDownloads"])
             assertNull(m["checkValidLossless"])
             assertNull(m["bitchordAuth"])
+            // Mochy needs public HTTPS pictures and the cover CDNs declared so artwork loads.
+            assertEquals("${ManifestBuilder.ART_WEB_BASE}/icon-${service.slug}.png", m["icon"]!!.jsonPrimitive.content)
+            assertEquals("${ManifestBuilder.ART_WEB_BASE}/banner.png", m["banner"]!!.jsonPrimitive.content)
+            assertTrue(m["icon"]!!.jsonPrimitive.content.startsWith("https://"))
+            assertTrue(m["banner"]!!.jsonPrimitive.content.startsWith("https://"))
+            assertEquals(
+                ManifestBuilder.artworkDomains(service),
+                m["domains"]!!.jsonArray.map { it.jsonPrimitive.content },
+            )
             val setting = m["settings"]!!.jsonArray[0].jsonObject
             assertEquals("select", setting["type"]!!.jsonPrimitive.content)
             assertEquals(exp.second.first(), setting["default"]!!.jsonPrimitive.content)
+        }
+        assertEquals(listOf("cdn-images.dzcdn.net", "e-cdns-images.dzcdn.net"), ManifestBuilder.artworkDomains(Service.DEEZER))
+        assertEquals(listOf("static.qobuz.com"), ManifestBuilder.artworkDomains(Service.QOBUZ))
+        assertEquals(listOf("resources.tidal.com"), ManifestBuilder.artworkDomains(Service.TIDAL))
+    }
+
+    @Test
+    fun bitChordAndLastWaveManifestsStayFreeOfMochyPictureFields() {
+        for (service in Service.entries) {
+            val bitChord = parse(ManifestBuilder.manifest(service, bitChordPath = true, bitchordAuth = false))
+            assertNull(bitChord["icon"])
+            assertNull(bitChord["banner"])
+            assertNull(bitChord["domains"])
+            val lastWave = parse(ManifestBuilder.lastWaveManifest(service))
+            assertNull(lastWave["icon"])
+            assertNull(lastWave["banner"])
+            assertNull(lastWave["domains"])
+            assertNull(lastWave["settings"])
         }
     }
 

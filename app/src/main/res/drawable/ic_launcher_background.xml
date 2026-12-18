@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Violet brand gradient with a soft white highlight top-left and a teal glow bottom-right. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:startColor="@color/ic_launcher_background_start"
+                android:endColor="@color/ic_launcher_background_end" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="30"
+                android:centerY="22"
+                android:gradientRadius="70"
+                android:startColor="@color/ic_launcher_background_highlight"
+                android:endColor="@color/ic_launcher_background_highlight_end" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="88"
+                android:centerY="98"
+                android:gradientRadius="66"
+                android:startColor="@color/ic_launcher_background_accent"
+                android:endColor="@color/ic_launcher_background_accent_end" />
+        </aapt:attr>
+    </path>
+</vector>

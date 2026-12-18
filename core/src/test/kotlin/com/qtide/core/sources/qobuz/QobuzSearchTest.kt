@@ -24,9 +24,12 @@ class QobuzSearchTest {
               {"id":123,"title":"One More Time","performer":{"name":"Daft Punk"},
                "album":{"title":"Discovery","artist":{"name":"Daft Punk"}},
                "duration":320,"isrc":"GB123","image":{"large":"https://img.example/a.jpg"},
-               "maximum_bit_depth":24},
+               "maximum_bit_depth":24,"maximum_sampling_rate":96},
               {"id":"456","title":"Fallback Artist","album":{"title":"Album B","artist":{"name":"Album Artist"}},
                "duration":"215"},
+              {"id":457,"title":"Album Art","performer":{"name":"Artist C"},
+               "album":{"title":"Album C","image":{"small":"http://static.qobuz.com/images/covers/s.jpg"}},
+               "duration":200,"parental_warning":true,"maximum_bit_depth":16,"maximum_sampling_rate":44100},
               {"title":"missing id"}
             ]}}
             """.trimIndent(),
@@ -35,7 +38,7 @@ class QobuzSearchTest {
 
         val tracks = client.search("Daft Punk", Quality.HIRES)
 
-        assertEquals(2, tracks.size)
+        assertEquals(3, tracks.size)
         assertEquals("123", tracks[0].id)
         assertEquals("One More Time", tracks[0].title)
         assertEquals("Daft Punk", tracks[0].artist)
@@ -44,12 +47,26 @@ class QobuzSearchTest {
         assertEquals("GB123", tracks[0].isrc)
         assertEquals("https://img.example/a.jpg", tracks[0].artworkUrl)
         assertEquals("HIRES", tracks[0].audioQuality)
+        assertEquals("flac", tracks[0].format)
+        assertEquals(24, tracks[0].bitDepth)
+        assertEquals(96000, tracks[0].sampleRate)
+        assertNull(tracks[0].explicit)
         assertEquals("456", tracks[1].id)
         assertEquals("Album Artist", tracks[1].artist)
         assertEquals("Album B", tracks[1].album)
         assertEquals(215.0, tracks[1].durationSec!!, 0.0)
         assertNull(tracks[1].artworkUrl)
         assertNull(tracks[1].audioQuality)
+        assertEquals("flac", tracks[1].format)
+        assertNull(tracks[1].bitDepth)
+
+        // Album image fallback, smaller size, https upgrade and CD-quality metadata.
+        val third = tracks[2]
+        assertEquals("https://static.qobuz.com/images/covers/s.jpg", third.artworkUrl)
+        assertEquals("LOSSLESS", third.audioQuality)
+        assertEquals(16, third.bitDepth)
+        assertEquals(44100, third.sampleRate)
+        assertEquals(true, third.explicit)
 
         val request = http.requests.single()
         assertTrue(request.url.startsWith("https://www.qobuz.com/api.json/0.2/track/search?"))
