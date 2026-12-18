@@ -1,25 +1,18 @@
 package com.qtide.app.ui.logs
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -27,7 +20,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -51,7 +43,9 @@ import com.qtide.app.ui.components.EmptyState
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.LogLine
 import com.qtide.app.ui.components.LogLineDivider
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.PageMaxWidth
+import com.qtide.app.ui.components.QtideIconButton
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.SymbolIcon
@@ -114,6 +108,37 @@ fun LogsScreen(onBack: () -> Unit) {
             ExpressiveTopBar(
                 title = stringResource(R.string.logs_title),
                 onBack = onBack,
+                actions = {
+                    QtideIconButton(
+                        iconRes = R.drawable.ic_symbol_content_copy,
+                        contentDescription = stringResource(R.string.logs_copy),
+                        enabled = filtered.isNotEmpty(),
+                        onClick = {
+                            copyAction.copyWithMessage(
+                                filtered.joinToString("\n") { it.format() },
+                                copiedMsg,
+                            )
+                        },
+                    )
+                    QtideIconButton(
+                        iconRes = R.drawable.ic_symbol_share,
+                        contentDescription = stringResource(R.string.logs_share),
+                        enabled = filtered.isNotEmpty(),
+                        onClick = {
+                            val text = filtered.joinToString("\n") { it.format() }
+                            val ok = runCatching {
+                                TextShare.shareText(context, "qtide-logs", text, shareChooser)
+                            }.isSuccess
+                            if (!ok) copyAction.showMessage(shareFailedMsg)
+                        },
+                    )
+                    QtideIconButton(
+                        iconRes = R.drawable.ic_symbol_delete,
+                        contentDescription = stringResource(R.string.logs_clear),
+                        enabled = entries.isNotEmpty(),
+                        onClick = { confirmClear = true },
+                    )
+                },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -165,47 +190,11 @@ fun LogsScreen(onBack: () -> Unit) {
                             )
                         },
                         singleLine = true,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = MaterialTheme.shapes.extraLarge,
                         textStyle = MaterialTheme.typography.bodyMedium,
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        LogActionButton(
-                            iconRes = R.drawable.ic_symbol_content_copy,
-                            label = stringResource(R.string.logs_copy),
-                            enabled = filtered.isNotEmpty(),
-                            onClick = {
-                                copyAction.copyWithMessage(
-                                    filtered.joinToString("\n") { it.format() },
-                                    copiedMsg,
-                                )
-                            },
-                        )
-                        LogActionButton(
-                            iconRes = R.drawable.ic_symbol_share,
-                            label = stringResource(R.string.logs_share),
-                            enabled = filtered.isNotEmpty(),
-                            onClick = {
-                                val text = filtered.joinToString("\n") { it.format() }
-                                val ok = runCatching {
-                                    TextShare.shareText(context, "qtide-logs", text, shareChooser)
-                                }.isSuccess
-                                if (!ok) copyAction.showMessage(shareFailedMsg)
-                            },
-                        )
-                        LogActionButton(
-                            iconRes = R.drawable.ic_symbol_delete,
-                            label = stringResource(R.string.logs_clear),
-                            enabled = entries.isNotEmpty(),
-                            onClick = { confirmClear = true },
-                        )
-                    }
+                    QtideDivider(modifier = Modifier.padding(top = 10.dp))
                 }
-                HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
                 when {
                     entries.isEmpty() -> Box(
                         modifier = Modifier
@@ -262,24 +251,5 @@ fun LogsScreen(onBack: () -> Unit) {
             },
             onDismiss = { confirmClear = false },
         )
-    }
-}
-
-@Composable
-private fun LogActionButton(
-    @DrawableRes iconRes: Int,
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.height(48.dp),
-        contentPadding = PaddingValues(horizontal = 10.dp),
-    ) {
-        SymbolIcon(iconRes = iconRes, contentDescription = null, size = 18.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
