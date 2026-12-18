@@ -455,4 +455,184 @@ class MediaRouteTest {
             h.close()
         }
     }
+
+    // ---- DASH manifest segment proxy -----------------------------------------
+
+    private fun dashTemplate(upstreamPort: Int, prefix: String): String =
+        """<?xml version="1.0" encoding="UTF-8"?><MPD mediaPresentationDuration="PT2S"><Period>""" +
+            """<AdaptationSet contentType="audio" mimeType="audio/mp4">""" +
+            """<Representation id="FLAC,96000,24" codecs="flac" bandwidth="4000000" audioSamplingRate="96000">""" +
+            """<SegmentTemplate timescale="96000" duration="96000" startNumber="1" """ +
+            """initialization="http://127.0.0.1:$upstreamPort$prefix/init.mp4" """ +
+            """media="http://127.0.0.1:$upstreamPort$prefix/seg-${'$'}Number${'$'}.m4s?Signature=S&amp;Policy=P"/>""" +
+            """</Representation></AdaptationSet></Period></MPD>"""
+
+    private class DashProxyBackend(private val xmlFor: (Int) -> String) : ServiceBackend {
+        override val service = Service.TIDAL
+        var calls = 0
+        override fun search(query: String, quality: Quality): List<TrackCandidate> = emptyList()
+        override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? =
+            resolveStream(trackId, quality, false)
+        override fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? {
+            if (trackId != "dash1") return null
+            val xml = xmlFor(calls++)
+            return ResolvedStream.Dash(
+                xml.toByteArray(Charsets.UTF_8),
+                StreamMeta("dash", "flac", "dash", "dash", "24-bit · 96 kHz · FLAC", 96000, 24, contentType = "application/dash+xml"),
+            )
+        }
+    }
+
+    @Test
+    fun dashSegmentsAreProxiedThroughTheLoopbackServer() {
+        val init = ByteArray(256) { (it % 251).toByte() }
+        val seg1 = ByteArray(900) { ((it * 3) % 256).toByte() }
+        val seg2 = ByteArray(700) { ((it * 5) % 256).toByte() }
+        val upDir = Files.createTempDirectory("qtide-dash-upstream").toFile()
+        val files = mapOf(
+            "/init.mp4" to File(upDir, "init.mp4").apply { writeBytes(init) },
+            "/seg-1.m4s" to File(upDir, "seg-1.m4s").apply { writeBytes(seg1) },
+            "/seg-2.m4s" to File(upDir, "seg-2.m4s").apply { writeBytes(seg2) },
+        )
+        val hits = java.util.Collections.synchronizedList(ArrayList<String>())
+        val upstream = LoopbackHttpServer(port = 0, handler = { req ->
+            hits += req.path
+            val file = files[req.path]
+            if (file == null) {
+                HttpResponse.error(404, "not_found")
+            } else {
+                RangeResponder.respond(req, file, file.length(), "audio/mp4")
+            }
+        })
+        upstream.start()
+        val backend = DashProxyBackend { dashTemplate(upstream.actualPort, "") }
+        val h = Harness(mapOf(Service.TIDAL to backend))
+        try {
+            val sj = json(h.get("/$pathKey/tidal/stream/dash1?quality=hires"))
+            val url = sj["url"]!!.jsonPrimitive.content
+            assertTrue(url.startsWith("http://127.0.0.1:${h.port}/$pathKey/audio/"))
+            assertTrue(url.endsWith(".mpd"))
+            val token = Regex("/audio/([A-Za-z0-9_-]{22,43})\\.mpd").find(url)!!.groupValues[1]
+
+            val mpd = h.get(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(200, mpd.status)
+            assertEquals("application/dash+xml", mpd.header("content-type"))
+            val xml = mpd.text()
+            val local = "http://127.0.0.1:${h.port}/$pathKey/audio/$token"
+            assertTrue(xml.contains("$local/d/0"))
+            assertTrue(xml.contains("$local/d/1"))
+            assertTrue(xml.contains("$local/d/2"))
+            assertFalse(xml.contains("127.0.0.1:${upstream.actualPort}"))
+            assertFalse(xml.contains("Signature"))
+
+            // No upstream request happened while merely fetching the manifest.
+            assertEquals(emptyList<String>(), hits.toList())
+
+            val initRes = h.get("/$pathKey/audio/$token/d/0")
+            assertEquals(200, initRes.status)
+            assertEquals("audio/mp4", initRes.header("content-type"))
+            assertArrayEquals(init, initRes.body)
+
+            val seg = h.get("/$pathKey/audio/$token/d/1")
+            assertEquals(200, seg.status)
+            assertArrayEquals(seg1, seg.body)
+
+            val slice = h.get("/$pathKey/audio/$token/d/1", mapOf("Range" to "bytes=10-29"))
+            assertEquals(206, slice.status)
+            assertEquals("bytes 10-29/${seg1.size}", slice.header("content-range"))
+            assertArrayEquals(seg1.copyOfRange(10, 30), slice.body)
+
+            val head = h.head("/$pathKey/audio/$token/d/2")
+            assertEquals(200, head.status)
+            assertEquals(seg2.size.toString(), head.header("content-length"))
+            assertEquals(0, head.body.size)
+
+            // Bad indexes, malformed tails, unknown tokens and non-DASH grants.
+            assertEquals(404, h.get("/$pathKey/audio/$token/d/3").status)
+            assertEquals(404, h.get("/$pathKey/audio/$token/d/x").status)
+            assertEquals(404, h.get("/$pathKey/audio/$token/d/").status)
+            assertEquals(404, h.get("/$pathKey/audio/$token/x/0").status)
+            val unknown = h.get("/$pathKey/audio/" + "A".repeat(32) + "/d/0")
+            assertEquals(404, unknown.status)
+            assertTrue(unknown.text().contains("unknown_token"))
+            assertEquals(404, h.get("/$pathKey/audio/$token").status)
+
+            // Expired token.
+            now.addAndGet(3 * 3600_000L)
+            val expired = h.get("/$pathKey/audio/$token/d/1")
+            assertEquals(410, expired.status)
+            assertTrue(expired.text().contains("token_expired"))
+        } finally {
+            h.close()
+            upstream.stop()
+        }
+    }
+
+    @Test
+    fun dashSegmentProxyReResolvesExpiredSignedUrls() {
+        val init = ByteArray(300) { (it % 200).toByte() }
+        val seg1 = ByteArray(640) { ((it * 7) % 256).toByte() }
+        val seg2 = ByteArray(512) { ((it * 11) % 256).toByte() }
+        val upDir = Files.createTempDirectory("qtide-dash-refresh").toFile()
+        val files = mapOf(
+            "/new/init.mp4" to File(upDir, "init.mp4").apply { writeBytes(init) },
+            "/new/seg-1.m4s" to File(upDir, "seg-1.m4s").apply { writeBytes(seg1) },
+            "/new/seg-2.m4s" to File(upDir, "seg-2.m4s").apply { writeBytes(seg2) },
+        )
+        val hits = java.util.Collections.synchronizedList(ArrayList<String>())
+        val upstream = LoopbackHttpServer(port = 0, handler = { req ->
+            hits += req.path
+            val file = files[req.path]
+            if (file == null) {
+                HttpResponse.error(403, "forbidden")
+            } else {
+                RangeResponder.respond(req, file, file.length(), "audio/mp4")
+            }
+        })
+        upstream.start()
+        val backend = DashProxyBackend { call -> dashTemplate(upstream.actualPort, if (call == 0) "/old" else "/new") }
+        val h = Harness(mapOf(Service.TIDAL to backend))
+        try {
+            val url = json(h.get("/$pathKey/tidal/stream/dash1?quality=hires"))["url"]!!.jsonPrimitive.content
+            val token = Regex("/audio/([A-Za-z0-9_-]{22,43})\\.mpd").find(url)!!.groupValues[1]
+
+            val first = h.get("/$pathKey/audio/$token/d/0")
+            assertEquals(200, first.status)
+            assertArrayEquals(init, first.body)
+            assertEquals(2, backend.calls)
+            assertEquals(listOf("/old/init.mp4", "/new/init.mp4"), hits.toList())
+
+            // The fresh manifest stayed on the same token, so later segments go straight to the new URLs.
+            val next = h.get("/$pathKey/audio/$token/d/1")
+            assertEquals(200, next.status)
+            assertArrayEquals(seg1, next.body)
+            assertEquals(listOf("/old/init.mp4", "/new/init.mp4", "/new/seg-1.m4s"), hits.toList())
+            assertEquals(2, backend.calls)
+
+            // The manifest served on the same token reflects the rewritten layout as well.
+            val mpd = h.get("/$pathKey/audio/${token}.mpd")
+            assertEquals(200, mpd.status)
+            assertTrue(mpd.text().contains("http://127.0.0.1:${h.port}/$pathKey/audio/$token/d/2"))
+        } finally {
+            h.close()
+            upstream.stop()
+        }
+    }
+
+    @Test
+    fun dashSegmentPathOnNonDashGrantIs404() {
+        val upstream = LoopbackHttpServer(port = 0, handler = { HttpResponse.error(500, "upstream_error") })
+        upstream.start()
+        val h = Harness(mapOf(Service.TIDAL to ProxyBackend("http://127.0.0.1:${upstream.actualPort}")))
+        try {
+            val url = json(h.get("/$pathKey/tidal/stream/p1?quality=high"))["url"]!!.jsonPrimitive.content
+            val token = tokenFromUrl(url)
+            val res = h.get("/$pathKey/audio/$token/d/0")
+            assertEquals(404, res.status)
+            assertTrue(res.text().contains("not_found"))
+        } finally {
+            h.close()
+            upstream.stop()
+        }
+    }
 }

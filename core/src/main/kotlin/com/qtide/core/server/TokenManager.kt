@@ -19,6 +19,8 @@ data class MediaGrant(
     val upstreamUrl: String? = null,
     val upstreamHeaders: Map<String, String> = emptyMap(),
     val dashXml: ByteArray? = null,
+    /** Upstream URL behind each `/audio/<token>/d/<index>` route of a rewritten DASH manifest. */
+    val dashSegments: List<String> = emptyList(),
     val contentType: String? = null,
     val sizeBytes: Long? = null,
     val meta: StreamMeta? = null,
@@ -128,6 +130,25 @@ class TokenManager(
                     upstreamHeaders = upstreamHeaders,
                     contentType = contentType ?: g.contentType,
                 ).also { updated = it }
+            }
+        }
+        return updated
+    }
+
+    /**
+     * Replaces the rewritten manifest and segment map of a live DASH grant (used after the
+     * token is issued, and after a 403/410 re-resolve refreshed the signed segment URLs)
+     * without changing its token or expiry. Null when the token is unknown/expired/not DASH.
+     */
+    fun attachDash(token: String, xml: ByteArray, segments: List<String>): MediaGrant? {
+        val now = clock()
+        var updated: MediaGrant? = null
+        grants.computeIfPresent(token) { _, g ->
+            val expired = now >= g.expiresAtMs || now >= g.absoluteExpiresAtMs
+            if (expired || g.kind != MediaKind.DASH_MANIFEST) {
+                g
+            } else {
+                g.copy(dashXml = xml, dashSegments = segments).also { updated = it }
             }
         }
         return updated

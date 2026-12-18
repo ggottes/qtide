@@ -66,7 +66,10 @@ class ProtocolService(
             try {
                 if (stats != null) {
                     val audioService = if (req.path.startsWith(audioPrefix)) {
-                        tokens.serviceOf(req.path.removePrefix(audioPrefix).removeSuffix(".mpd"))
+                        val token = req.path.removePrefix(audioPrefix)
+                            .substringBefore('/')
+                            .removeSuffix(".mpd")
+                        tokens.serviceOf(token)
                     } else {
                         null
                     }

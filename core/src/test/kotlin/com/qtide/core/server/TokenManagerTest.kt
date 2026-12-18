@@ -169,4 +169,33 @@ class TokenManagerTest {
         now.set(3 * 3600_000L)
         assertEquals(null, manager.updateProxy(proxy.token, "https://y.invalid", emptyMap()))
     }
+
+    @Test
+    fun attachDashReplacesManifestAndSegmentsOnlyForLiveDashGrants() {
+        val dash = manager.issue(
+            Service.TIDAL,
+            "t1",
+            Quality.HIRES,
+            MediaKind.DASH_MANIFEST,
+            dashXml = byteArrayOf(1),
+        )
+        now.set(60_000L)
+        val updated = manager.attachDash(dash.token, byteArrayOf(2, 3), listOf("https://cdn.example/0", "https://cdn.example/1"))
+        assertNotNull(updated)
+        assertEquals(dash.token, updated!!.token)
+        assertEquals(listOf(2.toByte(), 3.toByte()), updated.dashXml!!.toList())
+        assertEquals(listOf("https://cdn.example/0", "https://cdn.example/1"), updated.dashSegments)
+        assertEquals(dash.expiresAtMs, updated.expiresAtMs)
+        assertEquals(dash.absoluteExpiresAtMs, updated.absoluteExpiresAtMs)
+
+        val looked = (manager.lookup(dash.token) as TokenLookup.Found).grant
+        assertEquals(listOf("https://cdn.example/0", "https://cdn.example/1"), looked.dashSegments)
+
+        val cached = issue("c1")
+        assertEquals(null, manager.attachDash(cached.token, byteArrayOf(1), emptyList()))
+        assertEquals(null, manager.attachDash("A".repeat(32), byteArrayOf(1), emptyList()))
+
+        now.set(3 * 3600_000L)
+        assertEquals(null, manager.attachDash(dash.token, byteArrayOf(1), emptyList()))
+    }
 }

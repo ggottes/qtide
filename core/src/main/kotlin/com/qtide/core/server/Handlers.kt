@@ -18,7 +18,7 @@ import java.util.concurrent.RejectedExecutionException
 
 /**
  * Route handlers behind [Router]: health, manifest, search, stream, and the media routes
- * (`/audio/<token>`, `/audio/<token>.mpd`). Every error maps to the JSON codes in plan
+ * (`/audio/<token>`, `/audio/<token>.mpd`, `/audio/<token>/d/<index>`). Every error maps to the JSON codes in plan
  * 04 §12; no handler leaks tokens, upstream URLs or stack traces into a response.
  */
 class Handlers(
@@ -135,7 +135,7 @@ class Handlers(
             }
             is ResolvedStream.Dash -> {
                 meta = resolved.meta
-                grant = tokens.issue(
+                val issued = tokens.issue(
                     service = service,
                     trackId = trackId,
                     quality = quality,
@@ -144,7 +144,22 @@ class Handlers(
                     contentType = "application/dash+xml",
                     meta = resolved.meta,
                 )
-                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}.mpd"
+                // Rewrite the manifest so segments are fetched through the loopback server
+                // (`/audio/<token>/d/<index>`) instead of the upstream CDN; client add-ons
+                // block unknown/signed CDN hosts on adaptive streams. If a manifest cannot be
+                // rewritten, keep serving it unchanged (previous behaviour).
+                val localBase = "http://127.0.0.1:$port${prefix}audio/${issued.token}"
+                val rewritten = try {
+                    DashProxy.rewrite(resolved.xml, localBase)
+                } catch (_: Exception) {
+                    null
+                }
+                grant = if (rewritten != null) {
+                    tokens.attachDash(issued.token, rewritten.xml, rewritten.segments) ?: issued
+                } else {
+                    issued
+                }
+                url = "http://127.0.0.1:$port${prefix}audio/${issued.token}.mpd"
             }
         }
         return json(200, CombinedJson.streamResponse(url, meta), NO_STORE)
@@ -153,6 +168,19 @@ class Handlers(
     // ---- audio --------------------------------------------------------------
 
     fun audio(req: HttpRequest, tokenPart: String): HttpResponse {
+        // DASH segments are addressed as `/audio/<token>/d/<index>` (no `.mpd` suffix).
+        val slash = tokenPart.indexOf('/')
+        if (slash >= 0) {
+            val token = tokenPart.substring(0, slash)
+            val tail = tokenPart.substring(slash + 1)
+            if (!TokenManager.isValidTokenFormat(token)) return HttpResponse.error(404, "unknown_token")
+            val grant = when (val looked = tokens.lookup(token)) {
+                is TokenLookup.Found -> looked.grant
+                TokenLookup.Expired -> return HttpResponse.error(410, "token_expired")
+                TokenLookup.NotFound -> return HttpResponse.error(404, "unknown_token")
+            }
+            return handleDashSegment(req, grant, tail)
+        }
         val isMpd = tokenPart.endsWith(".mpd")
         val token = if (isMpd) tokenPart.removeSuffix(".mpd") else tokenPart
         if (!TokenManager.isValidTokenFormat(token)) return HttpResponse.error(404, "unknown_token")
@@ -177,6 +205,38 @@ class Handlers(
         headers["Cache-Control"] = "no-store"
         headers["Content-Length"] = xml.size.toString()
         return HttpResponse(200, headers, HttpResponse.Body.Bytes(xml))
+    }
+
+    private fun handleDashSegment(req: HttpRequest, grant: MediaGrant, tail: String): HttpResponse {
+        if (grant.kind != MediaKind.DASH_MANIFEST) return HttpResponse.error(404, "not_found")
+        val match = DASH_SEGMENT_PATH.matchEntire(tail) ?: return HttpResponse.error(404, "not_found")
+        val index = match.groupValues[1].toIntOrNull() ?: return HttpResponse.error(404, "not_found")
+        val segments = grant.dashSegments
+        if (index !in segments.indices) return HttpResponse.error(404, "not_found")
+        val target = ProxyTarget(segments[index])
+        val reResolve: () -> ProxyTarget? = {
+            val fresh = try {
+                backends(grant.service)?.resolveStream(grant.trackId, grant.quality, grant.meta?.atmos == true)
+            } catch (_: Exception) {
+                null
+            }
+            val dash = fresh as? ResolvedStream.Dash
+            val localBase = "http://127.0.0.1:$port${prefix}audio/${grant.token}"
+            val rewritten = if (dash == null) null else try {
+                DashProxy.rewrite(dash.xml, localBase)
+            } catch (_: Exception) {
+                null
+            }
+            // Only accept a refresh with the same segment layout so `index` still maps to the
+            // same segment; store it on the grant so later requests skip the dead URLs.
+            if (rewritten == null || rewritten.segments.size != segments.size) {
+                null
+            } else {
+                tokens.attachDash(grant.token, rewritten.xml, rewritten.segments)
+                ProxyTarget(rewritten.segments[index])
+            }
+        }
+        return proxy.respond(req, target, reResolve)
     }
 
     private fun handleCachedAudio(req: HttpRequest, grant: MediaGrant): HttpResponse {
@@ -308,6 +368,7 @@ class Handlers(
         const val MAX_QUERY_LENGTH: Int = 256
         const val MAX_TRACK_ID: Int = 64
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
+        private val DASH_SEGMENT_PATH = Regex("d/([0-9]{1,7})")
         private val RETRY_AFTER_ONE = mapOf("Retry-After" to "1")
 
         /** `atmos=auto` / `on` / `1` / `true` ask for Atmos when the track has it; off/absent do not. */
