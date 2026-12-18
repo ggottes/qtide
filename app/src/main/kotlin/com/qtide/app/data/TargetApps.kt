@@ -13,9 +13,9 @@ enum class TargetApp(val label: String, val packageCandidates: List<String>) {
     MOCHY(
         label = "Mochy",
         packageCandidates = listOf(
-            "com.mochyy.mochymusic",
-            "com.mochyy.mochymusic.profileable",
-            "com.mochyy.mochymusic.debug",
+            "com.mochy.mochymusic",
+            "com.mochy.mochymusic.profileable",
+            "com.mochy.mochymusic.debug",
         ),
     ),
     BITCHORD(

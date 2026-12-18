@@ -9,10 +9,10 @@ class TargetAppsTest {
     @Test
     fun mochyPrefersReleaseOverProfileableOverDebug() {
         val candidates = TargetApp.MOCHY.packageCandidates
-        assertEquals("com.mochyy.mochymusic", candidates[0])
-        assertEquals("com.mochyy.mochymusic.profileable", candidates[1])
-        assertEquals("com.mochyy.mochymusic.debug", candidates[2])
-        assertEquals("com.mochyy.mochymusic", pickInstalled(candidates, candidates.toSet()))
+        assertEquals("com.mochy.mochymusic", candidates[0])
+        assertEquals("com.mochy.mochymusic.profileable", candidates[1])
+        assertEquals("com.mochy.mochymusic.debug", candidates[2])
+        assertEquals("com.mochy.mochymusic", pickInstalled(candidates, candidates.toSet()))
     }
 
     @Test

@@ -51,8 +51,11 @@ ayarlar ve önbellek değişmez; yeni protokol alanları additive'dir. Plan: `14
 - Tanılama → Tidal Ara çıktısı satır/Atmos/Hi-Res sayıları ve ilk satırın kalite/mod/atmos
   bilgisini; Tidal Stream testi `atmos=auto` ile `audioQuality`/`audioMode`/`audioModes`/`atmos`
   ve namespace-prefix'li `BaseURL` sayımını gösterir (token/hesap değeri içermez).
-- Tidal servis açıklamaları Dolby Atmos'u anar. Sürüm `1.2.0` / `versionCode 5`
-  (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
+- Tidal servis açıklamaları Dolby Atmos'u anar.
+- **Mochy paket adı:** hedef uygulama envanteri ve `<queries>` Mochy için
+  `com.mochy.mochymusic` (`.profileable`, `.debug` varyantlarıyla) kullanır; yanlış
+  `com.mochyy.mochymusic` yüzünden Mochy yüklü görünmüyordu.
+- Sürüm `1.2.0` / `versionCode 6` (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
 
 ### Test
 - Yeni: `TidalAtmosTest` (9 test), `TidalDashTest` genişletmeleri, arama twin/tekilleştirme,

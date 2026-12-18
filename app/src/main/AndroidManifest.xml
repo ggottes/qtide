@@ -11,9 +11,9 @@
 
     <!-- Package visibility for the two target apps (no QUERY_ALL_PACKAGES). -->
     <queries>
-        <package android:name="com.mochyy.mochymusic" />
-        <package android:name="com.mochyy.mochymusic.profileable" />
-        <package android:name="com.mochyy.mochymusic.debug" />
+        <package android:name="com.mochy.mochymusic" />
+        <package android:name="com.mochy.mochymusic.profileable" />
+        <package android:name="com.mochy.mochymusic.debug" />
         <package android:name="com.music.bitchord" />
         <package android:name="com.music.bitchord.benchmark" />
         <package android:name="com.dev.bitchord" />
