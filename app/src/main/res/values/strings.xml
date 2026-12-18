@@ -7,9 +7,10 @@
     <string name="notification_channel_desc">Shown while the local media server is running</string>
     <string name="notification_title">Qtide is running</string>
     <string name="notification_title_stopped">Qtide stopped</string>
-    <string name="notification_text_running">127.0.0.1:%1$d · Serving Mochy and BitChord</string>
+    <string name="notification_text_running">127.0.0.1:%1$d · Serving your apps</string>
     <string name="notification_text_stopped">Server is off</string>
     <string name="notification_text_port_busy">Port %1$d is in use</string>
+    <string name="notification_restart">Restart</string>
     <string name="notification_stop">Stop</string>
 
     <!-- Common -->
@@ -472,4 +473,13 @@
     <string name="diagnostics_qobuz_range_first">Qobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
     <string name="diagnostics_qobuz_range_second">Qobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
     <string name="diagnostics_tidal_stream_line">Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
+
+    <!-- Server statistics -->
+    <string name="diagnostics_stats_title">Server statistics</string>
+    <string name="diagnostics_stats_reset">Reset</string>
+    <string name="diagnostics_stats_summary">Uptime %1$s · %2$d requests · %3$d active · %4$d failed · %5$s sent</string>
+    <string name="diagnostics_stats_service">%1$d requests · %2$s · %3$s</string>
+    <string name="diagnostics_stats_service_none">No requests</string>
+    <string name="diagnostics_stats_last">Last request: %1$s · %2$s · %3$d</string>
+    <string name="diagnostics_stats_server">Server</string>
 </resources>

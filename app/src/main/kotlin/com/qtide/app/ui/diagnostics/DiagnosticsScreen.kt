@@ -61,8 +61,13 @@ import com.qtide.app.ui.components.CopyRow
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
+import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.StatusPill
+import com.qtide.app.ui.components.formatBytes
+import com.qtide.app.ui.components.formatClock
+import com.qtide.app.ui.components.formatUptimeMs
 import com.qtide.app.ui.components.rememberCopyAction
+import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.components.serverTone
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
@@ -582,6 +587,8 @@ fun DiagnosticsScreen(
     val port = container.settings.port
     val state by ServerController.state.collectAsStateWithLifecycle()
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
+    val stats by container.serverStats.state.collectAsStateWithLifecycle()
+    val statsNow = rememberNow(15_000L)
     val scope = rememberCoroutineScope()
     val reportCopiedMsg = stringResource(R.string.diagnostics_report_copied)
     val reportRecentErrors = stringResource(R.string.diagnostics_report_recent_errors)
@@ -971,9 +978,72 @@ fun DiagnosticsScreen(
                     }
                 }
             }
+            SectionHeader(
+                title = stringResource(R.string.diagnostics_stats_title),
+                action = {
+                    TextButton(onClick = { container.serverStats.reset() }) {
+                        Text(stringResource(R.string.diagnostics_stats_reset))
+                    }
+                },
+            )
+            Text(
+                text = stringResource(
+                    R.string.diagnostics_stats_summary,
+                    stats.startedAt?.let { formatUptimeMs(stats.uptimeMs(statsNow)) } ?: "—",
+                    stats.totalRequests,
+                    stats.activeRequests,
+                    stats.failedRequests,
+                    formatBytes(stats.bytesSent),
+                ),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            )
+            for (service in Service.entries) {
+                val s = stats.perService[service]
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = serviceName(service),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = if (s == null || s.requests == 0L) {
+                            stringResource(R.string.diagnostics_stats_service_none)
+                        } else {
+                            stringResource(
+                                R.string.diagnostics_stats_service,
+                                s.requests,
+                                formatBytes(s.bytesSent),
+                                formatClock(s.lastRequestAt),
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            stats.lastRequest?.let { last ->
+                val svc = last.serviceSlug
+                    ?.let { Service.fromSlug(it) }
+                    ?.let { serviceName(it) }
+                    ?: stringResource(R.string.diagnostics_stats_server)
+                Text(
+                    text = stringResource(R.string.diagnostics_stats_last, svc, last.endpoint, last.status),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+private fun serviceName(service: Service): String = when (service) {
+    Service.DEEZER -> "Deezer"
+    Service.QOBUZ -> "Qobuz"
+    Service.TIDAL -> "Tidal"
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

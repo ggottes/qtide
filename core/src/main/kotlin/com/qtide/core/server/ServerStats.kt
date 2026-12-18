@@ -1,0 +1,159 @@
+package com.qtide.core.server
+
+import com.qtide.core.model.Service
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Request counters accumulated for one service during the current server run. */
+data class ServiceRequestStats(
+    val requests: Long = 0L,
+    val failed: Long = 0L,
+    val bytesSent: Long = 0L,
+    val lastRequestAt: Long = 0L,
+)
+
+/** Summary of the last finished request; never carries tokens, track ids or URLs. */
+data class LastRequest(
+    val at: Long,
+    val serviceSlug: String?,
+    val endpoint: String,
+    val status: Int,
+)
+
+/** Immutable view of the session server statistics shown on Home and Diagnostics. */
+data class ServerStatsSnapshot(
+    val startedAt: Long? = null,
+    val totalRequests: Long = 0L,
+    val activeRequests: Int = 0,
+    val failedRequests: Long = 0L,
+    val bytesSent: Long = 0L,
+    val perService: Map<Service, ServiceRequestStats> = emptyMap(),
+    val lastRequest: LastRequest? = null,
+) {
+    /** Time since the current server run started (0 when the server is not running). */
+    fun uptimeMs(now: Long = System.currentTimeMillis()): Long =
+        startedAt?.let { (now - it).coerceAtLeast(0L) } ?: 0L
+}
+
+/**
+ * Thread-safe, session-scoped server statistics: uptime, totals, active/failed requests,
+ * bytes sent, per-service breakdown and the last request. Updated from the request hooks of
+ * [ProtocolService]; exposed as a [StateFlow] so Home and Diagnostics observe live values.
+ */
+class ServerStats(
+    private val pathKey: String,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val lock = Any()
+    private val _state = MutableStateFlow(ServerStatsSnapshot())
+
+    val state: StateFlow<ServerStatsSnapshot> = _state
+
+    private var startedAt: Long? = null
+    private var total = 0L
+    private var active = 0
+    private var failed = 0L
+    private var bytes = 0L
+    private val perService = LinkedHashMap<Service, ServiceRequestStats>()
+    private var last: LastRequest? = null
+
+    /** Marks a server start: uptime restarts and counters are cleared. */
+    fun onServerStarted() = synchronized(lock) {
+        startedAt = clock()
+        total = 0L
+        active = 0
+        failed = 0L
+        bytes = 0L
+        perService.clear()
+        last = null
+        publishLocked()
+    }
+
+    /** Marks the server stopped; counters stay readable for the last run. */
+    fun onServerStopped() = synchronized(lock) {
+        startedAt = null
+        active = 0
+        publishLocked()
+    }
+
+    /** Clears request counters and the last request; uptime keeps running. */
+    fun reset() = synchronized(lock) {
+        total = 0L
+        failed = 0L
+        bytes = 0L
+        perService.clear()
+        last = null
+        publishLocked()
+    }
+
+    fun requestStarted() = synchronized(lock) {
+        active += 1
+        publishLocked()
+    }
+
+    fun requestFinished() = synchronized(lock) {
+        active = (active - 1).coerceAtLeast(0)
+        publishLocked()
+    }
+
+    /**
+     * Records one finished request. `/audio/<token>` paths are token-only, so the caller
+     * passes [audioService] resolved from the token manager for per-service attribution.
+     */
+    fun record(
+        req: HttpRequest,
+        status: Int,
+        bytesSent: Long?,
+        audioService: Service? = null,
+    ) = synchronized(lock) {
+        val now = clock()
+        val (service, endpoint) = classify(req.path, audioService)
+        total += 1
+        val isError = status >= 400
+        if (isError) failed += 1
+        val sent = (bytesSent ?: 0L).coerceAtLeast(0L)
+        bytes += sent
+        if (service != null) {
+            val current = perService[service] ?: ServiceRequestStats()
+            perService[service] = current.copy(
+                requests = current.requests + 1,
+                failed = current.failed + (if (isError) 1 else 0),
+                bytesSent = current.bytesSent + sent,
+                lastRequestAt = now,
+            )
+        }
+        last = LastRequest(at = now, serviceSlug = service?.slug, endpoint = endpoint, status = status)
+        publishLocked()
+    }
+
+    private fun classify(path: String, audioService: Service?): Pair<Service?, String> {
+        val prefix = "/$pathKey/"
+        val rest = if (path.startsWith(prefix)) path.substring(prefix.length) else path.trimStart('/')
+        if (rest == "health") return null to "health"
+        if (rest.startsWith("audio/")) return audioService to "audio"
+        val body = if (rest.startsWith("bc/")) rest.removePrefix("bc/") else rest
+        val slash = body.indexOf('/')
+        if (slash <= 0) return null to "other"
+        val service = Service.fromSlug(body.substring(0, slash))
+        val route = body.substring(slash + 1)
+        val endpoint = when {
+            route == "manifest.json" -> "manifest"
+            route == "search" -> "search"
+            route.startsWith("stream/") -> "stream"
+            else -> "other"
+        }
+        return service to endpoint
+    }
+
+    private fun publishLocked() {
+        _state.value = ServerStatsSnapshot(
+            startedAt = startedAt,
+            totalRequests = total,
+            activeRequests = active,
+            failedRequests = failed,
+            bytesSent = bytes,
+            perService = perService.toMap(),
+            lastRequest = last,
+        )
+    }
+}

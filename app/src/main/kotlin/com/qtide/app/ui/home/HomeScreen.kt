@@ -39,10 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +75,8 @@ import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatTile
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.TargetPickerSheet
+import com.qtide.app.ui.components.formatBytes
+import com.qtide.app.ui.components.formatUptimeMinutes
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.components.serverTone
@@ -85,6 +85,7 @@ import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private const val DASH = "\u2014"
 
@@ -154,28 +155,28 @@ fun HomeScreen(
         )
     }
 
-    // Uptime counts from the moment this screen first saw the server Running.
-    var runningSince by rememberSaveable { mutableLongStateOf(0L) }
-    LaunchedEffect(state.server) {
-        if (state.server is ServerState.Running) {
-            if (runningSince == 0L) runningSince = System.currentTimeMillis()
-        } else {
-            runningSince = 0L
-        }
-    }
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
     val running = state.server is ServerState.Running
-    val now = rememberNow(60_000L)
-    val uptimeMinutes = if (running && runningSince > 0L) {
-        ((now - runningSince).coerceAtLeast(0L) / 60_000L).toFloat()
-    } else {
-        0f
-    }
+    val now = rememberNow(15_000L)
+    val uptimeMinutes = if (running) (stats.uptimeMs(now) / 60_000L).toFloat() else 0f
     val animatedMinutes by animateFloatAsState(
         targetValue = uptimeMinutes,
         animationSpec = tween(400),
         label = "uptimeMinutes",
     )
-    val uptimeText = if (running) formatUptime(animatedMinutes.roundToInt()) else DASH
+    val animatedRequests by animateFloatAsState(
+        targetValue = if (running) stats.totalRequests.toFloat() else 0f,
+        animationSpec = tween(400),
+        label = "requests",
+    )
+    val animatedBytes by animateFloatAsState(
+        targetValue = if (running) stats.bytesSent.toFloat() else 0f,
+        animationSpec = tween(400),
+        label = "bytesSent",
+    )
+    val uptimeText = if (running) formatUptimeMinutes(animatedMinutes.roundToInt()) else DASH
+    val requestsText = if (running) animatedRequests.roundToInt().toString() else DASH
+    val sentText = if (running) formatBytes(animatedBytes.roundToLong()) else DASH
 
     val attention = Service.entries.filter {
         val account = state.accounts[it]
@@ -226,6 +227,8 @@ fun HomeScreen(
                     server = state.server,
                     selectedTargets = state.selectedTargets,
                     uptimeText = uptimeText,
+                    requestsText = requestsText,
+                    sentText = sentText,
                     onStart = { viewModel.startServer() },
                     onStop = { viewModel.stopServer() },
                     onRetry = { viewModel.startServer() },
@@ -384,6 +387,8 @@ private fun ServerHero(
     server: ServerState,
     selectedTargets: Set<TargetApp>,
     uptimeText: String,
+    requestsText: String,
+    sentText: String,
     onStart: () -> Unit,
     onStop: () -> Unit,
     onRetry: () -> Unit,
@@ -481,8 +486,8 @@ private fun ServerHero(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                StatTile(label = stringResource(R.string.home_stat_requests), value = DASH)
-                StatTile(label = stringResource(R.string.home_stat_sent), value = DASH)
+                StatTile(label = stringResource(R.string.home_stat_requests), value = requestsText)
+                StatTile(label = stringResource(R.string.home_stat_sent), value = sentText)
             }
         }
 
@@ -521,11 +526,4 @@ private fun servingLine(targets: Set<TargetApp>): String {
         else -> names.dropLast(1).joinToString(", ") + " & " + names.last()
     }
     return stringResource(R.string.home_serving, joined)
-}
-
-private fun formatUptime(minutes: Int): String {
-    val safe = minutes.coerceAtLeast(0)
-    val h = safe / 60
-    val m = safe % 60
-    return "%02d:%02d".format(h, m)
 }

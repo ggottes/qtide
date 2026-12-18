@@ -7,9 +7,10 @@
     <string name="notification_channel_desc">Yerel medya sunucusu çalışırken görünür</string>
     <string name="notification_title">Qtide çalışıyor</string>
     <string name="notification_title_stopped">Qtide durduruldu</string>
-    <string name="notification_text_running">127.0.0.1:%1$d · Mochy ve BitChord\'a hizmet veriyor</string>
+    <string name="notification_text_running">127.0.0.1:%1$d · Uygulamalarına hizmet veriyor</string>
     <string name="notification_text_stopped">Sunucu kapalı</string>
     <string name="notification_text_port_busy">Port %1$d dolu</string>
+    <string name="notification_restart">Yeniden başlat</string>
     <string name="notification_stop">Durdur</string>
 
     <!-- Ortak -->
@@ -472,4 +473,13 @@
     <string name="diagnostics_qobuz_range_first">Qobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
     <string name="diagnostics_qobuz_range_second">Qobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
     <string name="diagnostics_tidal_stream_line">Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
+
+    <!-- Sunucu istatistikleri -->
+    <string name="diagnostics_stats_title">Sunucu istatistikleri</string>
+    <string name="diagnostics_stats_reset">Sıfırla</string>
+    <string name="diagnostics_stats_summary">Çalışma süresi %1$s · %2$d istek · %3$d etkin · %4$d başarısız · %5$s gönderildi</string>
+    <string name="diagnostics_stats_service">%1$d istek · %2$s · %3$s</string>
+    <string name="diagnostics_stats_service_none">İstek yok</string>
+    <string name="diagnostics_stats_last">Son istek: %1$s · %2$s · %3$d</string>
+    <string name="diagnostics_stats_server">Sunucu</string>
 </resources>

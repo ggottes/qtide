@@ -16,6 +16,7 @@ import com.qtide.app.service.ServerController
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.AppState
 import com.qtide.core.model.Service
+import com.qtide.core.server.ServerStatsSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,9 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val refreshTick = MutableStateFlow(0)
 
     val settings: SettingsStore get() = container.settings
+
+    /** Live server statistics (uptime, request count, bytes sent) shown in the Home hero. */
+    val stats: StateFlow<ServerStatsSnapshot> = container.serverStats.state
 
     private val registry by lazy { ServiceRegistry.productionBackends(container.secretSource) }
 

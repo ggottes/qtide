@@ -9,6 +9,7 @@ import com.qtide.core.server.DownloadJobs
 import com.qtide.core.server.HttpRequest
 import com.qtide.core.server.LoopbackHttpServer
 import com.qtide.core.server.Router
+import com.qtide.core.server.ServerStats
 import com.qtide.core.server.TokenManager
 import java.io.File
 import java.io.IOException
@@ -33,6 +34,8 @@ class ProtocolService(
     private val onRequestFinished: () -> Unit = {},
     /** Live `bitchord_auth_enabled` flag; read on every `/bc` call so the Settings switch applies at once. */
     private val bitchordAuthEnabled: () -> Boolean = { false },
+    /** Session-scoped counters shown on Home and Diagnostics; updated from the request hooks. */
+    private val stats: ServerStats? = null,
 ) {
     private val addonAuth = BitChordAddonAuth(httpClient)
 
@@ -58,10 +61,20 @@ class ProtocolService(
     @Synchronized
     fun start() {
         if (server != null) return
+        val audioPrefix = "/$pathKey/audio/"
         val requestDone: (HttpRequest, Int, Long?, Long) -> Unit = { req, status, bytes, ms ->
             try {
+                if (stats != null) {
+                    val audioService = if (req.path.startsWith(audioPrefix)) {
+                        tokens.serviceOf(req.path.removePrefix(audioPrefix).removeSuffix(".mpd"))
+                    } else {
+                        null
+                    }
+                    stats.record(req, status, bytes, audioService)
+                }
                 requestLogger?.invoke(req, status, bytes, ms)
             } finally {
+                stats?.requestFinished()
                 onRequestFinished()
             }
         }
@@ -70,6 +83,7 @@ class ProtocolService(
             port = port,
             handler = { req ->
                 onRequestStarted()
+                stats?.requestStarted()
                 router.handle(req)
             },
             requestLogger = requestDone,

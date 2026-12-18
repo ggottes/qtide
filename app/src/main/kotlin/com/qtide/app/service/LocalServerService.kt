@@ -61,11 +61,19 @@ class LocalServerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopServer()
-            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopServer()
+                runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_RESTART -> {
+                stopServer()
+                startForeground(NOTIFICATION_ID, buildNotification(ServerState.Starting))
+                startServer()
+                return START_NOT_STICKY
+            }
         }
         startForeground(NOTIFICATION_ID, buildNotification(ServerState.Starting))
         startServer()
@@ -107,8 +115,10 @@ class LocalServerService : Service() {
             onRequestStarted = { acquireWakeLock() },
             onRequestFinished = { releaseWakeLock() },
             bitchordAuthEnabled = { container.settings.bitchordAuthEnabled },
+            stats = container.serverStats,
         )
         try {
+            container.serverStats.onServerStarted()
             p.start()
             protocol = p
             _state.value = ServerState.Running(port)
@@ -116,9 +126,11 @@ class LocalServerService : Service() {
         } catch (e: BindException) {
             // Keep the foreground service alive with a "port busy" notification so the
             // user can close the other app and press Start again from the UI.
+            container.serverStats.onServerStopped()
             _state.value = ServerState.PortBusy(port)
             updateNotification()
         } catch (e: Exception) {
+            container.serverStats.onServerStopped()
             _state.value = ServerState.Error(e.javaClass.simpleName)
             updateNotification()
             runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
@@ -130,6 +142,7 @@ class LocalServerService : Service() {
         protocol?.stop()
         protocol = null
         releaseWakeLockNow()
+        container.serverStats.onServerStopped()
         _state.value = ServerState.Stopped
     }
 
@@ -137,6 +150,7 @@ class LocalServerService : Service() {
         protocol?.stop()
         protocol = null
         releaseWakeLockNow()
+        container.serverStats.onServerStopped()
         val current = _state.value
         if (current is ServerState.Running || current is ServerState.Starting) {
             _state.value = ServerState.Stopped
@@ -217,11 +231,18 @@ class LocalServerService : Service() {
             Intent(this, LocalServerService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val restartIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, LocalServerService::class.java).setAction(ACTION_RESTART),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openIntent)
+            .addAction(0, getString(R.string.notification_restart), restartIntent)
             .addAction(0, getString(R.string.notification_stop), stopIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -232,6 +253,7 @@ class LocalServerService : Service() {
     companion object {
         const val ACTION_START = "com.qtide.app.action.START"
         const val ACTION_STOP = "com.qtide.app.action.STOP"
+        const val ACTION_RESTART = "com.qtide.app.action.RESTART"
         private const val CHANNEL_ID = "qtide_server"
         private const val NOTIFICATION_ID = 1001
         private const val WAKE_LOCK_TAG = "qtide:server"

@@ -152,6 +152,9 @@ class TokenManager(
         }
     }
 
+    /** Non-sliding lookup used only to attribute `/audio/` requests in [ServerStats]. */
+    fun serviceOf(token: String): Service? = grants[token]?.service
+
     fun size(): Int = grants.size
 
     fun clear() = grants.clear()

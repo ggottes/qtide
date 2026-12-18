@@ -8,6 +8,7 @@ import com.qtide.app.data.SecretStore
 import com.qtide.app.data.SettingsStore
 import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
+import com.qtide.core.server.ServerStats
 import java.io.File
 
 /**
@@ -31,6 +32,9 @@ class AppContainer(context: Context) {
 
     /** Shared session-scoped account verification results for Home/Services/Detail. */
     val accountHealth: AccountHealthStore = AccountHealthStore()
+
+    /** Session-scoped server counters (uptime, requests, bytes sent, last request). */
+    val serverStats: ServerStats = ServerStats(settings.pathKey())
 
     init {
         // pathKey is never printed in logs/reports; register it as a literal secret.
