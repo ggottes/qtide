@@ -72,7 +72,7 @@ import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountTone
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.home.HomeViewModel
-import com.qtide.app.ui.navigation.QtideBottomBar
+import com.qtide.app.ui.navigation.FloatingNavBar
 import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
@@ -141,7 +141,7 @@ fun ConnectionsScreen(
                 large = true,
             )
         },
-        bottomBar = { QtideBottomBar(RootTab.CONNECTIONS, onSelectTab) },
+        bottomBar = { FloatingNavBar(RootTab.CONNECTIONS, onSelectTab) },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         CenteredContent(

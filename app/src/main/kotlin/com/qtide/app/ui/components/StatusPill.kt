@@ -25,12 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
  * Tonal status capsule: a colored dot (or a small wavy spinner while [loading]) and a short
  * state label. Colors follow [StatusTone] and animate when the state changes; the label is
- * announced politely to accessibility services.
+ * announced politely to accessibility services. Pass [small] for the compact 12 sp pill used
+ * inside list rows (mockup `.pill.sm`).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -39,6 +41,7 @@ fun StatusPill(
     tone: StatusTone,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    small: Boolean = false,
 ) {
     val colors = statusColors(tone)
     val container by animateColorAsState(
@@ -63,20 +66,23 @@ fun StatusPill(
         contentColor = content,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(
+                horizontal = if (small) 10.dp else 12.dp,
+                vertical = if (small) 5.dp else 6.dp,
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (small) 6.dp else 8.dp),
         ) {
             if (loading) {
                 CircularWavyProgressIndicator(
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(if (small) 12.dp else 14.dp),
                     color = dot,
                     trackColor = dot.copy(alpha = 0.24f),
                 )
             } else {
                 Box(
                     modifier = Modifier
-                        .size(8.dp)
+                        .size(if (small) 7.dp else 8.dp)
                         .background(dot, CircleShape),
                 )
             }
@@ -87,7 +93,11 @@ fun StatusPill(
             ) { value ->
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = if (small) {
+                        MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                    } else {
+                        MaterialTheme.typography.labelLarge
+                    },
                     maxLines = 1,
                 )
             }

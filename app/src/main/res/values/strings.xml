@@ -26,10 +26,10 @@
     <!-- Bottom tabs -->
     <string name="tab_home">Home</string>
     <string name="tab_services">Services</string>
-    <string name="tab_connections">Connections</string>
+    <string name="tab_connections">Add-ons</string>
 
     <!-- Connections -->
-    <string name="connections_title">Connections</string>
+    <string name="connections_title">Add-ons</string>
     <string name="connections_server_stopped_short">Server is stopped</string>
     <string name="connections_target_section">Target apps</string>
     <string name="connections_targets_change">Change</string>

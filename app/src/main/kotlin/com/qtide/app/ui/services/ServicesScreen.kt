@@ -53,7 +53,7 @@ import com.qtide.app.ui.components.needsSignIn as accountNeedsSignIn
 import com.qtide.app.ui.components.relativeTimeLabel
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
-import com.qtide.app.ui.navigation.QtideBottomBar
+import com.qtide.app.ui.navigation.FloatingNavBar
 import com.qtide.app.ui.navigation.RootTab
 import com.qtide.core.model.Service
 
@@ -107,7 +107,7 @@ fun ServicesScreen(
                 large = true,
             )
         },
-        bottomBar = { QtideBottomBar(RootTab.SERVICES, onSelectTab) },
+        bottomBar = { FloatingNavBar(RootTab.SERVICES, onSelectTab) },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         CenteredContent(

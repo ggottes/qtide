@@ -69,7 +69,7 @@ fun RootTopBarActions(
     onOpenSettings: () -> Unit,
 ) {
     QtideIconButton(
-        iconRes = R.drawable.ic_symbol_bug_report,
+        iconRes = R.drawable.ic_symbol_science,
         contentDescription = stringResource(R.string.home_diagnostics_button),
         onClick = onOpenDiagnostics,
     )

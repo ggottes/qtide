@@ -34,8 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 
 /**
- * Flat expandable row (no card): title, optional leading icon and a chevron that rotates
- * 0 → 180° while the content expands/shrinks vertically with a fade.
+ * Flat expandable row (no card): title, optional leading icon or [leading] slot, optional
+ * [trailing] content (status pill, value...) and a chevron that rotates 0 → 180° while the
+ * content expands/shrinks vertically with a fade.
  */
 @Composable
 fun ExpandableRow(
@@ -44,6 +45,8 @@ fun ExpandableRow(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val angle by animateFloatAsState(
@@ -64,8 +67,9 @@ fun ExpandableRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (iconRes != null) {
-                Icon(
+            when {
+                leading != null -> leading()
+                iconRes != null -> Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
@@ -77,6 +81,7 @@ fun ExpandableRow(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
+            trailing?.invoke()
             Icon(
                 painter = painterResource(R.drawable.ic_symbol_keyboard_arrow_down),
                 contentDescription = null,

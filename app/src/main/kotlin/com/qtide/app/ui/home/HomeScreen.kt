@@ -81,7 +81,7 @@ import com.qtide.app.ui.components.formatUptimeMinutes
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.components.serverTone
-import com.qtide.app.ui.navigation.QtideBottomBar
+import com.qtide.app.ui.navigation.FloatingNavBar
 import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
@@ -219,7 +219,7 @@ fun HomeScreen(
                 large = true,
             )
         },
-        bottomBar = { QtideBottomBar(RootTab.HOME, onSelectTab) },
+        bottomBar = { FloatingNavBar(RootTab.HOME, onSelectTab) },
         snackbarHost = { QtideSnackbarHost(snackbarHostState) },
     ) { padding ->
         CenteredContent(

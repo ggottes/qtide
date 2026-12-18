@@ -26,10 +26,10 @@
     <!-- Alt sekmeler -->
     <string name="tab_home">Ana Sayfa</string>
     <string name="tab_services">Servisler</string>
-    <string name="tab_connections">Bağlantılar</string>
+    <string name="tab_connections">Eklentiler</string>
 
     <!-- Bağlantılar -->
-    <string name="connections_title">Bağlantılar</string>
+    <string name="connections_title">Eklentiler</string>
     <string name="connections_server_stopped_short">Sunucu kapalı</string>
     <string name="connections_target_section">Hedef uygulamalar</string>
     <string name="connections_targets_change">Değiştir</string>

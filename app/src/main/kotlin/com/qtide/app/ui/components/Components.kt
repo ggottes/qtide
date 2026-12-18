@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,16 @@ fun StatusDot(color: Color, modifier: Modifier = Modifier, size: Dp = 10.dp) {
         modifier = modifier
             .size(size)
             .background(color, CircleShape),
+    )
+}
+
+/** 1 dp list separator: `outlineVariant` at 55 % (mockup `.divider`). */
+@Composable
+fun QtideDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
     )
 }
 
