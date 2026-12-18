@@ -120,7 +120,6 @@
     <string name="service_detail_verify_ok">Hesap doğrulandı: %1$s</string>
     <string name="service_detail_verify_failed">Hesap doğrulanamadı. Oturum geçersiz olabilir; yeniden giriş yap.</string>
     <string name="service_detail_sign_out">Çıkış yap</string>
-    <string name="service_detail_account_section">Hesap</string>
     <string name="service_detail_label_plan">Plan</string>
     <string name="service_detail_label_country">Ülke</string>
     <string name="service_detail_label_quality">Kalite</string>

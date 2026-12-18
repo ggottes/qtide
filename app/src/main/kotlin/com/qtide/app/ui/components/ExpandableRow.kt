@@ -101,7 +101,11 @@ fun ExpandableRow(
             enter = expandVertically(tween(250)) + fadeIn(tween(250)),
             exit = shrinkVertically(tween(250)) + fadeOut(tween(200)),
         ) {
-            Box(modifier = Modifier.padding(bottom = 12.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 4.dp, bottom = 12.dp),
+            ) {
                 content()
             }
         }

@@ -1,6 +1,6 @@
 package com.qtide.app.ui.service
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,21 +10,12 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -35,11 +26,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,18 +44,20 @@ import com.qtide.app.data.StoredAccount
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
-import com.qtide.app.ui.components.EmphasizedCard
-import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.FlatRow
+import com.qtide.app.ui.components.FullWidthButton
+import com.qtide.app.ui.components.PillButton
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
-import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatusPill
+import com.qtide.app.ui.components.TextActionButton
 import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountTone
 import com.qtide.app.ui.components.rememberCopyAction
@@ -75,10 +69,14 @@ import com.qtide.core.model.Service
 private const val DASH = "\u2014"
 
 /**
- * Service detail: the single identity card (brand tile, name, status pill, account label and
- * tonal plan/country/quality chips), flat Account label/value rows, body actions (Verify
- * account + Sign out confirmation, or a full-width Sign in) and flat expandable rows for the
- * quality explanation and recent activity, then a diagnostics link.
+ * Service detail (Mockup 2, phones 1–2). The app bar keeps the service name with a back
+ * button. The content starts with the brand head (56 dp tile, account label, small status
+ * pill), then flat label/value rows (Plan, Country, Quality, Last check) separated by thin
+ * dividers while an account is stored. Actions follow: a tonal "Verify account" beside a
+ * danger "Sign out" text action when connected; in the re-auth/error state the problem message
+ * and a full-width "Sign in" replace Verify. A service without an account shows a short note
+ * and the full-width "Sign in" button, and hides "Recent activity". Two collapsed accordions
+ * (quality explanation, recent activity) and a flat diagnostics row finish the page.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -90,7 +88,6 @@ fun ServiceDetailScreen(
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val container = remember { AppContainer.from(context) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
@@ -123,19 +120,14 @@ fun ServiceDetailScreen(
         else -> null
     }
     val displayLabel = signedDetails?.label
-    val chips = listOfNotNull(
-        signedDetails?.plan,
-        signedDetails?.country,
-        signedDetails?.qualitySummary,
-    ).filter { it.isNotBlank() }
-    val verifyOkMsg = stringResource(R.string.service_detail_verify_ok, stored?.label ?: service.displayName)
+    val verifyOkMsg = stringResource(R.string.service_detail_verify_ok, stored?.label ?: service.brandName)
     val verifyFailedMsg = stringResource(R.string.service_detail_verify_failed)
 
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             ExpressiveTopBar(
-                title = service.displayName,
+                title = service.brandName,
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
             )
@@ -148,205 +140,218 @@ fun ServiceDetailScreen(
                 .consumeWindowInsets(padding),
         ) {
             StaggeredAppear(index = 0) {
-                EmphasizedCard(tone = EmphasizedTone.HERO) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        BrandTile(glyph = BrandGlyph.of(service), size = 56.dp)
-                        Column(
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BrandTile(glyph = BrandGlyph.of(service), size = 56.dp)
+                    if (!displayLabel.isNullOrBlank()) {
+                        Text(
+                            text = displayLabel,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = service.displayName,
-                                style = MaterialTheme.typography.headlineSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (!displayLabel.isNullOrBlank()) {
-                                Text(
-                                    text = displayLabel,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        StatusPill(
-                            text = accountStatusLabel(account),
-                            tone = accountTone(account),
-                            loading = verifying,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                    } else {
+                        Spacer(Modifier.weight(1f))
                     }
-                    if (chips.isNotEmpty()) {
+                    StatusPill(
+                        text = accountStatusLabel(account),
+                        tone = accountTone(account),
+                        loading = verifying,
+                        small = true,
+                    )
+                }
+                QtideDivider(modifier = Modifier.padding(top = 10.dp))
+
+                if (signedDetails != null) {
+                    DetailRow(
+                        label = stringResource(R.string.service_detail_label_plan),
+                        value = signedDetails.plan?.takeIf { it.isNotBlank() } ?: DASH,
+                    )
+                    QtideDivider()
+                    DetailRow(
+                        label = stringResource(R.string.service_detail_label_country),
+                        value = signedDetails.country?.takeIf { it.isNotBlank() } ?: DASH,
+                    )
+                    QtideDivider()
+                    DetailRow(
+                        label = stringResource(R.string.service_detail_label_quality),
+                        value = signedDetails.qualitySummary?.takeIf { it.isNotBlank() } ?: DASH,
+                    )
+                    QtideDivider()
+                    DetailRow(
+                        label = stringResource(R.string.service_detail_label_last_check),
+                        value = relativeTimeLabel(state.lastCheckAt[service], now),
+                    )
+                    if (problemMessage != null) {
+                        Text(
+                            text = problemMessage,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.5.sp,
+                                lineHeight = 18.sp,
+                            ),
+                            color = if (account is AccountUiState.Error) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            FullWidthButton(
+                                text = stringResource(R.string.service_detail_sign_in),
+                                onClick = onSignIn,
+                            )
+                            TextActionButton(
+                                text = stringResource(R.string.service_detail_sign_out),
+                                onClick = { confirmRemove = true },
+                                danger = true,
+                            )
+                        }
+                    } else {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                .padding(top = 10.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            for (chip in chips) {
-                                TonalChip(text = chip)
-                            }
+                            PillButton(
+                                text = stringResource(R.string.service_detail_verify),
+                                onClick = {
+                                    viewModel.verify(service) { ok ->
+                                        copyAction.showMessage(if (ok) verifyOkMsg else verifyFailedMsg)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                variant = ButtonVariant.TONAL,
+                                iconRes = R.drawable.ic_symbol_verified,
+                                enabled = !verifying,
+                                loading = verifying,
+                            )
+                            TextActionButton(
+                                text = stringResource(R.string.service_detail_sign_out),
+                                onClick = { confirmRemove = true },
+                                danger = true,
+                            )
                         }
                     }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            if (signedDetails != null) {
-                SectionHeader(title = stringResource(R.string.service_detail_account_section))
-                DetailRow(
-                    label = stringResource(R.string.service_detail_label_plan),
-                    value = signedDetails.plan?.takeIf { it.isNotBlank() } ?: DASH,
-                )
-                HorizontalDivider()
-                DetailRow(
-                    label = stringResource(R.string.service_detail_label_country),
-                    value = signedDetails.country?.takeIf { it.isNotBlank() } ?: DASH,
-                )
-                HorizontalDivider()
-                DetailRow(
-                    label = stringResource(R.string.service_detail_label_quality),
-                    value = signedDetails.qualitySummary?.takeIf { it.isNotBlank() } ?: DASH,
-                )
-                HorizontalDivider()
-                DetailRow(
-                    label = stringResource(R.string.service_detail_label_last_check),
-                    value = relativeTimeLabel(state.lastCheckAt[service], now),
-                )
-                if (problemMessage != null) {
+                    QtideDivider(modifier = Modifier.padding(top = 8.dp))
+                } else {
+                    val message = when (account) {
+                        is AccountUiState.NeedsReauth -> account.message
+                        is AccountUiState.Error -> stringResource(R.string.account_error, account.message)
+                        else -> stringResource(R.string.sign_in_to_use, service.brandName)
+                    }
                     Text(
-                        text = problemMessage,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
+                        ),
                         color = if (account is AccountUiState.Error) {
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 6.dp),
                     )
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilledTonalButton(
-                        onClick = {
-                            viewModel.verify(service) { ok ->
-                                copyAction.showMessage(if (ok) verifyOkMsg else verifyFailedMsg)
-                            }
-                        },
-                        enabled = !verifying,
-                    ) {
-                        if (verifying) {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(stringResource(R.string.service_detail_verify))
-                    }
-                    TextButton(onClick = { confirmRemove = true }) {
-                        Text(
-                            text = stringResource(R.string.service_detail_sign_out),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-                if (account is AccountUiState.NeedsReauth || account is AccountUiState.Error) {
-                    Button(
+                    FullWidthButton(
+                        text = stringResource(R.string.service_detail_sign_in),
                         onClick = onSignIn,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                    ) {
-                        Text(stringResource(R.string.service_detail_sign_in))
-                    }
-                }
-            } else {
-                val message = when (account) {
-                    is AccountUiState.NeedsReauth -> account.message
-                    is AccountUiState.Error -> stringResource(R.string.account_error, account.message)
-                    else -> stringResource(R.string.sign_in_to_use, service.displayName)
-                }
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (account is AccountUiState.Error) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-                )
-                Button(
-                    onClick = onSignIn,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.service_detail_sign_in))
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-            ExpandableRow(
-                title = stringResource(R.string.service_detail_quality_title),
-                expanded = qualityExpanded,
-                onToggle = { qualityExpanded = !qualityExpanded },
-            ) {
-                Text(
-                    text = stringResource(R.string.service_detail_quality_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            HorizontalDivider()
-            ExpandableRow(
-                title = stringResource(R.string.service_detail_activity),
-                expanded = activityExpanded,
-                onToggle = { activityExpanded = !activityExpanded },
-            ) {
-                val lastRequests = logEntries
-                    .filter { it.tag == "http" && requestTargetsService(it.message, service) }
-                    .takeLast(5)
-                    .reversed()
-                if (lastRequests.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.service_detail_no_activity),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
                     )
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (entry in lastRequests) {
+                    QtideDivider(modifier = Modifier.padding(top = 16.dp))
+                }
+
+                ExpandableRow(
+                    title = stringResource(R.string.service_detail_quality_title),
+                    expanded = qualityExpanded,
+                    onToggle = { qualityExpanded = !qualityExpanded },
+                ) {
+                    Text(
+                        text = stringResource(R.string.service_detail_quality_note),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+                if (signedDetails != null) {
+                    QtideDivider()
+                    ExpandableRow(
+                        title = stringResource(R.string.service_detail_activity),
+                        expanded = activityExpanded,
+                        onToggle = { activityExpanded = !activityExpanded },
+                    ) {
+                        val lastRequests = logEntries
+                            .filter { it.tag == "http" && requestTargetsService(it.message, service) }
+                            .takeLast(5)
+                            .reversed()
+                        if (lastRequests.isEmpty()) {
                             Text(
-                                text = entry.format(),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
+                                text = stringResource(R.string.service_detail_no_activity),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp),
                             )
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp, bottom = 4.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                for (entry in lastRequests) {
+                                    Text(
+                                        text = entry.format(),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+                QtideDivider()
+                FlatRow(
+                    title = stringResource(R.string.service_detail_diagnostics_open, service.brandName),
+                    onClick = onOpenDiagnostics,
+                )
+                Spacer(Modifier.height(16.dp))
             }
-            HorizontalDivider()
-            FlatRow(
-                title = stringResource(R.string.service_detail_diagnostics_open, service.displayName),
-                iconRes = R.drawable.ic_symbol_science,
-                trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                onClick = onOpenDiagnostics,
-            )
-            Spacer(Modifier.height(32.dp))
         }
     }
 
     if (confirmRemove) {
         ConfirmDialog(
             title = stringResource(R.string.account_remove_title),
-            text = stringResource(R.string.account_remove_text, service.displayName),
+            text = stringResource(R.string.account_remove_text, service.brandName),
             confirmLabel = stringResource(R.string.home_remove_account),
             onConfirm = {
                 confirmRemove = false
@@ -365,41 +370,33 @@ private fun requestTargetsService(message: String, service: Service): Boolean {
         message.contains("/lw/$slug")
 }
 
-@Composable
-private fun TonalChip(text: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-}
-
+/** Flat label/value row (mockup `.kv`): 15 sp label on the left, 15 sp Medium muted value. */
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
             maxLines = 2,

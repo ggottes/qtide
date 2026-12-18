@@ -17,13 +17,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
- * Flat list row on the page background (no card): optional 24 dp Material Symbols icon, title,
- * optional supporting line and a trailing icon, text or custom content. Rows are at least
- * 56 dp tall; pages provide the 16 dp horizontal gutter.
+ * Flat list row on the page background (no card, mockup `.row`): optional 22 dp Material
+ * Symbols icon, 15 sp Medium title, optional supporting line and a trailing icon, text or
+ * custom content. Rows are at least 56 dp tall with 4/8 dp inner padding; pages provide the
+ * 16 dp horizontal gutter.
  */
 @Composable
 fun FlatRow(
@@ -47,7 +50,7 @@ fun FlatRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
             .then(clickModifier)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -55,14 +58,17 @@ fun FlatRow(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -81,7 +87,7 @@ fun FlatRow(
             trailingIconRes != null -> Icon(
                 painter = painterResource(trailingIconRes),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             trailingText != null -> Text(

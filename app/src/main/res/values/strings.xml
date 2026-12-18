@@ -120,7 +120,6 @@
     <string name="service_detail_verify_ok">Account verified: %1$s</string>
     <string name="service_detail_verify_failed">Could not verify the account. The session may be invalid; sign in again.</string>
     <string name="service_detail_sign_out">Sign out</string>
-    <string name="service_detail_account_section">Account</string>
     <string name="service_detail_label_plan">Plan</string>
     <string name="service_detail_label_country">Country</string>
     <string name="service_detail_label_quality">Quality</string>
