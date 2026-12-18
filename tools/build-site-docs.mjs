@@ -283,7 +283,7 @@ function head({ title, description, canonical }) {
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#fef7ff">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:type" content="article">
@@ -293,20 +293,26 @@ function head({ title, description, canonical }) {
   <link rel="apple-touch-icon" href="assets/qtide-icon.png">
   <script>
     (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      try {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('reduce-motion');
+      } catch (e) { /* ignore */ }
       var mode = 'light';
       try {
         var saved = localStorage.getItem('qtide-theme');
         if (saved === 'light' || saved === 'dark') mode = saved;
         else if (matchMedia('(prefers-color-scheme: dark)').matches) mode = 'dark';
       } catch (e) { /* storage can be blocked */ }
-      document.documentElement.setAttribute('data-theme', mode);
+      root.setAttribute('data-theme', mode);
     })();
   </script>
+  <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://materialwebunofficial.github.io" crossorigin>
   <link rel="stylesheet" href="https://materialwebunofficial.github.io/dist/tokens.css">
   <link rel="stylesheet" href="assets/site.css">
-  <script type="module" src="https://materialwebunofficial.github.io/dist/md3-expressive.esm.js"></script>
-  <script type="module" src="assets/site.js"></script>
+  <script src="assets/site.js" defer></script>
 </head>`;
 }
 
@@ -317,15 +323,19 @@ function header() {
           <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
           <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
         </a>
+        <span class="site-header__tag micro" aria-hidden="true">Local music bridge</span>
         <nav class="site-nav" aria-label="Primary">
-          <a href="index.html#features">Features</a>
-          <a href="index.html#supported-apps">Supported apps</a>
-          <a href="index.html#docs" aria-current="page">Docs</a>
-          <a href="${REPO}" target="_blank" rel="noopener">GitHub</a>
+          <a href="index.html#bridge"><span class="site-nav__num" aria-hidden="true">01</span>Bridge</a>
+          <a href="index.html#features"><span class="site-nav__num" aria-hidden="true">02</span>Features</a>
+          <a href="index.html#wiring"><span class="site-nav__num" aria-hidden="true">04</span>Wiring</a>
+          <a href="index.html#manual"><span class="site-nav__num" aria-hidden="true">06</span>Manual</a>
+          <a href="${REPO}" target="_blank" rel="noopener">GitHub <span class="material-symbols-rounded site-nav__ext" aria-hidden="true">open_in_new</span></a>
         </nav>
         <div class="site-header__actions">
-          <md-icon-button data-theme-toggle icon="dark_mode" aria-label="Switch to dark theme"></md-icon-button>
-          <md-button class="nav-cta" variant="filled" size="s" icon="download" href="index.html#download">Download</md-button>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false">
+            <span class="material-symbols-rounded" data-theme-icon aria-hidden="true">dark_mode</span>
+          </button>
+          <a class="btn btn--solid btn--sm" href="index.html#download"><span class="material-symbols-rounded" aria-hidden="true">download</span>Get app</a>
         </div>
       </div>
     </header>`;
@@ -336,24 +346,25 @@ function footer() {
       <div class="wrap">
         <div class="site-footer__top">
           <div class="site-footer__brand">
-            <a class="brand" href="index.html" aria-label="Qtide home">
+            <a class="brand brand--footer" href="index.html" aria-label="Qtide home">
               <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
               <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
             </a>
             <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+            <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>
           </div>
           <div class="site-footer__cols">
             <div class="site-footer__col">
-              <h2>Product</h2>
+              <h2 class="micro">Product</h2>
               <ul>
                 <li><a href="index.html#download">Download</a></li>
                 <li><a href="index.html#features">Features</a></li>
-                <li><a href="index.html#supported-apps">Supported apps</a></li>
+                <li><a href="index.html#wiring">Wiring</a></li>
                 <li><a href="${REPO}/releases" target="_blank" rel="noopener">Releases</a></li>
               </ul>
             </div>
             <div class="site-footer__col">
-              <h2>Docs</h2>
+              <h2 class="micro">Manual</h2>
               <ul>
                 <li><a href="setup.html">Setup Guide</a></li>
                 <li><a href="troubleshooting.html">Troubleshooting</a></li>
@@ -362,7 +373,7 @@ function footer() {
               </ul>
             </div>
             <div class="site-footer__col">
-              <h2>Project</h2>
+              <h2 class="micro">Project</h2>
               <ul>
                 <li><a href="${REPO}" target="_blank" rel="noopener">GitHub</a></li>
                 <li><a href="${REPO}/issues" target="_blank" rel="noopener">Issues</a></li>
@@ -372,9 +383,9 @@ function footer() {
             </div>
           </div>
         </div>
-        <div class="site-footer__bottom">
-          <p>© <span data-year>2026</span> Qtide contributors · Licensed under GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
-          <p>Built with <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">Material 3 Expressive web components</a>, hosted on GitHub.</p>
+        <div class="site-footer__bottom micro">
+          <p>© <span data-year>2026</span> Qtide contributors — GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+          <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
         </div>
       </div>
     </footer>`;
@@ -418,35 +429,33 @@ PAGES.forEach((page, index) => {
   const document = `${head({ title: pageTitle, description: page.lede, canonical: `${SITE}${page.out}` })}
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <md-expressive-theme id="qtide-theme" global primary-seed="#7658F5" color-mode="light" palette-variant="vibrant">
 ${header()}
 
-    <main id="main">
-      <div class="doc-hero">
-        <div class="wrap">
-          <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
-          <p class="doc-hero__eyebrow">${escapeHtml(page.eyebrow)}</p>
-          <h1>${escapeHtml(title)}</h1>
-          <p class="doc-hero__lede">${escapeHtml(page.lede)}</p>
-        </div>
+  <main id="main">
+    <div class="doc-hero">
+      <div class="wrap">
+        <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
+        <p class="doc-hero__eyebrow">${escapeHtml(page.eyebrow)}</p>
+        <h1>${escapeHtml(title)}</h1>
+        <p class="doc-hero__lede">${escapeHtml(page.lede)}</p>
       </div>
-      <div class="wrap doc-layout">
-        <aside class="doc-toc" aria-label="On this page">
-          <p class="doc-toc__title">On this page</p>
-          <ul>
+    </div>
+    <div class="wrap doc-layout">
+      <aside class="doc-toc" aria-label="On this page">
+        <p class="doc-toc__title">On this page</p>
+        <ul>
 ${tocLinks}
-          </ul>
-          <div class="doc-toc__edit"><a href="${REPO}/blob/main/docs/${page.source}" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
-        </aside>
-        <article class="prose">
+        </ul>
+        <div class="doc-toc__edit"><a href="${REPO}/blob/main/docs/${page.source}" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
+      </aside>
+      <article class="prose">
 ${html}
-        </article>
-      </div>
+      </article>
+    </div>
 ${docNav(index)}
-    </main>
+  </main>
 
 ${footer()}
-  </md-expressive-theme>
 </body>
 </html>
 `;

@@ -13,7 +13,7 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz** and **Ti
 on your phone and serves them to **Mochy**, **BitChord** and **LastWave** through a local server
 running only on `127.0.0.1:8765`.
 
-[![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-7658F5?style=for-the-badge&labelColor=0B0F14)](https://ggottes.github.io/qtide/)
+[![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-0B0F14?style=for-the-badge&labelColor=0B0F14)](https://ggottes.github.io/qtide/)
 [![License](https://img.shields.io/badge/license-GPLv3-2BD4C4?style=for-the-badge&labelColor=0B0F14)](LICENSE)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=white)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&labelColor=0B0F14&logo=kotlin&logoColor=white)](#architecture)

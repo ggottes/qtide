@@ -6,7 +6,7 @@
   <title>Privacy and Security Note — Qtide</title>
   <meta name="description" content="What Qtide stores, where it lives and how it is protected — on your phone only.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#fef7ff">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="Privacy and Security Note — Qtide">
   <meta property="og:description" content="What Qtide stores, where it lives and how it is protected — on your phone only.">
   <meta property="og:type" content="article">
@@ -16,56 +16,65 @@
   <link rel="apple-touch-icon" href="assets/qtide-icon.png">
   <script>
     (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      try {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('reduce-motion');
+      } catch (e) { /* ignore */ }
       var mode = 'light';
       try {
         var saved = localStorage.getItem('qtide-theme');
         if (saved === 'light' || saved === 'dark') mode = saved;
         else if (matchMedia('(prefers-color-scheme: dark)').matches) mode = 'dark';
       } catch (e) { /* storage can be blocked */ }
-      document.documentElement.setAttribute('data-theme', mode);
+      root.setAttribute('data-theme', mode);
     })();
   </script>
+  <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://materialwebunofficial.github.io" crossorigin>
   <link rel="stylesheet" href="https://materialwebunofficial.github.io/dist/tokens.css">
   <link rel="stylesheet" href="assets/site.css">
-  <script type="module" src="https://materialwebunofficial.github.io/dist/md3-expressive.esm.js"></script>
-  <script type="module" src="assets/site.js"></script>
+  <script src="assets/site.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <md-expressive-theme id="qtide-theme" global primary-seed="#7658F5" color-mode="light" palette-variant="vibrant">
     <header class="site-header">
       <div class="wrap site-header__inner">
         <a class="brand" href="index.html" aria-label="Qtide home">
           <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
           <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
         </a>
+        <span class="site-header__tag micro" aria-hidden="true">Local music bridge</span>
         <nav class="site-nav" aria-label="Primary">
-          <a href="index.html#features">Features</a>
-          <a href="index.html#supported-apps">Supported apps</a>
-          <a href="index.html#docs" aria-current="page">Docs</a>
-          <a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a>
+          <a href="index.html#bridge"><span class="site-nav__num" aria-hidden="true">01</span>Bridge</a>
+          <a href="index.html#features"><span class="site-nav__num" aria-hidden="true">02</span>Features</a>
+          <a href="index.html#wiring"><span class="site-nav__num" aria-hidden="true">04</span>Wiring</a>
+          <a href="index.html#manual"><span class="site-nav__num" aria-hidden="true">06</span>Manual</a>
+          <a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub <span class="material-symbols-rounded site-nav__ext" aria-hidden="true">open_in_new</span></a>
         </nav>
         <div class="site-header__actions">
-          <md-icon-button data-theme-toggle icon="dark_mode" aria-label="Switch to dark theme"></md-icon-button>
-          <md-button class="nav-cta" variant="filled" size="s" icon="download" href="index.html#download">Download</md-button>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false">
+            <span class="material-symbols-rounded" data-theme-icon aria-hidden="true">dark_mode</span>
+          </button>
+          <a class="btn btn--solid btn--sm" href="index.html#download"><span class="material-symbols-rounded" aria-hidden="true">download</span>Get app</a>
         </div>
       </div>
     </header>
 
-    <main id="main">
-      <div class="doc-hero">
-        <div class="wrap">
-          <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
-          <p class="doc-hero__eyebrow">Documentation · Privacy</p>
-          <h1>Qtide Privacy and Security Note</h1>
-          <p class="doc-hero__lede">What Qtide stores, where it lives and how it is protected — on your phone only.</p>
-        </div>
+  <main id="main">
+    <div class="doc-hero">
+      <div class="wrap">
+        <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
+        <p class="doc-hero__eyebrow">Documentation · Privacy</p>
+        <h1>Qtide Privacy and Security Note</h1>
+        <p class="doc-hero__lede">What Qtide stores, where it lives and how it is protected — on your phone only.</p>
       </div>
-      <div class="wrap doc-layout">
-        <aside class="doc-toc" aria-label="On this page">
-          <p class="doc-toc__title">On this page</p>
-          <ul>
+    </div>
+    <div class="wrap doc-layout">
+      <aside class="doc-toc" aria-label="On this page">
+        <p class="doc-toc__title">On this page</p>
+        <ul>
         <li><a href="#where-is-the-data">Where is the data?</a></li>
         <li><a href="#stored-secrets">Stored secrets</a></li>
         <li><a href="#network-traffic">Network traffic</a></li>
@@ -73,10 +82,10 @@
         <li><a href="#about-app-credentials">About app credentials</a></li>
         <li><a href="#permissions">Permissions</a></li>
         <li><a href="#user-responsibility">User responsibility</a></li>
-          </ul>
-          <div class="doc-toc__edit"><a href="https://github.com/ggottes/qtide/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
-        </aside>
-        <article class="prose">
+        </ul>
+        <div class="doc-toc__edit"><a href="https://github.com/ggottes/qtide/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
+      </aside>
+      <article class="prose">
 <h2 id="where-is-the-data">Where is the data?</h2>
 <ul><li><strong>All account information and session keys stay only on this phone.</strong></li><li>The server listens only on the loopback interface (<code>127.0.0.1:8765</code>); it cannot be reached from other devices or from the internet. If the Host header is not <code>127.0.0.1:&lt;port&gt;</code> or <code>localhost:&lt;port&gt;</code>, the request is rejected (400).</li><li>The app has no account creation, analytics, ads or third-party tracking. No data is sent to the developer or to any other server.</li></ul>
 <h2 id="stored-secrets">Stored secrets</h2>
@@ -92,35 +101,36 @@
 <div class="table-wrap"><table><thead><tr><th scope="col">Permission</th><th scope="col">Why</th></tr></thead><tbody><tr><td><code>INTERNET</code></td><td>Access to service APIs and media CDNs</td></tr><tr><td><code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code></td><td>Keep the server alive as a foreground service</td></tr><tr><td><code>POST_NOTIFICATIONS</code></td><td>Show the persistent notification while the server is running (Android 13+)</td></tr><tr><td><code>WAKE_LOCK</code></td><td>Keep the CPU awake while a request is in flight</td></tr><tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>Only when the experimental &quot;Start on device boot&quot; option is on</td></tr></tbody></table></div>
 <h2 id="user-responsibility">User responsibility</h2>
 <p>Qtide does not provide content; it only bridges the streams of the services you are signed in to with your own accounts to Mochy, BitChord or LastWave on your own device. Complying with the services' terms of service is the user's responsibility. Use the app only for content you are legally entitled to.</p>
-        </article>
-      </div>
+      </article>
+    </div>
       <nav class="wrap doc-next" aria-label="More documentation">
 <a class="doc-next__link doc-next__link--prev" href="troubleshooting.html"><span class="doc-next__label"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Previous</span><span class="doc-next__title">Qtide Troubleshooting</span></a>
       </nav>
-    </main>
+  </main>
 
     <footer class="site-footer">
       <div class="wrap">
         <div class="site-footer__top">
           <div class="site-footer__brand">
-            <a class="brand" href="index.html" aria-label="Qtide home">
+            <a class="brand brand--footer" href="index.html" aria-label="Qtide home">
               <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
               <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
             </a>
             <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+            <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>
           </div>
           <div class="site-footer__cols">
             <div class="site-footer__col">
-              <h2>Product</h2>
+              <h2 class="micro">Product</h2>
               <ul>
                 <li><a href="index.html#download">Download</a></li>
                 <li><a href="index.html#features">Features</a></li>
-                <li><a href="index.html#supported-apps">Supported apps</a></li>
+                <li><a href="index.html#wiring">Wiring</a></li>
                 <li><a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">Releases</a></li>
               </ul>
             </div>
             <div class="site-footer__col">
-              <h2>Docs</h2>
+              <h2 class="micro">Manual</h2>
               <ul>
                 <li><a href="setup.html">Setup Guide</a></li>
                 <li><a href="troubleshooting.html">Troubleshooting</a></li>
@@ -129,7 +139,7 @@
               </ul>
             </div>
             <div class="site-footer__col">
-              <h2>Project</h2>
+              <h2 class="micro">Project</h2>
               <ul>
                 <li><a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a></li>
                 <li><a href="https://github.com/ggottes/qtide/issues" target="_blank" rel="noopener">Issues</a></li>
@@ -139,12 +149,11 @@
             </div>
           </div>
         </div>
-        <div class="site-footer__bottom">
-          <p>© <span data-year>2026</span> Qtide contributors · Licensed under GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
-          <p>Built with <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">Material 3 Expressive web components</a>, hosted on GitHub.</p>
+        <div class="site-footer__bottom micro">
+          <p>© <span data-year>2026</span> Qtide contributors — GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+          <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
         </div>
       </div>
     </footer>
-  </md-expressive-theme>
 </body>
 </html>

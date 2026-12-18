@@ -6,7 +6,7 @@
   <title>Setup Guide — Qtide</title>
   <meta name="description" content="Install Qtide, sign in to your services and connect Mochy, BitChord and LastWave — step by step.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#fef7ff">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="Setup Guide — Qtide">
   <meta property="og:description" content="Install Qtide, sign in to your services and connect Mochy, BitChord and LastWave — step by step.">
   <meta property="og:type" content="article">
@@ -16,56 +16,65 @@
   <link rel="apple-touch-icon" href="assets/qtide-icon.png">
   <script>
     (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      try {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('reduce-motion');
+      } catch (e) { /* ignore */ }
       var mode = 'light';
       try {
         var saved = localStorage.getItem('qtide-theme');
         if (saved === 'light' || saved === 'dark') mode = saved;
         else if (matchMedia('(prefers-color-scheme: dark)').matches) mode = 'dark';
       } catch (e) { /* storage can be blocked */ }
-      document.documentElement.setAttribute('data-theme', mode);
+      root.setAttribute('data-theme', mode);
     })();
   </script>
+  <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://materialwebunofficial.github.io" crossorigin>
   <link rel="stylesheet" href="https://materialwebunofficial.github.io/dist/tokens.css">
   <link rel="stylesheet" href="assets/site.css">
-  <script type="module" src="https://materialwebunofficial.github.io/dist/md3-expressive.esm.js"></script>
-  <script type="module" src="assets/site.js"></script>
+  <script src="assets/site.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <md-expressive-theme id="qtide-theme" global primary-seed="#7658F5" color-mode="light" palette-variant="vibrant">
     <header class="site-header">
       <div class="wrap site-header__inner">
         <a class="brand" href="index.html" aria-label="Qtide home">
           <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
           <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
         </a>
+        <span class="site-header__tag micro" aria-hidden="true">Local music bridge</span>
         <nav class="site-nav" aria-label="Primary">
-          <a href="index.html#features">Features</a>
-          <a href="index.html#supported-apps">Supported apps</a>
-          <a href="index.html#docs" aria-current="page">Docs</a>
-          <a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a>
+          <a href="index.html#bridge"><span class="site-nav__num" aria-hidden="true">01</span>Bridge</a>
+          <a href="index.html#features"><span class="site-nav__num" aria-hidden="true">02</span>Features</a>
+          <a href="index.html#wiring"><span class="site-nav__num" aria-hidden="true">04</span>Wiring</a>
+          <a href="index.html#manual"><span class="site-nav__num" aria-hidden="true">06</span>Manual</a>
+          <a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub <span class="material-symbols-rounded site-nav__ext" aria-hidden="true">open_in_new</span></a>
         </nav>
         <div class="site-header__actions">
-          <md-icon-button data-theme-toggle icon="dark_mode" aria-label="Switch to dark theme"></md-icon-button>
-          <md-button class="nav-cta" variant="filled" size="s" icon="download" href="index.html#download">Download</md-button>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false">
+            <span class="material-symbols-rounded" data-theme-icon aria-hidden="true">dark_mode</span>
+          </button>
+          <a class="btn btn--solid btn--sm" href="index.html#download"><span class="material-symbols-rounded" aria-hidden="true">download</span>Get app</a>
         </div>
       </div>
     </header>
 
-    <main id="main">
-      <div class="doc-hero">
-        <div class="wrap">
-          <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
-          <p class="doc-hero__eyebrow">Documentation · Setup</p>
-          <h1>Qtide Setup Guide</h1>
-          <p class="doc-hero__lede">Install Qtide, sign in to your services and connect Mochy, BitChord and LastWave — step by step.</p>
-        </div>
+  <main id="main">
+    <div class="doc-hero">
+      <div class="wrap">
+        <a class="back-link" href="index.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Home</a>
+        <p class="doc-hero__eyebrow">Documentation · Setup</p>
+        <h1>Qtide Setup Guide</h1>
+        <p class="doc-hero__lede">Install Qtide, sign in to your services and connect Mochy, BitChord and LastWave — step by step.</p>
       </div>
-      <div class="wrap doc-layout">
-        <aside class="doc-toc" aria-label="On this page">
-          <p class="doc-toc__title">On this page</p>
-          <ul>
+    </div>
+    <div class="wrap doc-layout">
+      <aside class="doc-toc" aria-label="On this page">
+        <p class="doc-toc__title">On this page</p>
+        <ul>
         <li><a href="#1-installing-the-qtide-app">1. Installing the Qtide app</a></li>
         <li><a href="#2-onboarding">2. Onboarding</a></li>
         <li><a href="#3-account-sign-ins">3. Account sign-ins</a></li>
@@ -73,10 +82,10 @@
         <li><a href="#5-bitchord-setup">5. BitChord setup</a></li>
         <li><a href="#6-lastwave-setup">6. LastWave setup</a></li>
         <li><a href="#7-post-install-checklist">7. Post-install checklist</a></li>
-          </ul>
-          <div class="doc-toc__edit"><a href="https://github.com/ggottes/qtide/blob/main/docs/SETUP.md" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
-        </aside>
-        <article class="prose">
+        </ul>
+        <div class="doc-toc__edit"><a href="https://github.com/ggottes/qtide/blob/main/docs/SETUP.md" target="_blank" rel="noopener"><span class="material-symbols-rounded" aria-hidden="true">code</span>Edit on GitHub</a></div>
+      </aside>
+      <article class="prose">
 <p>This guide walks through a clean install from start to finish: the Qtide app, your accounts, and the links for Mochy, BitChord and LastWave.</p>
 <h2 id="1-installing-the-qtide-app">1. Installing the Qtide app</h2>
 <ol><li>Download <code>qtide_universal.apk</code> (works on every phone) or the smaller <code>qtide_arm64-v8a.apk</code> (64-bit ARM phones) from the <a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">Releases</a> page or copy it to your phone (USB, cloud drive, e-mail, etc.).</li><li>Tap the APK in the Files app. If this is your first sideload, allow <strong>Install unknown apps</strong> for the app you are opening it with.</li><li><strong>Install</strong> → <strong>Open</strong>.</li></ol>
@@ -104,35 +113,36 @@
 <ol><li>Make sure <strong>LastWave</strong> is selected in <strong>Add-ons → Target apps</strong>. Expand the service and copy the <strong>LastWave link</strong> (<code>http://127.0.0.1:8765/&lt;K&gt;/lw/deezer</code>, <code>.../lw/qobuz</code>, <code>.../lw/tidal</code>).</li><li>LastWave does not need any special network permission: its security config already allows cleartext loopback (<code>127.0.0.1</code> / <code>localhost</code>).</li><li><strong>Android:</strong> LastWave → <strong>Provider Modules → Addon URL → Test connection</strong> → add the link. <strong>Desktop:</strong> LastWave → <strong>Settings → Sources → Add addon</strong> → paste the link.</li><li>LastWave requests <code>manifest.json</code>, <code>search</code> and <code>stream</code> from Qtide; quality values map to <code>atmos</code>, <code>hi_res</code>, <code>lossless</code> and <code>high</code>.</li><li>Search → play. Repeat the steps for Qobuz and Tidal (<code>.../lw/qobuz</code>, <code>.../lw/tidal</code>).</li></ol>
 <h2 id="7-post-install-checklist">7. Post-install checklist</h2>
 <ul><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Qtide is open, Home shows <strong>Server running</strong> for <code>127.0.0.1:8765</code></li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>The notification shows &quot;Qtide is running&quot;</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Deezer / Qobuz / Tidal accounts show as connected</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span><strong>Allow HTTP</strong> is on in Mochy</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Modules are added in Mochy (<strong>Qtide Deezer</strong>, <strong>Qtide Qobuz</strong>, <strong>Qtide Tidal</strong>)</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Addons are added in BitChord and LastWave</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Search + play + seeking work on every service</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Download works in BitChord</li><li class="task"><span class="material-symbols-rounded task-box" aria-hidden="true">check_box_outline_blank</span>Diagnostics → <strong>Copy report</strong> (copy icon in the Results header) can produce a report for support when needed</li></ul>
-        </article>
-      </div>
+      </article>
+    </div>
       <nav class="wrap doc-next" aria-label="More documentation">
 <a class="doc-next__link doc-next__link--next" href="troubleshooting.html"><span class="doc-next__label">Next<span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></span><span class="doc-next__title">Qtide Troubleshooting</span></a>
       </nav>
-    </main>
+  </main>
 
     <footer class="site-footer">
       <div class="wrap">
         <div class="site-footer__top">
           <div class="site-footer__brand">
-            <a class="brand" href="index.html" aria-label="Qtide home">
+            <a class="brand brand--footer" href="index.html" aria-label="Qtide home">
               <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
               <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
             </a>
             <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+            <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>
           </div>
           <div class="site-footer__cols">
             <div class="site-footer__col">
-              <h2>Product</h2>
+              <h2 class="micro">Product</h2>
               <ul>
                 <li><a href="index.html#download">Download</a></li>
                 <li><a href="index.html#features">Features</a></li>
-                <li><a href="index.html#supported-apps">Supported apps</a></li>
+                <li><a href="index.html#wiring">Wiring</a></li>
                 <li><a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">Releases</a></li>
               </ul>
             </div>
             <div class="site-footer__col">
-              <h2>Docs</h2>
+              <h2 class="micro">Manual</h2>
               <ul>
                 <li><a href="setup.html">Setup Guide</a></li>
                 <li><a href="troubleshooting.html">Troubleshooting</a></li>
@@ -141,7 +151,7 @@
               </ul>
             </div>
             <div class="site-footer__col">
-              <h2>Project</h2>
+              <h2 class="micro">Project</h2>
               <ul>
                 <li><a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a></li>
                 <li><a href="https://github.com/ggottes/qtide/issues" target="_blank" rel="noopener">Issues</a></li>
@@ -151,12 +161,11 @@
             </div>
           </div>
         </div>
-        <div class="site-footer__bottom">
-          <p>© <span data-year>2026</span> Qtide contributors · Licensed under GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
-          <p>Built with <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">Material 3 Expressive web components</a>, hosted on GitHub.</p>
+        <div class="site-footer__bottom micro">
+          <p>© <span data-year>2026</span> Qtide contributors — GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+          <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
         </div>
       </div>
     </footer>
-  </md-expressive-theme>
 </body>
 </html>

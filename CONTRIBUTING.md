@@ -67,8 +67,10 @@ Before opening a pull request, run at least:
   `docs/setup.html`, `docs/troubleshooting.html`, `docs/privacy.html`) and brand assets under
   `docs/assets/`. The three documentation pages are generated from `docs/SETUP.md`,
   `docs/TROUBLESHOOTING.md` and `docs/PRIVACY.md` with `node tools/build-site-docs.mjs`; edit
-  the Markdown files and re-run the script instead of editing the HTML by hand. The site loads
-  Material 3 Expressive web components from `materialwebunofficial.github.io` (GitHub Pages).
+  the Markdown files and re-run the script instead of editing the HTML by hand. The site is a
+  black-and-white editorial layout with hand-written CSS and JavaScript; only the Roboto body
+  font and Material Symbols icons come from `materialwebunofficial.github.io` (GitHub Pages),
+  next to the self-hosted display fonts under `docs/assets/fonts/`.
 
 ## Coding guidelines
 
