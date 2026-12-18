@@ -250,11 +250,13 @@
     <string name="settings_server_section">Server</string>
     <string name="settings_autostart">Start when the app opens</string>
     <string name="settings_boot">Start on device boot (experimental)</string>
-    <string name="settings_port">Port: %1$d (cannot be changed)</string>
-    <string name="settings_cache_section">Cache</string>
-    <string name="settings_cache_mb">Cache limit: %1$d MB</string>
-    <string name="settings_cache_files">File limit: %1$d</string>
-    <string name="settings_cache_size">Used: %1$s</string>
+    <string name="settings_port_label">Port</string>
+    <string name="settings_port_fixed">%1$d (fixed)</string>
+    <string name="settings_data_section">Data &amp; storage</string>
+    <string name="settings_cache_label">Cache</string>
+    <string name="settings_cache_usage">%1$s of %2$s</string>
+    <string name="settings_cache_max_mb">Max size (MB)</string>
+    <string name="settings_cache_max_files">Max files</string>
     <string name="settings_cache_clear">Clear cache</string>
     <string name="settings_cache_cleared">Cache cleared (%1$d files)</string>
     <string name="settings_log_file">Write to log file</string>
@@ -263,9 +265,23 @@
     <string name="settings_bitchord_auth">BitChord authentication (experimental)</string>
     <string name="settings_bitchord_auth_note">Off by default. When on, BitChord search/stream requests require signature verification; Mochy is not affected.</string>
     <string name="settings_onboarding_again">Show onboarding again</string>
-    <string name="settings_about_section">About</string>
+    <string name="settings_support_section">Support &amp; about</string>
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_link">https://github.com/ggottes/qtide</string>
+
+    <!-- Help -->
+    <string name="help_title">Help &amp; troubleshooting</string>
+    <string name="help_search_placeholder">Search help…</string>
+    <string name="help_clear_search">Clear search</string>
+    <string name="help_no_results">No results</string>
+    <string name="help_no_results_hint">Nothing matched \"%1$s\". Try another word.</string>
+    <string name="help_still_need">Still need help?</string>
+    <string name="help_report_issue">Report an issue</string>
+    <string name="help_troubleshooting_docs">Troubleshooting docs</string>
+    <string name="help_copy_report">Copy diagnostics report</string>
+    <string name="help_open_failed">Could not open GitHub</string>
+    <string name="help_link_copied">Address copied</string>
+    <string name="help_report_copied">Diagnostics report copied</string>
 
     <!-- Logs -->
     <string name="logs_title">Logs</string>

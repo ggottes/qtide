@@ -39,11 +39,13 @@ can finish without signing in to any account.
 7. **Summary**: review your choices → **Start server and finish**. Qtide starts the server and
    waits up to 3 seconds for **Running**. If port 8765 is busy, an error occurs or it times out,
    **Try again** and **Finish anyway** are offered.
-8. The Home screen should show **Running · 127.0.0.1:8765**. The notification shows "Qtide is
-   running · 127.0.0.1:8765 · Serving …".
-9. If the server is off, start it with **Start server** on Home; while running, **Stop** and the
-   server actions are available. Settings has **Start when the app opens** (on by default) and
-   the experimental **Start on device boot** option.
+8. The Home screen should show **Server running** for `127.0.0.1:8765`. The notification is titled
+   "Qtide is running" with the static line "127.0.0.1:8765 · Serving your apps" and only
+   **Restart** and **Stop** actions.
+9. If the server is off, start it with **Start server** on Home; while running, the server
+   actions are available. Settings has **Start when the app opens** (on by default) and
+   the experimental **Start on device boot** option. **Settings → Help & troubleshooting** has
+   searchable answers for common issues and copies a masked diagnostics report.
 
 To reopen onboarding later: **Settings → Advanced → Show onboarding again**. Existing choices
 are pre-filled; finishing does not restart a running server and never deletes accounts.

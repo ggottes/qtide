@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.qtide.app.ui.connections.ConnectionsScreen
 import com.qtide.app.ui.diagnostics.DiagnosticsScreen
+import com.qtide.app.ui.help.HelpScreen
 import com.qtide.app.ui.home.HomeScreen
 import com.qtide.app.ui.logs.LogsScreen
 import com.qtide.app.ui.onboarding.OnboardingScreen
@@ -40,6 +41,7 @@ object Routes {
     const val DIAGNOSTICS_ROUTE = "diagnostics?autorun={autorun}"
     const val DIAGNOSTICS = "diagnostics"
     const val LOGS = "logs"
+    const val HELP = "help"
     const val SERVICE = "service/{svc}"
     const val SIGNIN = "signin/{svc}"
     const val ONBOARDING_SIGNIN = "onboarding/signin/{svc}"
@@ -217,7 +219,11 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenLogs = { nav.navigate(Routes.LOGS) },
                 onOpenOnboarding = { nav.navigate(Routes.ONBOARDING) },
+                onOpenHelp = { nav.navigate(Routes.HELP) },
             )
+        }
+        composable(Routes.HELP) {
+            HelpScreen(onBack = { nav.popBackStack() })
         }
         composable(
             Routes.DIAGNOSTICS_ROUTE,

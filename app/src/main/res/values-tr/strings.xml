@@ -250,11 +250,13 @@
     <string name="settings_server_section">Sunucu</string>
     <string name="settings_autostart">Uygulama açılınca başlat</string>
     <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
-    <string name="settings_port">Port: %1$d (değiştirilemez)</string>
-    <string name="settings_cache_section">Önbellek</string>
-    <string name="settings_cache_mb">Önbellek sınırı: %1$d MB</string>
-    <string name="settings_cache_files">Dosya sınırı: %1$d</string>
-    <string name="settings_cache_size">Kullanılan: %1$s</string>
+    <string name="settings_port_label">Port</string>
+    <string name="settings_port_fixed">%1$d (sabit)</string>
+    <string name="settings_data_section">Veri ve depolama</string>
+    <string name="settings_cache_label">Önbellek</string>
+    <string name="settings_cache_usage">%1$s / %2$s</string>
+    <string name="settings_cache_max_mb">En büyük boyut (MB)</string>
+    <string name="settings_cache_max_files">En fazla dosya</string>
     <string name="settings_cache_clear">Önbelleği temizle</string>
     <string name="settings_cache_cleared">Önbellek temizlendi (%1$d dosya)</string>
     <string name="settings_log_file">Log dosyasına yaz</string>
@@ -263,9 +265,23 @@
     <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>
     <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord arama/stream istekleri imza doğrulaması ister; Mochy etkilenmez.</string>
     <string name="settings_onboarding_again">Onboarding\'i yeniden göster</string>
-    <string name="settings_about_section">Hakkında</string>
+    <string name="settings_support_section">Destek ve hakkında</string>
     <string name="settings_about_version">Sürüm: %1$s</string>
     <string name="settings_about_link">https://github.com/ggottes/qtide</string>
+
+    <!-- Yardım -->
+    <string name="help_title">Yardım ve sorun giderme</string>
+    <string name="help_search_placeholder">Yardımda ara…</string>
+    <string name="help_clear_search">Aramayı temizle</string>
+    <string name="help_no_results">Sonuç yok</string>
+    <string name="help_no_results_hint">\"%1$s\" ile eşleşen bir şey yok. Başka bir kelime dene.</string>
+    <string name="help_still_need">Hâlâ yardıma mı ihtiyacın var?</string>
+    <string name="help_report_issue">Sorun bildir</string>
+    <string name="help_troubleshooting_docs">Sorun giderme belgeleri</string>
+    <string name="help_copy_report">Tanılama raporunu kopyala</string>
+    <string name="help_open_failed">GitHub açılamadı</string>
+    <string name="help_link_copied">Adres kopyalandı</string>
+    <string name="help_report_copied">Tanılama raporu kopyalandı</string>
 
     <!-- Loglar -->
     <string name="logs_title">Loglar</string>

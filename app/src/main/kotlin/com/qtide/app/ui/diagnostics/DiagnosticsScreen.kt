@@ -82,6 +82,7 @@ import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.components.serverTone
 import com.qtide.app.ui.components.statusColors
+import com.qtide.app.util.SupportReport
 import com.qtide.app.util.TextShare
 import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
@@ -758,19 +759,15 @@ fun DiagnosticsScreen(
     val base = "http://127.0.0.1:$port/$pathKey"
     val running = state is ServerState.Running
 
-    fun buildReport(): String {
-        val problems = logEntries.filter {
-            it.level == LogLevel.WARN || it.level == LogLevel.ERROR
-        }.takeLast(10)
-        val body = buildString {
-            append(results.joinToString("\n"))
-            if (problems.isNotEmpty()) {
-                append(reportRecentErrors)
-                append(problems.joinToString("\n") { it.format() })
-            }
-        }
-        return LogMasker.mask(body, listOf(pathKey))
-    }
+    val stateText = stateLabel(state)
+
+    fun buildReport(): String = SupportReport.build(
+        serverLine = stateText,
+        pathKey = pathKey,
+        results = results.toList(),
+        problems = logEntries.filter { it.level == LogLevel.WARN || it.level == LogLevel.ERROR }.takeLast(10),
+        recentErrorsHeader = reportRecentErrors,
+    )
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) {
@@ -875,7 +872,7 @@ fun DiagnosticsScreen(
             ) {
                 StatusDot(color = statusColors(serverTone(state)).dot)
                 Text(
-                    text = stateLabel(state),
+                    text = stateText,
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )

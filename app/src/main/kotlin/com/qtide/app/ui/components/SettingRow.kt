@@ -1,33 +1,40 @@
 package com.qtide.app.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/** List row with an optional icon, supporting text and a short trailing value or chevron. */
+/**
+ * Flat settings row (no card): optional Material Symbols icon, title, supporting line and a
+ * trailing value and/or chevron. Min 56 dp tall; the page provides the 16 dp gutter.
+ */
 @Composable
 fun SettingRow(
     title: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
-    icon: ImageVector? = null,
+    @DrawableRes iconRes: Int? = null,
     trailingText: String? = null,
-    trailingIcon: ImageVector? = null,
+    @DrawableRes trailingIconRes: Int? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || trailingText != null) {
+    val trailing: (@Composable () -> Unit)? = if (trailingText != null || trailingIconRes != null) {
         {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -36,14 +43,16 @@ fun SettingRow(
                 if (trailingText != null) {
                     Text(
                         text = trailingText,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
-                if (trailingIcon != null) {
+                if (trailingIconRes != null) {
                     Icon(
-                        imageVector = trailingIcon,
+                        painter = painterResource(trailingIconRes),
                         contentDescription = null,
+                        modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -52,26 +61,17 @@ fun SettingRow(
     } else {
         null
     }
-    ListItem(
-        headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
-        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
-        supportingContent = supporting?.let { value ->
-            {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        leadingContent = icon?.let { image ->
-            { Icon(imageVector = image, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-        },
+    FlatRow(
+        title = title,
+        modifier = modifier,
+        supporting = supporting,
+        iconRes = iconRes,
         trailingContent = trailing,
+        onClick = onClick,
     )
 }
 
-/** Setting row with a switch; the whole row is the 48 dp+ touch target (role = Switch). */
+/** Flat settings row with a switch; the whole row is the 48 dp+ touch target (role = Switch). */
 @Composable
 fun SwitchRow(
     title: String,
@@ -81,25 +81,36 @@ fun SwitchRow(
     supporting: String? = null,
     enabled: Boolean = true,
 ) {
-    ListItem(
-        headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
-        modifier = modifier.toggleable(
-            value = checked,
-            enabled = enabled,
-            role = Role.Switch,
-            onValueChange = onCheckedChange,
-        ),
-        supportingContent = supporting?.let { value ->
-            {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (supporting != null) {
                 Text(
-                    text = value,
+                    text = supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-        trailingContent = {
-            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-        },
-    )
+        }
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
 }
