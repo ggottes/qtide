@@ -320,8 +320,8 @@ function header() {
   return `    <header class="site-header">
       <div class="wrap site-header__inner">
         <a class="brand" href="index.html" aria-label="Qtide home">
-          <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
-          <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
+          <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="497" height="160">
+          <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="497" height="160">
         </a>
         <span class="site-header__tag micro" aria-hidden="true">Local music bridge</span>
         <nav class="site-nav" aria-label="Primary">
@@ -347,8 +347,8 @@ function footer() {
         <div class="site-footer__top">
           <div class="site-footer__brand">
             <a class="brand brand--footer" href="index.html" aria-label="Qtide home">
-              <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="580" height="216">
-              <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="580" height="216">
+              <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="497" height="160">
+              <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="497" height="160">
             </a>
             <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
             <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>

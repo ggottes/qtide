@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Qtide mark: a Q whose ring holds a play triangle and whose tail runs out at 45 degrees.
-    Drawn inside the 66 dp adaptive-icon safe zone (viewport 108, centred on 54,54).
+    Drawn inside the 66 dp adaptive-icon safe zone (viewport 108, centred on 54,54): the
+    visible 72 dp launcher tile maps the 108 dp viewport, so the mark uses outer radius
+    0.288 * 72 = 20.736 dp with its bounding box centred on (54, 54); the ring centre sits
+    at (51.16, 51.16) because the tail reaches to the lower right.
     Generated from the same geometry as tools/make-art.py.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -12,16 +15,16 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M51,27a21,21 0 1,0 0,42a21,21 0 1,0 0,-42z M51,34.5a13.5,13.5 0 1,1 0,27a13.5,13.5 0 1,1 0,-27z" />
+        android:pathData="M30.43,51.16a20.74,20.74 0 1,0 41.47,0a20.74,20.74 0 1,0 -41.47,0z M37.83,51.16a13.33,13.33 0 1,1 26.66,0a13.33,13.33 0 1,1 -26.66,0z" />
     <path
         android:fillColor="#FFFFFFFF"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
+        android:strokeWidth="2.17"
         android:strokeLineJoin="round"
-        android:pathData="M47,40.5L47,55.5L59.5,48Z" />
+        android:pathData="M47.21,43.76L47.21,58.57L59.55,51.16Z" />
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="7.5"
+        android:strokeWidth="7.41"
         android:strokeLineCap="round"
-        android:pathData="M65.85,62.85L74,71" />
+        android:pathData="M65.82,65.82L73.87,73.87" />
 </vector>

@@ -13,10 +13,10 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz** and **Ti
 on your phone and serves them to **Mochy**, **BitChord** and **LastWave** through a local server
 running only on `127.0.0.1:8765`.
 
-[![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-0B0F14?style=for-the-badge&labelColor=0B0F14)](https://ggottes.github.io/qtide/)
-[![License](https://img.shields.io/badge/license-GPLv3-2BD4C4?style=for-the-badge&labelColor=0B0F14)](LICENSE)
-[![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=white)](#requirements)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&labelColor=0B0F14&logo=kotlin&logoColor=white)](#architecture)
+[![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-0A0A0A?style=for-the-badge&labelColor=3D3D3D)](https://ggottes.github.io/qtide/)
+[![License](https://img.shields.io/badge/license-GPLv3-0A0A0A?style=for-the-badge&labelColor=0A0A0A)](LICENSE)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B-0A0A0A?style=for-the-badge&labelColor=0A0A0A&logo=android&logoColor=white)](#requirements)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-0A0A0A?style=for-the-badge&labelColor=0A0A0A&logo=kotlin&logoColor=white)](#architecture)
 
 [**Website**](https://ggottes.github.io/qtide/) · [**Install**](#install) · [**Features**](#features) · [**Supported apps**](#supported-apps) · [**Privacy**](#privacy-and-security) · [**Docs**](#documentation) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer--legal)
 
@@ -126,10 +126,10 @@ running only on `127.0.0.1:8765`.
 <h2><a id="install"></a>Install</h2>
 
 <a href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk">
-  <img src="https://img.shields.io/badge/Download-Universal%20APK-7658F5?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=2BD4C4" alt="Download the universal APK">
+  <img src="https://img.shields.io/badge/Download-Universal%20APK-0A0A0A?style=for-the-badge&labelColor=3D3D3D&logo=android&logoColor=white" alt="Download the universal APK">
 </a>
 <a href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk">
-  <img src="https://img.shields.io/badge/Download-ARM64%20APK-2BD4C4?style=for-the-badge&labelColor=0B0F14&logo=android&logoColor=0B0F14" alt="Download the ARM64 APK">
+  <img src="https://img.shields.io/badge/Download-ARM64%20APK-0A0A0A?style=for-the-badge&labelColor=3D3D3D&logo=android&logoColor=white" alt="Download the ARM64 APK">
 </a>
 
 [**Download page**](https://ggottes.github.io/qtide/#download) · [**All releases**](https://github.com/ggottes/qtide/releases)

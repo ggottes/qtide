@@ -4,11 +4,20 @@
     python tools/make-art.py
 
 Writes:
-  docs/assets/qtide-icon.png            512x512 app icon preview (matches the adaptive icon)
-  docs/assets/qtide-logo.png            580x216 wordmark for dark backgrounds (transparent)
-  docs/assets/qtide-logo-light.png      580x216 wordmark for light backgrounds (transparent)
+  docs/assets/qtide-icon.png            512x512 app icon: the white mark on an ink tile
+  docs/assets/qtide-logo.png            monochrome lockup: mark + QTIDE in Anton (for dark backgrounds)
+  docs/assets/qtide-logo-light.png      monochrome lockup: mark + QTIDE in Anton (for light backgrounds)
   docs/assets/mochy/icon-<service>.png  512x512 Mochy web-module icons (deezer, qobuz, tidal, pool)
   docs/assets/mochy/banner.png          1200x600 Mochy web-module banner
+
+Qtide has one logo: the white Q mark (ring, play triangle, wave tail) on the ink tile. The
+launcher icon layers (ic_launcher_background/foreground/monochrome.xml), the website favicon,
+the wordmark PNGs and the README all use the same mark at the proportions defined here.
+
+The adaptive icon foreground and monochrome layers are scaled from the same numbers: the
+visible 72 dp launcher tile maps the 108 dp viewport, so the mark uses outer radius
+0.288 * 72 = 20.736 dp with its bounding box centred on (54, 54); the ring centre sits at
+(51.16, 51.16) because the tail extends to the lower right.
 
 The docs/assets/mochy files are the copies published under assets/brand in the public
 ggottes/qtide-old repository, which is where Mochy's manifest points (jsDelivr).
@@ -72,6 +81,19 @@ def load_typeface() -> skia.Typeface:
 
 TYPEFACE = load_typeface()
 
+# The site's display face (Anton, SIL OFL) lives next to this script so the wordmark
+# renders the same lettering the website uses.
+ANTON_TTF = HERE / "fonts" / "Anton-Regular.ttf"
+ANTON = skia.Typeface.MakeFromFile(str(ANTON_TTF)) if ANTON_TTF.exists() else TYPEFACE
+
+SITE_INK = "0A0A0A"
+SITE_PAPER = "F4F4F0"
+
+# Bounding box of the mark relative to its outer radius: the ring reaches one radius to
+# the upper-left, the round tail cap reaches 1.27381 radii to the lower-right
+# (tail end 23/21 + cap 3.75/21).
+MARK_BBOX = 47.75 / 21.0
+
 
 def fill_paint(shader: skia.Shader | None = None, alpha: int = 255, hex_rgb: str = WHITE) -> skia.Paint:
     paint = skia.Paint(AntiAlias=True, Color=color(hex_rgb, alpha))
@@ -124,6 +146,11 @@ def draw_mark(canvas: skia.Canvas, cx: float, cy: float, outer_radius: float, ta
     canvas.drawLine(cx + tail_start, cy + tail_start, cx + tail_end, cy + tail_end, tail)
 
 
+def draw_centered_mark(canvas: skia.Canvas, left: float, top: float, outer_radius: float, ink_hex: str, tail_hex: str | None = None) -> None:
+    """Draws the mark so its visible bounding box starts at [left], [top]."""
+    draw_mark(canvas, left + outer_radius, top + outer_radius, outer_radius, tail_hex=tail_hex or ink_hex, ink_hex=ink_hex)
+
+
 def text_width(font: skia.Font, text: str, tracking: float) -> float:
     return sum(font.measureText(ch) for ch in text) + tracking * max(0, len(text) - 1)
 
@@ -138,9 +165,10 @@ def draw_wordmark(
     tracking: float,
     alpha: int = 255,
     left: float | None = None,
+    typeface: skia.Typeface | None = None,
 ) -> float:
     """Draws the wordmark centred on [cx] (or starting at [left]); returns its width."""
-    font = skia.Font(TYPEFACE, size)
+    font = skia.Font(typeface or TYPEFACE, size)
     font.setSubpixel(True)
     font.setEdging(skia.Font.Edging.kAntiAlias)
     width = text_width(font, text, tracking)
@@ -282,17 +310,16 @@ def save(surface: skia.Surface, path: Path) -> None:
 
 
 def app_icon(path: Path) -> None:
+    """The app icon: the white mark on the ink tile (mirrors the adaptive icon layers)."""
     size = 512
     surface = skia.Surface(size, size)
     canvas = surface.getCanvas()
-    shader = skia.GradientShader.MakeLinear(
-        [skia.Point(0, 0), skia.Point(size, size)],
-        [color("7A5CF8"), color("4630B0")],
-    )
-    canvas.drawRect(rect(0, 0, size, size), fill_paint(shader=shader))
-    draw_glow(canvas, 140, 100, 330, WHITE, 54)
-    draw_glow(canvas, 420, 470, 300, TEAL, 42)
-    draw_mark(canvas, 256, 256, 104)
+    canvas.clear(skia.ColorTRANSPARENT)
+    corner = size * 0.22
+    canvas.drawRRect(skia.RRect.MakeRectXY(rect(0, 0, size, size), corner, corner), fill_paint(hex_rgb=SITE_INK))
+    outer = size * 0.288
+    margin = (size - MARK_BBOX * outer) / 2.0
+    draw_centered_mark(canvas, margin, margin, outer, WHITE)
     save(surface, path)
 
 
@@ -363,25 +390,30 @@ def banner(path: Path) -> None:
     save(surface, path)
 
 
-def logo(path: Path, ink_hex: str, tail_hex: str) -> None:
-    w, h = 580, 216
+def logo(path: Path, ink_hex: str) -> None:
+    """Monochrome horizontal lockup: the mark followed by QTIDE set in Anton."""
+    h = 160
+    outer = 58.0
+    mark_h = MARK_BBOX * outer
+    margin = (h - mark_h) / 2.0
+    gap = 24.0
+    text_size = 135.0
+    tracking = 10.0
+    font = skia.Font(ANTON, text_size)
+    word_w = text_width(font, "QTIDE", tracking)
+    w = int(round(mark_h + gap + word_w + margin * 2.0))
     surface = skia.Surface(w, h)
     canvas = surface.getCanvas()
     canvas.clear(skia.ColorTRANSPARENT)
-    mark_r = 46.0
-    mark_cx = 76.0
-    mark_cy = 108.0
-    draw_mark(canvas, mark_cx, mark_cy, mark_r, tail_hex=tail_hex, ink_hex=ink_hex)
-    text_size = 104.0
-    tracking = 16.0
-    draw_wordmark(canvas, 0, 106, "QTIDE", text_size, ink_hex, tracking, left=mark_cx + mark_r + 30.0)
+    draw_centered_mark(canvas, margin, margin, outer, ink_hex)
+    draw_wordmark(canvas, 0, h / 2.0, "QTIDE", text_size, ink_hex, tracking, left=margin + mark_h + gap, typeface=ANTON)
     save(surface, path)
 
 
 def main() -> int:
     app_icon(OUT / "qtide-icon.png")
-    logo(OUT / "qtide-logo.png", WHITE, TEAL)
-    logo(OUT / "qtide-logo-light.png", INK, "11A89E")
+    logo(OUT / "qtide-logo.png", SITE_PAPER)
+    logo(OUT / "qtide-logo-light.png", SITE_INK)
     for service, accent in SERVICE_ACCENTS.items():
         service_icon(service, accent, MOCHY_OUT / f"icon-{service}.png")
     # the retired Pool module's icon, kept with the old module's refreshed assets

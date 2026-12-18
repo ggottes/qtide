@@ -9,15 +9,18 @@ license note in a comment at the top of the file.
 ## Qtide brand art
 
 The Qtide mark is original artwork: a ring with a play triangle in its counter and a wave tail
-running out at 45 degrees. Everything is drawn by `tools/make-art.py` (needs `skia-python` and
-the Windows Segoe UI fonts) so the pictures can be regenerated and reviewed:
+running out at 45 degrees. There is one logo everywhere: the white mark centred on the ink
+tile (`#0A0A0A`), with the wordmark lockup setting `QTIDE` in Anton (SIL OFL, bundled at
+`tools/fonts/Anton-Regular.ttf`) beside the same mark. Everything is drawn by
+`tools/make-art.py` (needs `skia-python` and the Windows Segoe UI fonts) so the pictures can
+be regenerated and reviewed:
 
 | Output | Used for |
 | --- | --- |
-| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `ic_launcher_background.xml` | Adaptive launcher icon (`mipmap-anydpi-v26/ic_launcher*.xml`): white mark on a violet gradient, same geometry as the script |
-| `docs/assets/qtide-icon.png` (512²) | Preview of the launcher icon |
-| `docs/assets/qtide-logo.png` / `qtide-logo-light.png` (580×216, transparent) | README and website wordmark for dark / light backgrounds |
-| `docs/favicon.svg` | Website favicon - the same mark on a black squircle |
+| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `ic_launcher_background.xml` | Adaptive launcher icon (`mipmap-anydpi-v26/ic_launcher*.xml`): white mark on the ink tile, same geometry as the script |
+| `docs/assets/qtide-icon.png` (512²) | App icon: launcher icon preview, README header, Open Graph image |
+| `docs/assets/qtide-logo.png` / `qtide-logo-light.png` (497×160, transparent) | README and website wordmark for dark / light backgrounds |
+| `docs/favicon.svg` | Website favicon - the same mark on the ink tile |
 | `docs/assets/mochy/icon-{deezer,qobuz,tidal,pool}.png` (512²) | Mochy web-module icons |
 | `docs/assets/mochy/banner.png` (1200×600) | Mochy web-module banner (bottom third kept calm) |
 
