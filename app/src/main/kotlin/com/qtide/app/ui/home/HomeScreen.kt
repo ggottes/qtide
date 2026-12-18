@@ -103,6 +103,7 @@ fun HomeScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
+    onOpenDonate: () -> Unit,
     onRunAllTests: () -> Unit,
     onSelectTab: (RootTab) -> Unit,
     viewModel: HomeViewModel = viewModel(),
@@ -123,7 +124,6 @@ fun HomeScreen(
     val linksCopiedMsg = stringResource(R.string.home_links_copied)
     val verifyOkMsg = stringResource(R.string.verify_all_done_ok)
     val openFailedMsg = stringResource(R.string.connections_open_failed)
-    val supportSoonMsg = stringResource(R.string.home_support_soon)
     val authoritative = context.applicationContext
 
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -400,10 +400,10 @@ fun HomeScreen(
             StaggeredAppear(index = 3) {
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 FlatRow(
-                    title = stringResource(R.string.home_support_title),
+                    title = stringResource(R.string.donate_title),
                     iconRes = R.drawable.ic_symbol_favorite,
                     trailingIconRes = R.drawable.ic_symbol_chevron_right,
-                    onClick = { copyAction.showMessage(supportSoonMsg) },
+                    onClick = onOpenDonate,
                 )
                 Spacer(Modifier.height(32.dp))
             }

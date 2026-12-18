@@ -92,6 +92,7 @@ fun SettingsScreen(
     onOpenHelp: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenUpdates: () -> Unit,
+    onOpenDonate: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -353,6 +354,13 @@ fun SettingsScreen(
                 iconRes = R.drawable.ic_symbol_help,
                 trailingIconRes = R.drawable.ic_symbol_chevron_right,
                 onClick = onOpenHelp,
+            )
+            HorizontalDivider()
+            FlatRow(
+                title = stringResource(R.string.settings_support_donate),
+                iconRes = R.drawable.ic_symbol_favorite,
+                trailingIconRes = R.drawable.ic_symbol_chevron_right,
+                onClick = onOpenDonate,
             )
             HorizontalDivider()
             FlatRow(

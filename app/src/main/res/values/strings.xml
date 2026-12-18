@@ -93,8 +93,6 @@
     <string name="home_start_server_first">Start the server first</string>
     <string name="home_services_section">Services</string>
     <string name="home_sign_in">Sign in</string>
-    <string name="home_support_title">Support Qtide</string>
-    <string name="home_support_soon">Donations are coming in a later update.</string>
     <string name="home_mochy_link">Mochy link</string>
     <string name="home_bitchord_link">BitChord link</string>
     <string name="home_lastwave_link">LastWave link</string>
@@ -307,6 +305,17 @@
     <string name="backup_error_wrong_password">Wrong password or damaged file.</string>
     <string name="backup_error_version">This backup was created by a newer Qtide version.</string>
     <string name="backup_error_format">Not a valid Qtide backup file.</string>
+
+    <!-- Donate -->
+    <string name="donate_title">Support Qtide</string>
+    <string name="donate_hero_title">Support Qtide</string>
+    <string name="donate_hero_body">Qtide is free and ad-free. Crypto donations keep development going.</string>
+    <string name="donate_section">Crypto donations</string>
+    <string name="donate_network">Network: %1$s</string>
+    <string name="donate_empty">Donation addresses are being set up. Check back soon.</string>
+    <string name="donate_warning">Only send the listed coin on the shown network. Wrong network or coin transfers cannot be recovered.</string>
+    <string name="donate_footnote">Donations are voluntary and do not unlock any features. Thank you!</string>
+    <string name="settings_support_donate">Support Qtide (crypto)</string>
 
     <!-- Updates -->
     <string name="updates_title">Updates</string>

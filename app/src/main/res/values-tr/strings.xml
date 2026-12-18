@@ -93,8 +93,6 @@
     <string name="home_start_server_first">Önce sunucuyu başlat</string>
     <string name="home_services_section">Servisler</string>
     <string name="home_sign_in">Giriş yap</string>
-    <string name="home_support_title">Qtide\'ı destekle</string>
-    <string name="home_support_soon">Bağış özelliği sonraki bir güncellemede gelecek.</string>
     <string name="home_mochy_link">Mochy linki</string>
     <string name="home_bitchord_link">BitChord linki</string>
     <string name="home_lastwave_link">LastWave linki</string>
@@ -307,6 +305,17 @@
     <string name="backup_error_wrong_password">Parola yanlış ya da dosya bozuk.</string>
     <string name="backup_error_version">Bu yedek daha yeni bir Qtide sürümüyle oluşturulmuş.</string>
     <string name="backup_error_format">Geçerli bir Qtide yedek dosyası değil.</string>
+
+    <!-- Bağış -->
+    <string name="donate_title">Qtide\'ı destekle</string>
+    <string name="donate_hero_title">Qtide\'ı destekle</string>
+    <string name="donate_hero_body">Qtide ücretsizdir ve reklam içermez. Kripto bağışlar geliştirmeyi sürdürür.</string>
+    <string name="donate_section">Kripto bağışları</string>
+    <string name="donate_network">Ağ: %1$s</string>
+    <string name="donate_empty">Bağış adresleri hazırlanıyor. Yakında tekrar bak.</string>
+    <string name="donate_warning">Yalnızca gösterilen ağda listelenen coini gönder. Yanlış ağ veya coin ile yapılan transferler kurtarılamaz.</string>
+    <string name="donate_footnote">Bağışlar gönüllüdür ve hiçbir özelliğin kilidini açmaz. Teşekkürler!</string>
+    <string name="settings_support_donate">Qtide\'ı destekle (kripto)</string>
 
     <!-- Güncellemeler -->
     <string name="updates_title">Güncellemeler</string>

@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.qtide.app.ui.connections.ConnectionsScreen
 import com.qtide.app.ui.diagnostics.DiagnosticsScreen
+import com.qtide.app.ui.donate.DonateScreen
 import com.qtide.app.ui.help.HelpScreen
 import com.qtide.app.ui.home.HomeScreen
 import com.qtide.app.ui.logs.LogsScreen
@@ -46,6 +47,7 @@ object Routes {
     const val HELP = "help"
     const val BACKUP = "settings/backup"
     const val UPDATES = "settings/updates"
+    const val DONATE = "donate"
     const val SERVICE = "service/{svc}"
     const val SIGNIN = "signin/{svc}"
     const val ONBOARDING_SIGNIN = "onboarding/signin/{svc}"
@@ -104,6 +106,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenUpdates = { nav.navigate(Routes.UPDATES) },
+                onOpenDonate = { nav.navigate(Routes.DONATE) },
                 onRunAllTests = { nav.navigate(Routes.diagnostics(true)) },
                 onSelectTab = tabNavigate,
             )
@@ -227,6 +230,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenHelp = { nav.navigate(Routes.HELP) },
                 onOpenBackup = { nav.navigate(Routes.BACKUP) },
                 onOpenUpdates = { nav.navigate(Routes.UPDATES) },
+                onOpenDonate = { nav.navigate(Routes.DONATE) },
             )
         }
         composable(Routes.HELP) {
@@ -237,6 +241,9 @@ fun QtideNavHost(startOnboarding: Boolean) {
         }
         composable(Routes.UPDATES) {
             UpdatesScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.DONATE) {
+            DonateScreen(onBack = { nav.popBackStack() })
         }
         composable(
             Routes.DIAGNOSTICS_ROUTE,
