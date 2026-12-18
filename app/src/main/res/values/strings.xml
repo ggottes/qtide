@@ -289,8 +289,7 @@
     <string name="donate_hero_body">Qtide is free and ad-free. Crypto donations keep development going.</string>
     <string name="donate_section">Crypto donations</string>
     <string name="donate_network">Network: %1$s</string>
-    <string name="donate_empty">Donation addresses are being set up. Check back soon.</string>
-    <string name="donate_warning">Only send the listed coin on the shown network. Wrong network or coin transfers cannot be recovered.</string>
+    <string name="donate_warning">Only send on the network shown next to it. Transfers on the wrong network or coin cannot be recovered.</string>
     <string name="donate_footnote">Donations are voluntary and do not unlock any features. Thank you!</string>
 
     <!-- Updates -->
@@ -628,4 +627,6 @@
     <string name="diagnostics_reset_confirm_body">Request counts for this server run will be cleared. Uptime keeps running.</string>
     <string name="diagnostics_status_running">Running — 127.0.0.1:%1$d</string>
     <string name="diagnostics_share_report">Share report</string>
+    <string name="donate_address_hint">Tap an address box to copy it.</string>
+    <string name="donate_usdt_warning">Send only on the TRON (TRC-20) network; USDT on other networks will not reach this address.</string>
 </resources>

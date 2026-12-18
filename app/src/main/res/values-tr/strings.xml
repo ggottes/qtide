@@ -284,13 +284,12 @@
     <string name="backup_error_format">Geçerli bir Qtide yedek dosyası değil.</string>
 
     <!-- Bağış -->
-    <string name="donate_title">Qtide\'ı destekle</string>
-    <string name="donate_hero_title">Qtide\'ı destekle</string>
+    <string name="donate_title">Qtide\'yi destekle</string>
+    <string name="donate_hero_title">Qtide\'yi destekle</string>
     <string name="donate_hero_body">Qtide ücretsizdir ve reklam içermez. Kripto bağışlar geliştirmeyi sürdürür.</string>
     <string name="donate_section">Kripto bağışları</string>
     <string name="donate_network">Ağ: %1$s</string>
-    <string name="donate_empty">Bağış adresleri hazırlanıyor. Yakında tekrar bak.</string>
-    <string name="donate_warning">Yalnızca gösterilen ağda listelenen coini gönder. Yanlış ağ veya coin ile yapılan transferler kurtarılamaz.</string>
+    <string name="donate_warning">Yalnızca yanında yazan ağdan gönder. Yanlış ağ veya coin ile yapılan transferler kurtarılamaz.</string>
     <string name="donate_footnote">Bağışlar gönüllüdür ve hiçbir özelliğin kilidini açmaz. Teşekkürler!</string>
 
     <!-- Güncellemeler -->
@@ -628,4 +627,6 @@
     <string name="diagnostics_reset_confirm_body">Bu sunucu çalışmasının istek sayıları temizlenecek. Çalışma süresi işlemeye devam eder.</string>
     <string name="diagnostics_status_running">Çalışıyor — 127.0.0.1:%1$d</string>
     <string name="diagnostics_share_report">Raporu paylaş</string>
+    <string name="donate_address_hint">Adres kutusuna dokununca panoya kopyalanır.</string>
+    <string name="donate_usdt_warning">Yalnızca TRON (TRC-20) ağından gönder; diğer ağlardaki USDT bu adrese ulaşmaz.</string>
 </resources>

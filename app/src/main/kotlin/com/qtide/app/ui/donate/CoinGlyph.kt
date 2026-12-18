@@ -9,5 +9,11 @@ enum class CoinGlyph(@param:DrawableRes val iconRes: Int) {
     ETH(R.drawable.ic_coin_eth),
     USDT(R.drawable.ic_coin_usdt),
     SOL(R.drawable.ic_coin_sol),
-    LTC(R.drawable.ic_coin_ltc),
+    LTC(R.drawable.ic_coin_ltc);
+
+    companion object {
+        /** Matches a [DonationAsset.id] such as "btc"; returns null for unknown ids. */
+        fun forId(id: String): CoinGlyph? =
+            entries.firstOrNull { it.name.equals(id, ignoreCase = true) }
+    }
 }
