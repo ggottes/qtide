@@ -104,10 +104,8 @@ fun QtideNavHost(startOnboarding: Boolean) {
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenService = { nav.navigate(Routes.service(it)) },
-                onSignIn = { nav.navigate(Routes.signin(it)) },
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
-                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
                 onOpenDonate = { nav.navigate(Routes.DONATE) },
                 onRunAllTests = { nav.navigate(Routes.diagnostics(true)) },
                 onSelectTab = tabNavigate,

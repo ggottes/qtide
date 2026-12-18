@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -80,10 +80,20 @@ fun StatusPill(
                     trackColor = dot.copy(alpha = 0.24f),
                 )
             } else {
+                val halo = colors.halo
                 Box(
                     modifier = Modifier
                         .size(if (small) 7.dp else 8.dp)
-                        .background(dot, CircleShape),
+                        .drawBehind {
+                            if (halo > 0f) {
+                                drawCircle(
+                                    color = dot,
+                                    radius = size.minDimension / 2f + 3.dp.toPx(),
+                                    alpha = halo,
+                                )
+                            }
+                            drawCircle(color = dot)
+                        },
                 )
             }
             AnimatedContent(

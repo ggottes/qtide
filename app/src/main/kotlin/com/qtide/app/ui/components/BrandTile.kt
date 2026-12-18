@@ -3,6 +3,7 @@ package com.qtide.app.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,7 +44,11 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
     }
 }
 
-/** Tonal rounded tile holding a tinted brand glyph (services, target apps, sign-in rows). */
+/**
+ * Tonal rounded tile holding a tinted brand glyph (services, target apps, sign-in rows).
+ * Corner radius and glyph size follow the mockup tile scale: 32 dp → 10 dp / 18 dp glyph,
+ * 36 dp → 11 dp / 20 dp, 40 dp → 12 dp / 22 dp, 44 dp → 14 dp / 24 dp.
+ */
 @Composable
 fun BrandTile(
     glyph: BrandGlyph,
@@ -50,6 +56,20 @@ fun BrandTile(
     size: Dp = 48.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val shape: Shape = when {
+        size <= 32.dp -> RoundedCornerShape(10.dp)
+        size <= 36.dp -> RoundedCornerShape(11.dp)
+        size <= 40.dp -> RoundedCornerShape(12.dp)
+        size <= 44.dp -> RoundedCornerShape(14.dp)
+        else -> MaterialTheme.shapes.medium
+    }
+    val glyphSize: Dp = when {
+        size <= 32.dp -> 18.dp
+        size <= 36.dp -> 20.dp
+        size <= 40.dp -> 22.dp
+        size <= 44.dp -> 24.dp
+        else -> size * 0.55f
+    }
     val container: Color
     val content: Color
     when (glyph) {
@@ -80,7 +100,7 @@ fun BrandTile(
     }
     Surface(
         modifier = modifier.size(size),
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
         color = container,
         contentColor = content,
     ) {
@@ -88,7 +108,7 @@ fun BrandTile(
             Icon(
                 painter = painterResource(glyph.iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(size * 0.55f),
+                modifier = Modifier.size(glyphSize),
             )
         }
     }

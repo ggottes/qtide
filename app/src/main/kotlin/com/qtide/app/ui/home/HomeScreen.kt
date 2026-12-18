@@ -1,34 +1,37 @@
 package com.qtide.app.ui.home
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -38,71 +41,74 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
 import com.qtide.app.data.TargetApp
-import com.qtide.app.data.TargetApps
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
-import com.qtide.app.update.UpdateState
-import com.qtide.app.ui.components.ActionTile
+import com.qtide.app.ui.components.BrandGlyph
+import com.qtide.app.ui.components.BrandTile
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
-import com.qtide.app.ui.components.FlatRow
-import com.qtide.app.ui.components.InfoBanner
+import com.qtide.app.ui.components.PillButton
+import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
 import com.qtide.app.ui.components.SectionHeader
-import com.qtide.app.ui.components.ServiceRow
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatTile
 import com.qtide.app.ui.components.StatusPill
-import com.qtide.app.ui.components.TargetPickerSheet
+import com.qtide.app.ui.components.StatusTone
+import com.qtide.app.ui.components.TextActionButton
+import com.qtide.app.ui.components.accountStatusLabel
+import com.qtide.app.ui.components.accountTone
 import com.qtide.app.ui.components.formatBytes
-import com.qtide.app.ui.components.formatUptimeMinutes
+import com.qtide.app.ui.components.formatUptimeClock
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
-import com.qtide.app.ui.components.serverTone
 import com.qtide.app.ui.navigation.FloatingNavBar
 import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
+import com.qtide.core.server.ServerStatsSnapshot
 
 private const val DASH = "\u2014"
 
 /**
- * The Home root tab: server hero with uptime, info strips (account attention, notifications,
- * target setup), a 2×2 quick-action grid, flat service rows and the Support Qtide row.
- * Links, diagnostics and account removal live in Connections / service detail.
+ * The Home root tab (Mockup 1, phones 1-2): one server hero card with status pill, copyable
+ * IP chip, target logos, three live stats and a fixed Start/Stop + Run-all-tests action row;
+ * below it the connected services as flat rows and the Support Qtide card. Signed-out,
+ * needs-reauth and error services are not listed here (they live in the Services tab).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     onOpenService: (Service) -> Unit,
-    onSignIn: (Service) -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenUpdates: () -> Unit,
     onOpenDonate: () -> Unit,
     onRunAllTests: () -> Unit,
     onSelectTab: (RootTab) -> Unit,
@@ -110,29 +116,16 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val updateState by viewModel.updates.collectAsStateWithLifecycle()
-    val settingsRevision by viewModel.settings.revision.collectAsStateWithLifecycle()
-    val dismissedUpdate = remember(settingsRevision) { viewModel.settings.updateDismissedVersion }
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
-    var pickerOpen by remember { mutableStateOf(false) }
-    var scanTick by remember { mutableIntStateOf(0) }
-    val installed = remember(scanTick) { TargetApps.scan(context.packageManager) }
 
-    val linksCopiedMsg = stringResource(R.string.home_links_copied)
     val verifyOkMsg = stringResource(R.string.verify_all_done_ok)
-    val openFailedMsg = stringResource(R.string.connections_open_failed)
     val authoritative = context.applicationContext
 
     LaunchedEffect(Unit) { viewModel.refresh() }
-    LifecycleResumeEffect(Unit) {
-        scanTick += 1
-        // Recompute notification permission etc. after returning from system settings.
-        viewModel.refresh()
-        onPauseOrDispose { }
-    }
 
     fun runVerifyAll() {
         viewModel.verifyAll { _, failed ->
@@ -149,61 +142,16 @@ fun HomeScreen(
         }
     }
 
-    if (pickerOpen) {
-        TargetPickerSheet(
-            installed = installed,
-            initialSelected = state.selectedTargets,
-            onRescan = { scanTick += 1 },
-            onDismiss = { pickerOpen = false },
-            onSave = { selected ->
-                viewModel.setTargets(selected)
-                pickerOpen = false
-            },
-        )
-    }
-
-    val stats by viewModel.stats.collectAsStateWithLifecycle()
-    val running = state.server is ServerState.Running
-    val now = rememberNow(15_000L)
-    val uptimeMinutes = if (running) (stats.uptimeMs(now) / 60_000L).toFloat() else 0f
-    val animatedMinutes by animateFloatAsState(
-        targetValue = uptimeMinutes,
-        animationSpec = tween(400),
-        label = "uptimeMinutes",
-    )
-    val animatedRequests by animateFloatAsState(
-        targetValue = if (running) stats.totalRequests.toFloat() else 0f,
-        animationSpec = tween(400),
-        label = "requests",
-    )
-    val animatedBytes by animateFloatAsState(
-        targetValue = if (running) stats.bytesSent.toFloat() else 0f,
-        animationSpec = tween(400),
-        label = "bytesSent",
-    )
-    val uptimeText = if (running) formatUptimeMinutes(animatedMinutes.roundToInt()) else DASH
-    val requestsText = if (running) animatedRequests.roundToInt().toString() else DASH
-    val sentText = if (running) formatBytes(animatedBytes.roundToLong()) else DASH
-
-    val attention = Service.entries.filter {
-        val account = state.accounts[it]
-        account is AccountUiState.NeedsReauth || account is AccountUiState.Error
-    }
-    val attentionText = pluralStringResource(R.plurals.home_account_attention, attention.size, attention.size)
-    val connectedCount = Service.entries.count {
+    val server = state.server
+    val address = "127.0.0.1:${(server as? ServerState.Running)?.port ?: LinkFactory.DEFAULT_PORT}"
+    val selectedTargets = TargetApp.entries.filter { it in state.selectedTargets }
+    val connected = Service.entries.filter {
         val account = state.accounts[it]
         account is AccountUiState.SignedIn || account is AccountUiState.Checking
     }
     val verifyingAny = state.verifying.isNotEmpty()
+    val canVerify = connected.isNotEmpty() && !verifyingAny
 
-    val primaryInstalled: TargetApp? = remember(installed, state.selectedTargets) {
-        val candidates = if (state.selectedTargets.isNotEmpty()) {
-            TargetApp.entries.filter { it in state.selectedTargets }
-        } else {
-            TargetApp.entries
-        }
-        candidates.firstOrNull { installed[it] != null }
-    }
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -229,198 +177,52 @@ fun HomeScreen(
         ) {
             StaggeredAppear(index = 0) {
                 ServerHero(
-                    server = state.server,
-                    selectedTargets = state.selectedTargets,
-                    uptimeText = uptimeText,
-                    requestsText = requestsText,
-                    sentText = sentText,
+                    server = server,
+                    address = address,
+                    selectedTargets = selectedTargets,
+                    stats = stats,
+                    onCopyAddress = { copyAction.copy(address, address) },
                     onStart = { viewModel.startServer() },
                     onStop = { viewModel.stopServer() },
                     onRetry = { viewModel.startServer() },
-                )
-            }
-
-            val updateVersion = when (val s = updateState) {
-                is UpdateState.Available -> s.info.version
-                is UpdateState.Downloading -> s.info.version
-                is UpdateState.Downloaded -> s.info.version
-                else -> null
-            }
-            AnimatedVisibility(
-                visible = updateVersion != null && updateVersion != dismissedUpdate,
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
-            ) {
-                InfoBanner(
-                    text = stringResource(R.string.home_update_banner, updateVersion.orEmpty()),
-                    tone = com.qtide.app.ui.components.BannerTone.INFO,
-                    iconRes = R.drawable.ic_symbol_download,
-                    actionLabel = stringResource(R.string.updates_see),
-                    onAction = onOpenUpdates,
-                    onDismiss = { viewModel.settings.updateDismissedVersion = updateVersion },
-                    dismissContentDescription = stringResource(R.string.updates_dismiss),
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            AnimatedVisibility(
-                visible = attention.isNotEmpty(),
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
-            ) {
-                InfoBanner(
-                    text = attentionText,
-                    tone = com.qtide.app.ui.components.BannerTone.WARNING,
-                    iconRes = R.drawable.ic_symbol_warning,
-                    actionLabel = stringResource(R.string.home_verify_short),
-                    onAction = { runVerifyAll() },
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            AnimatedVisibility(
-                visible = !state.notificationsAllowed,
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
-            ) {
-                InfoBanner(
-                    text = stringResource(R.string.home_notifications_off),
-                    tone = com.qtide.app.ui.components.BannerTone.WARNING,
-                    iconRes = R.drawable.ic_symbol_notifications,
-                    actionLabel = stringResource(R.string.home_notifications_open_action),
-                    onAction = {
-                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        runCatching { context.startActivity(intent) }
-                    },
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            AnimatedVisibility(
-                visible = state.selectedTargets.isEmpty(),
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-                exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
-            ) {
-                InfoBanner(
-                    text = stringResource(R.string.home_setup_strip_text),
-                    tone = com.qtide.app.ui.components.BannerTone.INFO,
-                    iconRes = R.drawable.ic_symbol_apps,
-                    actionLabel = stringResource(R.string.home_setup_strip_action),
-                    onAction = { pickerOpen = true },
-                    modifier = Modifier.padding(top = 8.dp),
+                    onRunAllTests = onRunAllTests,
                 )
             }
 
             StaggeredAppear(index = 1) {
-                SectionHeader(title = stringResource(R.string.home_quick_actions))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ActionTile(
-                        label = stringResource(R.string.home_copy_links),
-                        iconRes = R.drawable.ic_symbol_link,
-                        onClick = {
-                            val targets = if (state.selectedTargets.isEmpty()) {
-                                TargetApp.entries.toList()
-                            } else {
-                                TargetApp.entries.filter { it in state.selectedTargets }
-                            }
-                            val lines = buildList {
-                                targets.forEachIndexed { targetIndex, target ->
-                                    if (targetIndex > 0) add("")
-                                    add(target.label)
-                                    Service.entries.forEach { service ->
-                                        val links = LinkFactory.serviceLinks(state.pathKey, service)
-                                        when (target) {
-                                            TargetApp.MOCHY -> add(links.mochy)
-                                            TargetApp.BITCHORD -> {
-                                                add(links.bitchord)
-                                                add(links.shareCode)
-                                            }
-                                            TargetApp.LASTWAVE -> add(links.lastwave)
-                                        }
-                                    }
-                                }
-                            }
-                            copyAction.copyWithMessage(lines.joinToString("\n"), linksCopiedMsg)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    ActionTile(
-                        label = primaryInstalled?.let {
-                            stringResource(R.string.home_open_target, it.label)
-                        } ?: stringResource(R.string.home_open_app),
-                        iconRes = R.drawable.ic_symbol_open_in_new,
-                        onClick = {
-                            val target = primaryInstalled ?: return@ActionTile
-                            val ok = runCatching {
-                                val intent = TargetApps.opener(context.packageManager, target)
-                                    ?: error("not installed")
-                                context.startActivity(intent)
-                            }.isSuccess
-                            if (!ok) copyAction.showMessage(openFailedMsg)
-                        },
-                        enabled = primaryInstalled != null,
-                        supporting = if (primaryInstalled == null) {
-                            stringResource(R.string.home_no_target_installed)
-                        } else {
-                            null
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ActionTile(
-                        label = stringResource(R.string.home_verify_all),
-                        iconRes = R.drawable.ic_symbol_verified_user,
-                        onClick = { runVerifyAll() },
-                        enabled = connectedCount > 0 && !verifyingAny,
-                        loading = verifyingAny,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ActionTile(
-                        label = stringResource(R.string.home_run_all_tests),
-                        iconRes = R.drawable.ic_symbol_science,
-                        onClick = onRunAllTests,
-                        enabled = running,
-                        supporting = if (!running) stringResource(R.string.home_start_server_first) else null,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            StaggeredAppear(index = 2) {
-                SectionHeader(title = stringResource(R.string.home_services_section))
-                val services = Service.entries
-                services.forEachIndexed { index, service ->
-                    ServiceRow(
+                SectionHeader(
+                    title = stringResource(R.string.home_services_section),
+                    action = {
+                        TextActionButton(
+                            text = stringResource(R.string.home_verify_all),
+                            onClick = { runVerifyAll() },
+                            iconRes = R.drawable.ic_symbol_verified,
+                            enabled = canVerify,
+                            loading = verifyingAny,
+                        )
+                    },
+                )
+                connected.forEachIndexed { index, service ->
+                    ConnectedServiceRow(
                         service = service,
                         account = state.accounts[service] ?: AccountUiState.SignedOut,
-                        onClick = { onOpenService(service) },
-                        onSignIn = { onSignIn(service) },
                         verifying = service in state.verifying,
+                        onClick = { onOpenService(service) },
                     )
-                    if (index < services.lastIndex) {
-                        HorizontalDivider()
+                    if (index < connected.lastIndex) {
+                        QtideDivider()
                     }
                 }
             }
 
-            StaggeredAppear(index = 3) {
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                FlatRow(
-                    title = stringResource(R.string.donate_title),
-                    iconRes = R.drawable.ic_symbol_favorite,
-                    trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            StaggeredAppear(index = 2) {
+                SupportCard(
                     onClick = onOpenDonate,
+                    modifier = Modifier.padding(top = 10.dp),
                 )
-                Spacer(Modifier.height(32.dp))
             }
+
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -428,125 +230,375 @@ fun HomeScreen(
 @Composable
 private fun ServerHero(
     server: ServerState,
-    selectedTargets: Set<TargetApp>,
-    uptimeText: String,
-    requestsText: String,
-    sentText: String,
+    address: String,
+    selectedTargets: List<TargetApp>,
+    stats: ServerStatsSnapshot,
+    onCopyAddress: () -> Unit,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onRetry: () -> Unit,
+    onRunAllTests: () -> Unit,
+) {
+    val running = server is ServerState.Running
+    EmphasizedCard(tone = EmphasizedTone.HERO) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AnimatedContent(
+                targetState = server,
+                transitionSpec = {
+                    (fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.96f)) togetherWith
+                        (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.98f))
+                },
+                label = "serverState",
+            ) { current ->
+                StatusPill(
+                    text = heroPillText(current),
+                    tone = heroPillTone(current),
+                    loading = current is ServerState.Starting,
+                )
+            }
+            val detail = when (server) {
+                is ServerState.PortBusy -> stringResource(R.string.notification_text_port_busy, server.port)
+                is ServerState.Error -> server.message
+                else -> null
+            }
+            if (detail != null) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        IpChip(address = address, running = running, onClick = onCopyAddress)
+
+        if (selectedTargets.isNotEmpty()) {
+            TargetTiles(targets = selectedTargets, running = running)
+        }
+
+        QtideDivider(modifier = Modifier.padding(vertical = 2.dp))
+
+        HeroStats(stats = stats, running = running)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            HeroPrimaryAction(
+                server = server,
+                onStart = onStart,
+                onStop = onStop,
+                onRetry = onRetry,
+            )
+            PillButton(
+                text = stringResource(R.string.home_run_all_tests),
+                onClick = onRunAllTests,
+                modifier = Modifier.weight(1f),
+                variant = ButtonVariant.OUTLINE,
+                iconRes = R.drawable.ic_symbol_science,
+                enabled = running,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroPrimaryAction(
+    server: ServerState,
     onStart: () -> Unit,
     onStop: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    EmphasizedCard(tone = EmphasizedTone.HERO) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                AnimatedContent(
-                    targetState = server,
-                    transitionSpec = {
-                        (fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.96f)) togetherWith
-                            (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.98f))
-                    },
-                    label = "serverState",
-                ) { current ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        StatusPill(
-                            text = heroPillText(current),
-                            tone = serverTone(current),
-                            loading = current is ServerState.Starting,
-                        )
-                        when (current) {
-                            is ServerState.Running -> {
-                                Text(
-                                    text = "127.0.0.1:${current.port}",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                Text(
-                                    text = servingLine(selectedTargets),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            is ServerState.PortBusy -> Text(
-                                text = stringResource(R.string.notification_text_port_busy, current.port),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            is ServerState.Error -> Text(
-                                text = current.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            ServerState.Stopped, ServerState.Starting -> Unit
-                        }
-                    }
-                }
-            }
-            when (server) {
-                is ServerState.Running -> FilledTonalButton(
-                    onClick = onStop,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_symbol_stop),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.stop))
-                }
-                is ServerState.PortBusy, is ServerState.Error -> FilledTonalButton(
-                    onClick = onRetry,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Text(stringResource(R.string.home_retry))
-                }
-                ServerState.Stopped, ServerState.Starting -> Unit
-            }
-        }
+    val modifier = Modifier.widthIn(min = 104.dp)
+    when (server) {
+        is ServerState.Running -> PillButton(
+            text = stringResource(R.string.stop),
+            onClick = onStop,
+            modifier = modifier,
+            iconRes = R.drawable.ic_symbol_stop,
+        )
+        ServerState.Stopped -> PillButton(
+            text = stringResource(R.string.start),
+            onClick = onStart,
+            modifier = modifier,
+            iconRes = R.drawable.ic_symbol_play_arrow,
+        )
+        ServerState.Starting -> PillButton(
+            text = stringResource(R.string.start),
+            onClick = onStart,
+            modifier = modifier,
+            iconRes = R.drawable.ic_symbol_play_arrow,
+            enabled = false,
+            loading = true,
+        )
+        is ServerState.PortBusy, is ServerState.Error -> PillButton(
+            text = stringResource(R.string.home_retry),
+            onClick = onRetry,
+            modifier = modifier,
+        )
+    }
+}
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+@Composable
+private fun IpChip(
+    address: String,
+    running: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    val textColor by animateColorAsState(
+        targetValue = if (running) scheme.onSurface else scheme.onSurfaceVariant,
+        animationSpec = tween(250),
+        label = "ipChipText",
+    )
+    val glyphContainer by animateColorAsState(
+        targetValue = if (running) scheme.primaryContainer else scheme.surfaceContainerHighest,
+        animationSpec = tween(250),
+        label = "ipChipGlyphContainer",
+    )
+    val glyphContent by animateColorAsState(
+        targetValue = if (running) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        animationSpec = tween(250),
+        label = "ipChipGlyphContent",
+    )
+    val copyLabel = stringResource(R.string.home_copy_address)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(scheme.surfaceContainerLowest)
+            .border(1.dp, scheme.outlineVariant, shape)
+            .clickable(onClickLabel = copyLabel, role = Role.Button, onClick = onClick)
+            .padding(start = 16.dp, top = 4.dp, end = 5.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = address,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp,
+                fontFeatureSettings = "tnum",
+            ),
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .background(glyphContainer, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            StatTile(
-                label = stringResource(R.string.home_stat_uptime),
-                value = uptimeText,
-                modifier = Modifier.weight(1f),
+            Icon(
+                painter = painterResource(R.drawable.ic_symbol_content_copy),
+                contentDescription = null,
+                tint = glyphContent,
+                modifier = Modifier.size(18.dp),
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                StatTile(label = stringResource(R.string.home_stat_requests), value = requestsText)
-                StatTile(label = stringResource(R.string.home_stat_sent), value = sentText)
-            }
         }
+    }
+}
 
-        if (server is ServerState.Stopped) {
-            Button(
-                onClick = onStart,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_symbol_play_arrow),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.home_server_start))
+@Composable
+private fun TargetTiles(
+    targets: List<TargetApp>,
+    running: Boolean,
+) {
+    val dim by animateFloatAsState(
+        targetValue = if (running) 1f else 0.55f,
+        animationSpec = tween(250),
+        label = "targetTilesAlpha",
+    )
+    val names = targets.joinToString(", ") { it.label }
+    Row(
+        modifier = Modifier
+            .alpha(dim)
+            .semantics { contentDescription = names },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        targets.forEach { target ->
+            BrandTile(glyph = BrandGlyph.of(target), size = 36.dp)
+        }
+    }
+}
+
+@Composable
+private fun HeroStats(
+    stats: ServerStatsSnapshot,
+    running: Boolean,
+) {
+    // The one-second tick lives in this leaf so only the three stats recompose each second.
+    val now = rememberNow(1_000L, enabled = running)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        StatTile(
+            label = stringResource(R.string.home_stat_uptime),
+            value = if (running) formatUptimeClock(stats.uptimeMs(now)) else DASH,
+            modifier = Modifier.weight(1.3f),
+            dimmed = !running,
+        )
+        StatTile(
+            label = stringResource(R.string.home_stat_requests),
+            value = if (running) stats.totalRequests.toString() else DASH,
+            modifier = Modifier.weight(1f),
+            dimmed = !running,
+        )
+        StatTile(
+            label = stringResource(R.string.home_stat_sent),
+            value = if (running) formatBytes(stats.bytesSent) else DASH,
+            modifier = Modifier.weight(1f),
+            dimmed = !running,
+        )
+    }
+}
+
+@Composable
+private fun ConnectedServiceRow(
+    service: Service,
+    account: AccountUiState,
+    verifying: Boolean,
+    onClick: () -> Unit,
+) {
+    val checking = account is AccountUiState.Checking
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BrandTile(glyph = BrandGlyph.of(service), size = 40.dp)
+        Text(
+            text = service.brandName,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        StatusPill(
+            text = accountStatusLabel(account),
+            tone = accountTone(account),
+            loading = checking || verifying,
+            small = true,
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_symbol_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun SupportCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = tween(150),
+        label = "supportCardScale",
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
+            .clip(RoundedCornerShape(24.dp))
+            .background(scheme.tertiaryContainer)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(start = 16.dp, top = 14.dp, end = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(scheme.onTertiaryContainer.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_symbol_favorite),
+                contentDescription = null,
+                tint = scheme.onTertiaryContainer,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.home_support_title),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight(650),
+                    lineHeight = 19.5.sp,
+                ),
+                color = scheme.onTertiaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.home_support_sub),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                ),
+                color = scheme.onTertiaryContainer.copy(alpha = 0.85f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .height(40.dp)
+                .clip(CircleShape)
+                .background(scheme.onTertiaryContainer)
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.home_support_cta),
+                fontSize = 13.sp,
+                fontWeight = FontWeight(650),
+                lineHeight = 16.sp,
+                color = scheme.tertiaryContainer,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -559,14 +611,8 @@ private fun heroPillText(state: ServerState): String = when (state) {
     is ServerState.PortBusy, is ServerState.Error -> stringResource(R.string.home_server_error_pill)
 }
 
-@Composable
-private fun servingLine(targets: Set<TargetApp>): String {
-    if (targets.isEmpty()) return stringResource(R.string.home_serving_none)
-    val names = TargetApp.entries.filter { it in targets }.map { it.label }
-    if (names.isEmpty()) return stringResource(R.string.home_serving_none)
-    val joined = when (names.size) {
-        1 -> names[0]
-        else -> names.dropLast(1).joinToString(", ") + " & " + names.last()
-    }
-    return stringResource(R.string.home_serving, joined)
+private fun heroPillTone(state: ServerState): StatusTone = when (state) {
+    is ServerState.Running -> StatusTone.RUNNING
+    ServerState.Starting -> StatusTone.STARTING
+    ServerState.Stopped, is ServerState.PortBusy, is ServerState.Error -> StatusTone.ERROR
 }

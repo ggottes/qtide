@@ -10,11 +10,17 @@ import androidx.compose.ui.res.stringResource
 import com.qtide.app.R
 import kotlinx.coroutines.delay
 
-/** Wall-clock millis that refreshes on an interval so relative labels stay current. */
+/**
+ * Wall-clock millis that refreshes on an interval so relative labels stay current.
+ * Pass [enabled] = false to freeze the clock (e.g. an uptime ticker while the server is off);
+ * the value snaps to the current time again when it is re-enabled.
+ */
 @Composable
-fun rememberNow(intervalMs: Long = 30_000L): Long {
+fun rememberNow(intervalMs: Long = 30_000L, enabled: Boolean = true): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(intervalMs) {
+    LaunchedEffect(intervalMs, enabled) {
+        if (!enabled) return@LaunchedEffect
+        now = System.currentTimeMillis()
         while (true) {
             delay(intervalMs)
             now = System.currentTimeMillis()

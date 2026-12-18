@@ -65,41 +65,23 @@
     <string name="server_state_error">Hata: %1$s</string>
     <string name="home_server_running">Sunucu çalışıyor</string>
     <string name="home_server_error_pill">Sunucu hatası</string>
-    <string name="home_server_start">Sunucuyu başlat</string>
     <string name="home_retry">Tekrar dene</string>
-    <string name="home_serving">%1$s için hizmet veriyor</string>
-    <string name="home_serving_none">Hedef uygulama seçilmedi</string>
     <string name="home_stat_uptime">Çalışma süresi</string>
     <string name="home_stat_requests">İstek</string>
     <string name="home_stat_sent">Gönderilen</string>
-    <plurals name="home_account_attention">
-        <item quantity="one">%d hesap için dikkat gerekiyor</item>
-        <item quantity="other">%d hesap için dikkat gerekiyor</item>
-    </plurals>
-    <string name="home_notifications_off">Bildirimler kapalı</string>
-    <string name="home_notifications_open_action">Aç</string>
-    <string name="home_setup_strip_text">Kullandığın uygulamaları seç</string>
-    <string name="home_setup_strip_action">Seç</string>
-    <string name="home_quick_actions">Hızlı işlemler</string>
-    <string name="home_copy_links">Linkleri kopyala</string>
-    <string name="home_links_copied">Linkler kopyalandı</string>
-    <string name="home_open_app">Uygulamayı aç</string>
-    <string name="home_open_target">%1$s uygulamasını aç</string>
-    <string name="home_no_target_installed">Hedef uygulama yüklü değil</string>
     <string name="home_verify_all">Tümünü doğrula</string>
-    <string name="home_verify_short">Doğrula</string>
     <string name="verify_all_done_ok">Tüm hesaplar doğrulandı</string>
     <plurals name="verify_all_done_attention">
         <item quantity="one">%d hesap için dikkat gerekiyor</item>
         <item quantity="other">%d hesap için dikkat gerekiyor</item>
     </plurals>
     <string name="home_run_all_tests">Tüm testleri çalıştır</string>
-    <string name="home_start_server_first">Önce sunucuyu başlat</string>
     <string name="home_services_section">Servisler</string>
     <string name="home_sign_in">Giriş yap</string>
-    <string name="home_mochy_link">Mochy linki</string>
-    <string name="home_bitchord_link">BitChord linki</string>
-    <string name="home_lastwave_link">LastWave linki</string>
+    <string name="home_support_title">Qtide\'ı destekle</string>
+    <string name="home_support_sub">Bağış yaparak geliştirmeye destek ol</string>
+    <string name="home_support_cta">Bağış yap</string>
+    <string name="home_copy_address">Adresi kopyala</string>
     <string name="home_share_code">Paylaşım kodu</string>
     <string name="home_diagnostics_button">Tanılama</string>
     <string name="home_remove_account">Hesabı kaldır</string>
@@ -354,9 +336,6 @@
     <string name="updates_whats_new">Yenilikler</string>
     <string name="updates_no_notes">Sürüm notu yok.</string>
     <string name="updates_view_on_github">Sürümü GitHub\'da gör</string>
-    <string name="updates_see">Gör</string>
-    <string name="updates_dismiss">Kapat</string>
-    <string name="home_update_banner">Güncelleme var · v%1$s</string>
     <string name="settings_update_available_row">Güncelleme var · v%1$s</string>
     <string name="settings_update_current_row">Geçerli %1$s · %2$s</string>
 

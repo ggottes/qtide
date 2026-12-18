@@ -15,10 +15,15 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.qtide.app.R
+
+/** Resolved success/running roles for the active light or dark theme (see [SuccessRoles]). */
+internal val LocalSuccessRoles = staticCompositionLocalOf { QtideLightSuccess }
 
 /** User-selectable appearance mode stored under `theme_mode`. */
 enum class ThemeMode(val key: String, @param:StringRes val labelRes: Int) {
@@ -69,13 +74,15 @@ fun QtideTheme(
         }
     }
 
+    val successRoles = if (darkTheme) QtideDarkSuccess else QtideLightSuccess
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
         shapes = QtideShapes,
         typography = QtideTypography,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalSuccessRoles provides successRoles, content = content)
+    }
 }
 
 private tailrec fun Context.findQtideActivity(): ComponentActivity? = when (this) {

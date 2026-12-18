@@ -3,7 +3,34 @@ package com.qtide.app.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+
+/**
+ * Semantic "success / running" roles that Material 3 does not define (Qtide 1.3.2 mockup
+ * `--success*` tokens): green capsule, its content and the status dot with its halo.
+ */
+@Immutable
+data class SuccessRoles(
+    val success: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val successDot: Color,
+)
+
+internal val QtideLightSuccess = SuccessRoles(
+    success = Color(0xFF1B7A4B),
+    successContainer = Color(0xFFC2F2D9),
+    onSuccessContainer = Color(0xFF00311C),
+    successDot = Color(0xFF1B8A52),
+)
+
+internal val QtideDarkSuccess = SuccessRoles(
+    success = Color(0xFF86DBAE),
+    successContainer = Color(0xFF0B3D26),
+    onSuccessContainer = Color(0xFFB7F5D2),
+    successDot = Color(0xFF5FD394),
+)
 
 /**
  * Qtide brand palette in the Material 3 Expressive spirit: a violet primary, a teal

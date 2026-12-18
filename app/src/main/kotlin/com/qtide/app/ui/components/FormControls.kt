@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,11 +33,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.qtide.app.R
 
-/** Section title inside a page column; marked as a heading for TalkBack navigation. */
+/**
+ * Section title inside a page column (mockup `.sec`): 15 sp SemiBold over a 44 dp row with a
+ * 4 dp start inset, optional trailing action and 14/2 dp vertical spacing. Marked as a heading
+ * for TalkBack navigation.
+ */
 @Composable
 fun SectionHeader(
     title: String,
@@ -46,13 +53,19 @@ fun SectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 24.dp, bottom = 8.dp),
+            .padding(top = 14.dp, bottom = 2.dp)
+            .defaultMinSize(minHeight = 44.dp)
+            .padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight(650),
+                letterSpacing = 0.1.sp,
+            ),
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },

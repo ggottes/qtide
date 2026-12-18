@@ -65,41 +65,23 @@
     <string name="server_state_error">Error: %1$s</string>
     <string name="home_server_running">Server running</string>
     <string name="home_server_error_pill">Server error</string>
-    <string name="home_server_start">Start server</string>
     <string name="home_retry">Try again</string>
-    <string name="home_serving">Serving %1$s</string>
-    <string name="home_serving_none">No target app selected</string>
     <string name="home_stat_uptime">Uptime</string>
     <string name="home_stat_requests">Requests</string>
     <string name="home_stat_sent">Sent</string>
-    <plurals name="home_account_attention">
-        <item quantity="one">%d account needs attention</item>
-        <item quantity="other">%d accounts need attention</item>
-    </plurals>
-    <string name="home_notifications_off">Notifications are off</string>
-    <string name="home_notifications_open_action">Open</string>
-    <string name="home_setup_strip_text">Choose the apps you use</string>
-    <string name="home_setup_strip_action">Select</string>
-    <string name="home_quick_actions">Quick actions</string>
-    <string name="home_copy_links">Copy links</string>
-    <string name="home_links_copied">Links copied</string>
-    <string name="home_open_app">Open app</string>
-    <string name="home_open_target">Open %1$s</string>
-    <string name="home_no_target_installed">No target app installed</string>
     <string name="home_verify_all">Verify all</string>
-    <string name="home_verify_short">Verify</string>
     <string name="verify_all_done_ok">All accounts verified</string>
     <plurals name="verify_all_done_attention">
         <item quantity="one">%d account needs attention</item>
         <item quantity="other">%d accounts need attention</item>
     </plurals>
     <string name="home_run_all_tests">Run all tests</string>
-    <string name="home_start_server_first">Start the server first</string>
     <string name="home_services_section">Services</string>
     <string name="home_sign_in">Sign in</string>
-    <string name="home_mochy_link">Mochy link</string>
-    <string name="home_bitchord_link">BitChord link</string>
-    <string name="home_lastwave_link">LastWave link</string>
+    <string name="home_support_title">Support Qtide</string>
+    <string name="home_support_sub">Support development with a donation</string>
+    <string name="home_support_cta">Donate</string>
+    <string name="home_copy_address">Copy address</string>
     <string name="home_share_code">Share code</string>
     <string name="home_diagnostics_button">Diagnostics</string>
     <string name="home_remove_account">Remove account</string>
@@ -354,9 +336,6 @@
     <string name="updates_whats_new">What\'s new</string>
     <string name="updates_no_notes">No release notes.</string>
     <string name="updates_view_on_github">View release on GitHub</string>
-    <string name="updates_see">See</string>
-    <string name="updates_dismiss">Dismiss</string>
-    <string name="home_update_banner">Update available · v%1$s</string>
     <string name="settings_update_available_row">Update available · v%1$s</string>
     <string name="settings_update_current_row">Current %1$s · %2$s</string>
 

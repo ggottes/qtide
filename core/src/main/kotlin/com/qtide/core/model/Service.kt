@@ -4,25 +4,31 @@ package com.qtide.core.model
 enum class Service(
     val slug: String,
     val manifestId: String,
+    /** Plugin/manifest name ("Qtide Deezer") used in exported manifests and account labels. */
     val displayName: String,
+    /** Brand name shown in the UI ("Deezer", "Qobuz", "Tidal"); never translated. */
+    val brandName: String,
     val description: String,
 ) {
     DEEZER(
         slug = "deezer",
         manifestId = "qtide-deezer",
         displayName = "Qtide Deezer",
+        brandName = "Deezer",
         description = "Deezer: your own account, FLAC on a HiFi plan",
     ),
     QOBUZ(
         slug = "qobuz",
         manifestId = "qtide-qobuz",
         displayName = "Qtide Qobuz",
+        brandName = "Qobuz",
         description = "Qobuz: your own account, Hi-Res and CD FLAC",
     ),
     TIDAL(
         slug = "tidal",
         manifestId = "qtide-tidal",
         displayName = "Qtide Tidal",
+        brandName = "Tidal",
         description = "Tidal: your own account, Hi-Res, CD and Dolby Atmos",
     );
 

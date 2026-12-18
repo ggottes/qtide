@@ -15,7 +15,6 @@ import com.qtide.app.server.ServiceRegistry
 import com.qtide.app.service.ServerController
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.AppState
-import com.qtide.app.update.UpdateState
 import com.qtide.core.model.Service
 import com.qtide.core.server.ServerStatsSnapshot
 import kotlinx.coroutines.CancellationException
@@ -45,9 +44,6 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Live server statistics (uptime, request count, bytes sent) shown in the Home hero. */
     val stats: StateFlow<ServerStatsSnapshot> = container.serverStats.state
-
-    /** Update check / download state shown by the Home update banner. */
-    val updates: StateFlow<UpdateState> get() = container.updates.state
 
     private val registry by lazy { ServiceRegistry.productionBackends(container.secretSource) }
 
@@ -212,10 +208,6 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restartServer() {
         ServerController.restart(getApplication())
-    }
-
-    fun hideSetupCard() {
-        settings.connectionsOnboarded = true
     }
 
     /** Persists the target-app selection from the picker sheet. */
