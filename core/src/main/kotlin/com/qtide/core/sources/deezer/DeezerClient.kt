@@ -98,11 +98,11 @@ class DeezerClient(
         val raw = try {
             DeezerDownloader.download(http, picked.url)
         } catch (e: IOException) {
-            lastReason = "Deezer dosyası indirilemedi (bağlantı hatası)"
+            lastReason = "Deezer file could not be downloaded (connection error)"
             throw ServiceException("upstream_error", 502, cause = e)
         }
         if (raw == null) {
-            lastReason = "Deezer dosyası inmedi (bağlantı boş döndü)"
+            lastReason = "Deezer file was not downloaded (connection returned empty)"
             throw ServiceException("upstream_error", 502)
         }
         val took = System.currentTimeMillis() - startedAt
@@ -138,10 +138,10 @@ class DeezerClient(
         val file = try {
             DeezerDownloader.downloadToFile(http, picked.url, target, decryptKey)
         } catch (e: IOException) {
-            lastReason = "Deezer dosyası indirilemedi (bağlantı hatası)"
+            lastReason = "Deezer file could not be downloaded (connection error)"
             throw ServiceException("upstream_error", 502, cause = e)
         } ?: run {
-            lastReason = "Deezer dosyası inmedi (bağlantı boş döndü)"
+            lastReason = "Deezer file was not downloaded (connection returned empty)"
             throw ServiceException("upstream_error", 502)
         }
         val took = System.currentTimeMillis() - startedAt
@@ -262,7 +262,7 @@ class DeezerClient(
             val licence = try {
                 DeezerAuth.licence(http, active.licenseToken, trackToken, format)
             } catch (e: IOException) {
-                lastReason = "Deezer lisans çağrısına ulaşılamadı"
+                lastReason = "Deezer licence call could not be reached"
                 throw ServiceException("upstream_error", 502, cause = e)
             }
             when (licence) {

@@ -42,7 +42,7 @@ import com.qtide.app.data.TargetApp
 
 /**
  * Bottom sheet for choosing which target apps Qtide prepares links for. Installed apps are
- * listed first with their real icon; missing ones stay selectable under "Yüklü değil". Shared
+ * listed first with their real icon; missing ones stay selectable under "Not installed". Shared
  * by the Home/Settings shortcut and the onboarding target step.
  */
 @OptIn(ExperimentalMaterial3Api::class)

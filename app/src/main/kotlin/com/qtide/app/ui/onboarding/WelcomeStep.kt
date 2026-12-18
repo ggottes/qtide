@@ -23,7 +23,7 @@ import com.qtide.app.R
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 
-/** Step 0: intro, privacy note and a small brand row; the primary "Başla" sits in the footer. */
+/** Step 0: intro, privacy note and a small brand row; the primary "Get started" sits in the footer. */
 @Composable
 fun WelcomeStep(modifier: Modifier = Modifier) {
     var privacyOpen by remember { mutableStateOf(false) }

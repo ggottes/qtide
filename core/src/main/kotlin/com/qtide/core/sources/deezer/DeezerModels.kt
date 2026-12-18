@@ -37,24 +37,100 @@ enum class DeezerLoginStage {
     ARL_FETCH,
 }
 
+/** Structured reason of a failed Deezer sign-in; the app maps it to localized resources. */
+enum class DeezerFailure {
+    AUTH_PAGE_HTTP,
+    NO_SESSION_COOKIE,
+    BAD_CREDENTIALS,
+    PASSWORD_CHECK_HTTP,
+    PASSWORD_RESPONSE_UNREADABLE,
+    ARL_HTTP,
+    ARL_NOT_RETURNED,
+    ARL_MISSING,
+    CODE_150,
+    CAPTCHA,
+    PASSWORD_REFUSED_CODE,
+    PASSWORD_REFUSED,
+    REDIRECT_UNEXPECTED,
+    TOO_MANY_REDIRECTS,
+    UNSAFE_REDIRECT,
+    DNS_FAILED,
+    TIMEOUT,
+    TLS_FAILED,
+    CONNECT_FAILED,
+    NETWORK_FAILED,
+    RATE_LIMITED,
+    BOT_CHALLENGE,
+    UNEXPECTED,
+}
+
 /** Outcome of the email + password sign-in flow. Never carries the password or its hash. */
 sealed interface DeezerLoginResult {
     data class Ok(val arl: String) : DeezerLoginResult
 
     /**
-     * Safe refusal: [message] is a fixed Turkish text, [code] is only a Deezer error code or
-     * an HTTP status, and [exception] is only an exception class name. URLs, bodies and
-     * account values never appear here.
+     * Safe refusal: [reason] is a structured failure kind, [code] is only a Deezer error code
+     * or an HTTP status, and [exception] is only an exception class name. URLs, bodies and
+     * account values never appear here. [message] is a fixed English diagnostic text; the app
+     * localizes [reason] itself.
      */
     data class Failed(
-        val message: String,
+        val reason: DeezerFailure,
         val stage: DeezerLoginStage = DeezerLoginStage.PASSWORD_CHECK,
         val code: String? = null,
         val retryable: Boolean = false,
         val captcha: Boolean = false,
         val webFallbackSuggested: Boolean = false,
         val exception: String? = null,
-    ) : DeezerLoginResult
+    ) : DeezerLoginResult {
+        val message: String
+            get() {
+                val stageText = stageText(stage)
+                return when (reason) {
+                    DeezerFailure.AUTH_PAGE_HTTP -> "Deezer login page did not respond (HTTP ${code.orEmpty()})."
+                    DeezerFailure.NO_SESSION_COOKIE -> "Deezer did not provide a session cookie. Try again."
+                    DeezerFailure.BAD_CREDENTIALS -> "Incorrect email or password."
+                    DeezerFailure.PASSWORD_CHECK_HTTP -> "Deezer refused the sign-in (HTTP ${code.orEmpty()})."
+                    DeezerFailure.PASSWORD_RESPONSE_UNREADABLE -> "Could not read Deezer's sign-in response. Try again."
+                    DeezerFailure.ARL_HTTP -> "Deezer token call did not respond (HTTP ${code.orEmpty()})."
+                    DeezerFailure.ARL_NOT_RETURNED ->
+                        if (code != null) {
+                            "Deezer did not return a token (code $code). Try signing in from the Deezer page."
+                        } else {
+                            "Deezer did not return a token. Try signing in from the Deezer page."
+                        }
+                    DeezerFailure.ARL_MISSING -> "Deezer did not return an ARL. Try signing in from the Deezer page."
+                    DeezerFailure.CODE_150 -> "Deezer refused the sign-in (code 150)."
+                    DeezerFailure.CAPTCHA ->
+                        "Deezer asked for verification (captcha). Try signing in from the Deezer page or with an ARL."
+                    DeezerFailure.PASSWORD_REFUSED_CODE -> "Deezer refused the sign-in (code ${code.orEmpty()})."
+                    DeezerFailure.PASSWORD_REFUSED -> "Deezer rejected the email or password."
+                    DeezerFailure.REDIRECT_UNEXPECTED -> "Deezer returned an unexpected redirect (HTTP ${code.orEmpty()})."
+                    DeezerFailure.TOO_MANY_REDIRECTS -> "Deezer redirected too many times. Try again."
+                    DeezerFailure.UNSAFE_REDIRECT -> "Deezer redirected to an unsafe address."
+                    DeezerFailure.DNS_FAILED ->
+                        "Could not reach the Deezer sign-in server (connect.deezer.com). The network or a private " +
+                            "DNS may be blocking it; try signing in from the Deezer page."
+                    DeezerFailure.TIMEOUT -> "Deezer sign-in timed out (stage: $stageText). Try again."
+                    DeezerFailure.TLS_FAILED -> "Could not establish a secure connection with Deezer sign-in (stage: $stageText). Try again."
+                    DeezerFailure.CONNECT_FAILED ->
+                        "Could not connect to the Deezer sign-in server (stage: $stageText). Check your internet " +
+                            "connection and try again."
+                    DeezerFailure.NETWORK_FAILED ->
+                        "Could not reach Deezer (stage: $stageText). Check your internet connection and try again."
+                    DeezerFailure.RATE_LIMITED -> "Deezer saw too many attempts. Try again in a few minutes."
+                    DeezerFailure.BOT_CHALLENGE ->
+                        "Deezer's sign-in page asked for verification (bot protection). Try signing in from the Deezer page."
+                    DeezerFailure.UNEXPECTED -> "Deezer sign-in could not be completed."
+                }
+            }
+
+        private fun stageText(stage: DeezerLoginStage): String = when (stage) {
+            DeezerLoginStage.AUTH_PAGE -> "login page"
+            DeezerLoginStage.PASSWORD_CHECK -> "password check"
+            DeezerLoginStage.ARL_FETCH -> "token fetch"
+        }
+    }
 }
 
 /** Raw answer of one `gw-light.php` call. [errors] is the joined non-empty `error` map. */

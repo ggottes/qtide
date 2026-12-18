@@ -1,4 +1,4 @@
-﻿package com.qtide.app.service
+package com.qtide.app.service
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -110,7 +110,7 @@ class LocalServerService : Service() {
             updateNotification()
         } catch (e: BindException) {
             // Keep the foreground service alive with a "port busy" notification so the
-            // user can close the other app and press Başlat again from the UI.
+            // user can close the other app and press Start again from the UI.
             _state.value = ServerState.PortBusy(port)
             updateNotification()
         } catch (e: Exception) {

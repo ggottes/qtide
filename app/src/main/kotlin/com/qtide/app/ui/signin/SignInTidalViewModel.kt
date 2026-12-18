@@ -1,9 +1,11 @@
 package com.qtide.app.ui.signin
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.qtide.app.QtideApplication
+import com.qtide.app.R
 import com.qtide.app.data.SecretNames
 import com.qtide.app.data.SettingsStore
 import com.qtide.app.data.StoredAccount
@@ -28,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 
 sealed interface TidalSignInState {
-    /** Nothing requested yet: the screen shows the "Tidal kodu al" button. */
+    /** Nothing requested yet: the screen shows the "Get Tidal code" button. */
     data object Idle : TidalSignInState
 
     /** Requesting a code or verifying a pasted refresh token. */
@@ -75,7 +77,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
                     _state.value = TidalSignInState.Code(begin.login)
                     startPolling(begin.login)
                 }
-                is BeginOutcome.Failed -> _state.value = TidalSignInState.Failed(begin.message)
+                is BeginOutcome.Failed -> _state.value = TidalSignInState.Failed(string(begin.messageRes))
             }
         }
     }
@@ -94,7 +96,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
         if (current is TidalSignInState.Starting || current is TidalSignInState.Done) return
         val trimmed = token.trim()
         if (trimmed.isEmpty()) {
-            _state.value = TidalSignInState.Failed("Refresh token alanı boş.")
+            _state.value = TidalSignInState.Failed(string(R.string.signin_tidal_error_token_blank))
             return
         }
         pollJob?.cancel()
@@ -103,7 +105,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
         finishJob = viewModelScope.launch {
             val done = withTimeoutOrNull(TIMEOUT_MS) {
                 withContext(Dispatchers.IO) { finish(trimmed) }
-            } ?: TidalSignInState.Failed(NETWORK_MESSAGE)
+            } ?: TidalSignInState.Failed(string(R.string.signin_tidal_error_network))
             _state.value = done
         }
     }
@@ -112,7 +114,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
 
     private sealed interface BeginOutcome {
         data class Ready(val login: DeviceLogin) : BeginOutcome
-        data class Failed(val message: String) : BeginOutcome
+        data class Failed(@param:StringRes val messageRes: Int) : BeginOutcome
     }
 
     private fun beginCode(fresh: Boolean): BeginOutcome {
@@ -140,17 +142,17 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
         // 30 s re-request guard: never hammer Tidal's device endpoint (fresh or not).
         val asked = settings.tidalPending(SettingsStore.TIDAL_REQUESTED_AT)?.toLongOrNull()
         if (asked != null && now - asked < REQUEST_GUARD_MS) {
-            return BeginOutcome.Failed("Tidal kodu az önce istendi. Birkaç saniye sonra tekrar dene.")
+            return BeginOutcome.Failed(R.string.signin_tidal_error_recent_request)
         }
         if (fresh) settings.clearTidalPending()
         settings.setTidalPendingRequestedAt(now)
         val login = try {
             TidalAuth.beginDevice(http)
         } catch (e: IOException) {
-            return BeginOutcome.Failed(NETWORK_MESSAGE)
+            return BeginOutcome.Failed(R.string.signin_tidal_error_network)
         } catch (e: Exception) {
-            return BeginOutcome.Failed("Tidal'dan kod alınamadı. Tekrar dene.")
-        } ?: return BeginOutcome.Failed("Tidal'dan kod alınamadı. Tekrar dene.")
+            return BeginOutcome.Failed(R.string.signin_tidal_error_code_failed)
+        } ?: return BeginOutcome.Failed(R.string.signin_tidal_error_code_failed)
         settings.saveTidalPending(
             deviceCode = login.deviceCode,
             userCode = login.userCode,
@@ -179,7 +181,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
                         // Network blip while waiting: just poll again on the next tick.
                         DevicePoll.Pending
                     } catch (e: Exception) {
-                        DevicePoll.Failed("beklenmeyen yanıt")
+                        DevicePoll.Failed(string(R.string.signin_tidal_error_unexpected_reason))
                     }
                 }
                 when (poll) {
@@ -191,7 +193,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     DevicePoll.Denied -> {
                         container.settings.clearTidalPending()
-                        _state.value = TidalSignInState.Failed("Tidal isteği reddedildi. Yeni kod al.")
+                        _state.value = TidalSignInState.Failed(string(R.string.signin_tidal_error_denied))
                         return@launch
                     }
                     is DevicePoll.Ok -> {
@@ -201,7 +203,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     is DevicePoll.Failed -> {
                         container.settings.clearTidalPending()
-                        _state.value = TidalSignInState.Failed("Tidal: ${compact(poll.reason)}")
+                        _state.value = TidalSignInState.Failed(string(R.string.signin_tidal_error_prefix, compact(poll.reason)))
                         return@launch
                     }
                 }
@@ -211,7 +213,7 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun expireCode() {
         container.settings.clearTidalPending()
-        _state.value = TidalSignInState.Failed("Kodun süresi doldu. Yeni kod al.")
+        _state.value = TidalSignInState.Failed(string(R.string.signin_tidal_error_expired))
     }
 
     private fun finish(refreshToken: String): TidalSignInState {
@@ -219,14 +221,14 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
         val info = try {
             TidalAuth.verify(candidate, http)
         } catch (e: IOException) {
-            return TidalSignInState.Failed(NETWORK_MESSAGE)
+            return TidalSignInState.Failed(string(R.string.signin_tidal_error_network))
         } catch (e: Exception) {
-            return TidalSignInState.Failed(REJECTED_MESSAGE)
-        } ?: return TidalSignInState.Failed(REJECTED_MESSAGE)
+            return TidalSignInState.Failed(string(R.string.signin_tidal_error_rejected))
+        } ?: return TidalSignInState.Failed(string(R.string.signin_tidal_error_rejected))
 
         if (!container.putSecret(SecretNames.TIDAL_REFRESH_TOKEN, refreshToken)) {
-            container.log.warn("account", "tidal: oturum cihaza kaydedilemedi")
-            return TidalSignInState.Failed("Oturum cihaza kaydedilemedi. Tekrar dene.")
+            container.log.warn("account", "tidal: session could not be saved on this device")
+            return TidalSignInState.Failed(string(R.string.signin_tidal_error_store))
         }
         container.settings.clearTidalPending()
         val label = AccountLabel.format(Service.TIDAL, info.country)
@@ -239,20 +241,19 @@ class SignInTidalViewModel(app: Application) : AndroidViewModel(app) {
                 qualitySummary = info.qualitySummary,
             ),
         )
-        container.log.info("account", "tidal: giriş başarılı")
+        container.log.info("account", "tidal: sign-in successful")
         return TidalSignInState.Done(label)
     }
 
     private fun compact(text: String): String =
         text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").take(120)
 
+    private fun string(@StringRes res: Int, vararg args: Any): String =
+        getApplication<Application>().getString(res, *args)
+
     companion object {
         private const val TIMEOUT_MS = 20_000L
         private const val REQUEST_GUARD_MS = 30_000L
         private const val DEFAULT_INTERVAL = 5L
-        private val NETWORK_MESSAGE: String
-            get() = "Tidal'a ulaşılamadı. İnterneti kontrol edip tekrar dene."
-        private val REJECTED_MESSAGE: String
-            get() = "Tidal bu oturumu kabul etmedi. Refresh token'ı kontrol edip tekrar dene."
     }
 }

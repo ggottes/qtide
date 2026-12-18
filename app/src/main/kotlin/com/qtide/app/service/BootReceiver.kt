@@ -22,7 +22,7 @@ class BootReceiver : BroadcastReceiver() {
         val attempted = runCatching { ServerController.start(app) }.isSuccess
         runCatching {
             val container = AppContainer.from(app)
-            container.log.info("service", if (attempted) "boot: sunucu başlatma istendi" else "boot: sunucu başlatılamadı")
+            container.log.info("service", if (attempted) "boot: server start requested" else "boot: server could not be started")
         }
     }
 }

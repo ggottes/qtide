@@ -55,7 +55,7 @@ class AppContainer(context: Context) {
             }
         }
         settings.clearAccount(service)
-        log.info("account", "${service.slug}: hesap kaldırıldı")
+        log.info("account", "${service.slug}: account removed")
     }
 
     fun audioCacheBytes(): Long {

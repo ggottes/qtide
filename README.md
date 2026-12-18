@@ -1,139 +1,140 @@
 # Qtide
 
-Qtide, Deezer / Qobuz / Tidal hesaplarınızı **telefonunuzun kendi içindeki local sunucu**
-(`127.0.0.1:8765`) üzerinden **Mochy** ve **BitChord**'a sunan bağımsız bir Android
-uygulamasıdır. Mochy'ye hiçbir kod değişikliği yapılmaz; tüm hesaplar ve girişler Qtide'ın
-içindedir. Sunucu yalnızca cihazın loopback arayüzünde dinler, internete açık değildir.
+Qtide is a standalone Android app that serves your Deezer / Qobuz / Tidal accounts to **Mochy**
+and **BitChord** through a **local server running on your own phone** (`127.0.0.1:8765`).
+No code changes are made to Mochy; all accounts and sign-ins live inside Qtide. The server
+listens only on the device's loopback interface and is not exposed to the internet.
 
-> Web siteleri / uygulamalar sesi kendi altyapısından akıtır. Qtide bir içerik kaynağı
-> değildir; yalnızca kendi hesaplarınızla oturum açtığınız servislerin akışını, sizin
-> cihazınızda çalışan Mochy/BitChord'a köprüler. Hesaplarınızın ve servislerin kullanım
-> koşullarına uymak kullanıcının sorumluluğundadır.
+> Websites and apps stream audio from their own infrastructure. Qtide is not a content source;
+> it only bridges the streams of the services you are signed in to with your own accounts to
+> Mochy/BitChord running on your device. Complying with the terms of service of your accounts
+> and the services is the user's responsibility.
 
-## Gereksinimler
+## Requirements
 
-- Android 8.0 (API 26) veya üzeri telefon
-- Mochy kullanacaksanız: **Settings → Security & privacy → Allow HTTP** açık olmalı
-- BitChord kullanacaksanız: BitChord Android uygulaması (Settings → Sources → Add an addon)
-- Etkin bir Deezer, Qobuz veya Tidal hesabı (her servis isteğe bağlı)
+- Android 8.0 (API 26) or newer phone
+- If you use Mochy: **Settings → Security & privacy → Allow HTTP** must be on
+- If you use BitChord: the BitChord Android app (Settings → Sources → Add an addon)
+- An active Deezer, Qobuz or Tidal account (each service is optional)
 
-## Kurulum
+## Installation
 
-1. `app-release.apk` dosyasını telefona kopyalayın (USB, sürücü, e-posta vb.).
-2. Dosyalar → APK'ya dokunun → "Bilinmeyen kaynaklara izin ver" → Kur.
-3. Uygulamayı açın ve 6 adımlı onboarding sihirbazını izleyin: Hoş geldin → hedef
-   uygulamalar (yüklü **Mochy** / **BitChord** önceden seçili) → servisler (Deezer, Qobuz,
-   Tidal) → giriş kuyruğu → izinler (bildirim + pil) → özet ve **Sunucuyu başlat ve bitir**.
-   Adımları **Şimdilik atla** ile geçebilirsiniz; onboarding'i sonra **Ayarlar → Onboarding'i
-   yeniden göster** ile tekrar açabilirsiniz (hesaplar silinmez).
-4. Ana ekranda **Running · 127.0.0.1:8765** yazısını görün.
-5. Hesaplarınıza **Ana Sayfa**'daki servis satırlarından ya da Ayarlar → servislerden giriş yapın.
-6. Mochy'de eski Qtide zip modülleri varsa kaldırın; **Settings → Modules → Add a module**
-   ile **Bağlantılar** sekmesinden kopyaladığınız **Mochy linkini** ekleyin.
-7. BitChord'da **Settings → Sources → Add an addon** ile **Bağlantılar** sekmesinden
-   kopyaladığınız **BitChord linkini** (veya paylaşım kodunu) ekleyin.
+1. Copy `app-release.apk` to your phone (USB, drive, e-mail, etc.).
+2. Files → tap the APK → "Allow from unknown sources" → Install.
+3. Open the app and follow the 6-step onboarding wizard: Welcome → target apps (installed
+   **Mochy** / **BitChord** preselected) → services (Deezer, Qobuz, Tidal) → sign-in queue →
+   permissions (notifications + battery) → summary and **Start server and finish**. You can
+   skip steps with **Skip for now**; you can reopen onboarding later via **Settings → Show
+   onboarding again** (accounts are not deleted).
+4. On the Home screen you should see **Running · 127.0.0.1:8765**.
+5. Sign in to your accounts from the service rows on **Home** or from Settings → services.
+6. If Mochy has old Qtide zip modules, remove them; use **Settings → Modules → Add a module**
+   to add the **Mochy link** you copied from the **Connections** tab.
+7. In BitChord, use **Settings → Sources → Add an addon** to add the **BitChord link** (or
+   share code) you copied from the **Connections** tab.
 
-Ayrıntılı adımlar: [docs/KURULUM.md](docs/KURULUM.md)
+Detailed steps: [docs/KURULUM.md](docs/KURULUM.md)
 
-## Link şeması
+## Link scheme
 
-Ana ekranda her servis için üç şey kopyalanabilir:
+On the Home screen three things can be copied for each service:
 
-| Tür | Biçim | Kullanım |
+| Type | Format | Use |
 | --- | --- | --- |
-| Mochy linki | `http://127.0.0.1:8765/<K>/<servis>` | Mochy → Add a module (`deezer`, `qobuz`, `tidal`) |
-| BitChord linki | `http://127.0.0.1:8765/<K>/bc/<servis>` | BitChord → Add an addon |
-| Paylaşım kodu | `bitchord-addon://...` / base64url blob | BitChord'da link yerine yapıştırılabilir |
+| Mochy link | `http://127.0.0.1:8765/<K>/<service>` | Mochy → Add a module (`deezer`, `qobuz`, `tidal`) |
+| BitChord link | `http://127.0.0.1:8765/<K>/bc/<service>` | BitChord → Add an addon |
+| Share code | `bitchord-addon://...` / base64url blob | Can be pasted into BitChord instead of the link |
 
-- `<K>` uygulamanın ilk açılışta ürettiği kalıcı `pathKey`'dir (32 karakter). Bilinmeyen
-  `<K>` ile gelen istekler 404 döner; böylece diğer uygulamalar arama/akış uçlarını tahmin edemez.
-- Modüllerin adı **Qtide Deezer**, **Qtide Qobuz**, **Qtide Tidal**'dir.
-- `/health` uç noktası `<K>` gerektirmez; yalnız sunucunun çalıştığını bildirir.
+- `<K>` is the persistent `pathKey` generated on first launch (32 characters). Requests with
+  an unknown `<K>` return 404, so other apps cannot guess the search/stream endpoints.
+- The module names are **Qtide Deezer**, **Qtide Qobuz**, **Qtide Tidal**.
+- The `/health` endpoint does not require `<K>`; it only reports that the server is running.
 
-## Neler yapılabilir?
+## What can you do?
 
-- **Arama + oynatma**: Mochy ve BitChord'da parça arayın, kalite çipini/seçeneğini seçin,
-  oynatın; ileri/geri sarma (HTTP Range) desteklenir.
-- **İndirme (BitChord)**: parça menüsü → Download; dosya BitChord'un indirme klasörüne gelir.
-  Deezer indirmeleri 8 MB'lık parçalarla indirilir, gerekirse akış sırasında şifresi çözülür.
-- **Kalite**: istek, uygulama tarafından belirlenir; sunucu desteklediği en yüksek basamağa
-  indirir (ör. Deezer HiFi değilse MP3; Tidal'da FLAC öncelikli, yoksa AAC).
-- **Tanılama**: her servis için arama/akış/Range testleri, son hatalar, loglar (maskeli).
-- **Arayüz**: alt sekme çubuğuyla **Ana Sayfa** (sunucu hero kartı + servis satırları),
-  **Bağlantılar** (Mochy | BitChord hedef seçici, linkler, paylaşım kodu, kopyalama
-  kılavuzu) ve **Ayarlar**; Material 3 Expressive tasarım, Sistem/Açık/Koyu tema ve Android
-  12+ dinamik renk.
-- **Ayarlar**: tema ve dinamik renk, otomatik başlatma, deneysel cihaz açılışı başlatma,
-  önbellek sınırı ve "Önbelleği temizle", log dosyası, deneysel BitChord doğrulaması,
-  onboarding'i yeniden gösterme.
+- **Search + play**: search for tracks in Mochy and BitChord, pick the quality chip/option,
+  play; seeking (HTTP Range) is supported.
+- **Download (BitChord)**: track menu → Download; the file lands in BitChord's download
+  folder. Deezer downloads are fetched in 8 MB chunks and decrypted on the fly if needed.
+- **Quality**: the request is determined by the app; the server drops to the highest step it
+  supports (e.g. MP3 if Deezer is not HiFi; FLAC first on Tidal, otherwise AAC).
+- **Diagnostics**: search/stream/Range tests for each service, recent errors, logs (masked).
+- **Interface**: bottom tab bar with **Home** (server hero card + service rows),
+  **Connections** (Mochy | BitChord target picker, links, share code, copy guide) and
+  **Settings**; Material 3 Expressive design, System/Light/Dark theme and Android 12+ dynamic
+  color.
+- **Settings**: theme and dynamic color, auto-start, experimental start on device boot, cache
+  limit and "Clear cache", log file, experimental BitChord authentication, show onboarding
+  again.
 
-## Mimari özet
+## Architecture summary
 
 ```
 Mochy ──┐                                              ┌─► Deezer API / CDN
         ├─► http://127.0.0.1:8765/<K>/...  ─► :core ──┼─► Qobuz API
-BitChord┘      (sadece bu telefonda)         server    ├─► Tidal API / CDN
+BitChord┘      (this phone only)              server    ├─► Tidal API / CDN
                                              sources   └─► BitChord JWKS
 ```
 
-- `:core` (saf Kotlin/JVM): protokol (`protocol/`), loopback HTTP sunucusu ve yönlendirme
-  (`server/`), servis istemcileri (`sources/deezer`, `sources/qobuz`, `sources/tidal`),
-  BitChord doğrulayıcı (`auth/`), ortak yardımcılar (`util/`, `net/`).
-- `:app` (Android): Compose arayüz (`ui/`), ön plan servisi ve bildirim (`service/`),
-  şifreli sır deposu (`data/`), Qobuz WebView girişi (`web/`), bağlantı üretimi (`util/`).
-- `/stream/<id>` isteği backend'den bir çözüm döner: `Cached` (diskteki dosya),
-  `Proxy` (upstream adresine akıtma) veya `Dash` (Tidal MPD). Büyük dosyalar önce
-  `AudioCache`'e `.part` dosyası olarak yazılır, sonra atomik olarak yeniden adlandırılır.
-- Ön plan servisi (`LocalServerService`) sunucuyu ayakta tutar; istek sürdükçe kısmi
-  wake lock yenilenir. Uygulama kapatılıp açıldığında sunucu otomatik kurtarılır.
+- `:core` (pure Kotlin/JVM): protocol (`protocol/`), loopback HTTP server and routing
+  (`server/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`),
+  BitChord verifier (`auth/`), shared helpers (`util/`, `net/`).
+- `:app` (Android): Compose UI (`ui/`), foreground service and notification (`service/`),
+  encrypted secret store (`data/`), Qobuz WebView sign-in (`web/`), link generation (`util/`).
+- A `/stream/<id>` request returns a resolution from the backend: `Cached` (file on disk),
+  `Proxy` (stream from the upstream URL) or `Dash` (Tidal MPD). Large files are first written
+  to `AudioCache` as a `.part` file and then renamed atomically.
+- The foreground service (`LocalServerService`) keeps the server alive; a partial wake lock
+  is renewed while requests continue. The server recovers automatically when the app is
+  closed and reopened.
 
-## Güvenlik ve gizlilik
+## Security and privacy
 
-- Sırlar (ARL, Qobuz user token, Tidal refresh token) yalnızca cihazda, Android
-  Keystore anahtarıyla AES-GCM şifreli olarak saklanır; yedekleme ve cihaz aktarımı dışıdır.
-- Sunucu yalnız `127.0.0.1` üzerinde dinler; ağ güvenlik yapılandırması yalnızca
-  `127.0.0.1` ve `localhost` için cleartext'e izin verir, diğer tüm trafik HTTPS'tir.
-- Loglar ve Tanılama çıktıları parola/token/ARL/`pathKey` değerlerini maskeler.
-- Giriş ekranları `FLAG_SECURE` ile ekran görüntüsünü engeller; Deezer şifresi hiçbir yerde
-  saklanmaz ve loglanmaz.
-- Uygulama kimliği için kodda bulunan Deezer/Qobuz/Tidal istemci sabitleri **uygulama
-  kimlik bilgileridir**, kullanıcı sırrı değildir; kullanıcıya ait hiçbir bilgi kodda,
-  dokümanda veya logda yer almaz.
+- Secrets (ARL, Qobuz user token, Tidal refresh token) are stored only on the device, encrypted
+  with AES-GCM using an Android Keystore key; they are excluded from backup and device
+  transfer.
+- The server listens only on `127.0.0.1`; the network security config allows cleartext only
+  for `127.0.0.1` and `localhost`, all other traffic is HTTPS.
+- Logs and Diagnostics output mask passwords/tokens/ARL/`pathKey` values.
+- Sign-in screens block screenshots with `FLAG_SECURE`; the Deezer password is never stored
+  or logged anywhere.
+- Deezer/Qobuz/Tidal client constants in the code are **app credentials**, not user secrets;
+  no user-specific information appears in the code, docs or logs.
 
-Ayrıntılar: [docs/GIZLILIK.md](docs/GIZLILIK.md)
+Details: [docs/GIZLILIK.md](docs/GIZLILIK.md)
 
-## Sorun giderme
+## Troubleshooting
 
-Sık karşılaşılan durumlar (port 8765 dolu, "Outdated addon", sunucu kapalı, Allow HTTP,
-eski zip modül, Qobuz "1024 piksel" uyarısı, Tidal kod süresi vb.):
+Common cases (port 8765 busy, "Outdated addon", server stopped, Allow HTTP, old zip module,
+Qobuz "1024 pixels" warning, Tidal code expiry, etc.):
 [docs/SORUN-GIDERME.md](docs/SORUN-GIDERME.md)
 
-## Geliştirme
+## Development
 
-Proje kökü: `qtide-app`.
+Project root: `qtide-app`.
 
 ```powershell
-# JVM testleri (sunucu, protokoller, servis istemcileri)
+# JVM tests (server, protocols, service clients)
 .\gradlew.bat :core:test
 
-# Android birim testleri
+# Android unit tests
 .\gradlew.bat :app:testDebugUnitTest
 
 # Debug APK → app\build\outputs\apk\debug\app-debug.apk
 .\gradlew.bat :app:assembleDebug
 
-# Release APK → app\build\outputs\apk\release\app-release.apk (keystore.properties gerekir)
+# Release APK → app\build\outputs\apk\release\app-release.apk (requires keystore.properties)
 .\gradlew.bat :app:assembleRelease
 
 # Lint
 .\gradlew.bat :app:lintDebug
 ```
 
-- Release imzası repoya girmez: `keystore.properties` (gitignored) `storeFile`,
-  `storePassword`, `keyAlias`, `keyPassword` alanlarını taşır; dosya yoksa release APK
-  imzasız üretilir.
-- Sürüm: `app/build.gradle.kts` `versionName`/`versionCode` ile
-  `core/.../util/Version.kt` `QtideVersion.MANIFEST` ve `HttpClient.USER_AGENT` birlikte artırılır.
-- Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md)
-- Eski `qtide` deposundaki `docs/` klasörü eski kod modülüne aittir; yeni uygulama bu
-  depodadır (`qtide-app`).
+- Release signing material does not go into the repo: `keystore.properties` (gitignored)
+  holds `storeFile`, `storePassword`, `keyAlias`, `keyPassword`; if the file is missing, the
+  release APK is built unsigned.
+- Version: bump `app/build.gradle.kts` `versionName`/`versionCode` together with
+  `core/.../util/Version.kt` `QtideVersion.MANIFEST` and `HttpClient.USER_AGENT`.
+- Change history: [CHANGELOG.md](CHANGELOG.md)
+- The `docs/` folder in the old `qtide` repository belongs to the legacy code module; the new
+  app lives in this repo (`qtide-app`).

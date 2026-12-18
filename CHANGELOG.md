@@ -1,227 +1,267 @@
-# Değişiklik Günlüğü
+# Changelog
 
-Tüm önemli değişiklikler bu dosyada listelenir. Sürüm numarası `app/build.gradle.kts`
-(`versionName`) ve `core/.../util/Version.kt` (`QtideVersion.MANIFEST`) ile senkron tutulur.
+All notable changes are listed in this file. The version number is kept in sync between
+`app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
 ## 1.2.0 - 18.12.2026
 
-Tidal Hi-Res oynatma düzeltmesi ve Dolby Atmos desteği. Mochy kodu, `/<K>/<svc>` ve
-`/<K>/bc/<svc>` protokolü, manifest `quality` seçenekleri, hesap/token saklama, `pathKey`,
-ayarlar ve önbellek değişmez; yeni protokol alanları additive'dir. Plan: `14-tidal-atmos.md`.
+Tidal Hi-Res playback fix and Dolby Atmos support. Mochy code, the `/<K>/<svc>` and
+`/<K>/bc/<svc>` protocol, manifest `quality` options, account/token storage, `pathKey`,
+settings and cache are unchanged; new protocol fields are additive. Plan: `14-tidal-atmos.md`.
 
-### Tidal Hi-Res düzeltmesi
-- **Hi-Res istemci çifti:** `TidalAuth.HIRES_SECRET` kanonik 44 karakterlik public değerle
-  düzeltildi (önceki 45 karakterlik değer token değişimini 400'e düşürüyor, sessizce CD token'ına
-  iniyordu → Hi-Res basamağı AAC 256 dönüyordu). Token eşlemesi: `HI_RES*`/`HIGH` → Hi-Res token,
-  `LOSSLESS`/`LOW` → CD token; OpenAPI `trackManifests` Hi-Res token kullanır.
-- **Katalog modları:** `/v1/tracks/{id}` hem üst düzey nesne hem eski `data` dizisi olarak okunur;
-  `audioModes`/`audioMode`/`audioQuality` planlamaya girer (`HIRES_LOSSLESS`+`LOSSLESS`,
+### Tidal Hi-Res fix
+- **Hi-Res client pair:** `TidalAuth.HIRES_SECRET` fixed to the canonical 44-character public
+  value (the previous 45-character value made token exchange fall back to 400, silently
+  dropping to the CD token → the Hi-Res rung became AAC 256). Token mapping: `HI_RES*`/`HIGH`
+  → Hi-Res token, `LOSSLESS`/`LOW` → CD token; OpenAPI `trackManifests` uses the Hi-Res token.
+- **Catalog modes:** `/v1/tracks/{id}` is read both as a top-level object and as the legacy
+  `data` array; `audioModes`/`audioMode`/`audioQuality` feed the ladder (`HIRES_LOSSLESS`+`LOSSLESS`,
   `LOSSLESS`, `STEREO`, `DOLBY_ATMOS`).
-- **Codec-farkındal DASH:** `TidalDash` güvenli XML ayrıştırır (DOCTYPE/entity kapalı),
-  `ContentProtection` reddeder, namespace-prefix'li etiketleri, AdaptationSet mirasını ve
-  representation id desenini (`FLAC…,rate,depth`) okur; en iyi audio representation'dan
-  `codec`/`sampleRate`/`bitDepth`/`channels` seçer. Etiket ve `codec` artık gerçek codec'i söyler
-  (`flac`, `eac3-joc`, `aac`, `alac`); eski Hi-Res DASH'leri (codec attribute'u yok) Hi-Res grant
-  ile FLAC sayılır. `<BaseURL>`/`initialization`/`media` göreli değerleri absolute URL'e çevrilir;
-  DASH `/audio/<token>.mpd` üzerinden sunulur, `data:` URL asla cevaba yazılmaz.
-- **OpenAPI Hi-Res yedeği:** Standart basamak Hi-Res isteğinde hiç FLAC veremezse
-  `trackManifests` `FLAC_HIRES`/`FLAC` (data-URI DASH) denenir; `DOWNLOAD` → `PLAYBACK`,
-  `PREREQUISITE_MISSING`/403/404/405 yeniden deneme, `PREVIEW` reddi, 401 asset-not-ready
-  (`subStatus 4005` / "not ready") tekrarı ve tek seferlik oturum yenileme uygulanır.
+- **Codec-aware DASH:** `TidalDash` parses XML safely (DOCTYPE/entities disabled), rejects
+  `ContentProtection`, reads namespace-prefixed tags, AdaptationSet inheritance and the
+  representation id pattern (`FLAC…,rate,depth`); picks `codec`/`sampleRate`/`bitDepth`/`channels`
+  from the best audio representation. The tag and `codec` now report the real codec (`flac`,
+  `eac3-joc`, `aac`, `alac`); legacy Hi-Res DASH streams (no codec attribute) are treated as
+  FLAC with a Hi-Res grant. Relative `<BaseURL>`/`initialization`/`media` values are converted
+  to absolute URLs; DASH is served via `/audio/<token>.mpd`, `data:` URLs are never written to
+  the response.
+- **OpenAPI Hi-Res fallback:** if the standard rung cannot deliver any FLAC for a Hi-Res
+  request, `trackManifests` `FLAC_HIRES`/`FLAC` (data-URI DASH) is tried; `DOWNLOAD` → `PLAYBACK`,
+  retry on `PREREQUISITE_MISSING`/403/404/405, `PREVIEW` refusal, 401 asset-not-ready
+  (`subStatus 4005` / "not ready") retry and a one-time session refresh are applied.
 
 ### Dolby Atmos (Tidal)
-- `/stream?atmos=auto|on|1|true` (BitChord `auto`, Mochy mix çipi) + parça `DOLBY_ATMOS`
-  katalogluysa OpenAPI `trackManifests` `formats=EAC3_JOC` ile E-AC-3 JOC DASH alınır; data-URI
-  sıkı base64/boyut/UTF-8 kurallarıyla çözülür. Cevap: `format: "dash"`, `codec: "eac3-joc"`,
-  `container: "mp4"`, `manifest: "dash"`, `quality: "Dolby Atmos · E-AC-3 JOC"`,
-  `audioQuality/audioMode: "DOLBY_ATMOS"`, `audioModes: ["DOLBY_ATMOS"]`, `atmos: true`.
-- Atmos mix'i yoksa, manifest alınamazsa/DRM'liyse veya `atmos` kapalıysa normal stereo basamağa
-  düşülür (hata yok). `CLIENT_NOT_ENTITLED`/4022 kalıcı red, 429 rate-limit → stereo düşüşü.
-- `/search` satırlarına `audioMode`, `audioModes`, `atmos` alanları eklendi; Atmos satırı
+- `/stream?atmos=auto|on|1|true` (BitChord `auto`, Mochy mix chip) + if the track has a
+  `DOLBY_ATMOS` catalog entry, OpenAPI `trackManifests` is fetched with `formats=EAC3_JOC` for
+  E-AC-3 JOC DASH; the data-URI is decoded with strict base64/size/UTF-8 rules. Response:
+  `format: "dash"`, `codec: "eac3-joc"`, `container: "mp4"`, `manifest: "dash"`,
+  `quality: "Dolby Atmos · E-AC-3 JOC"`, `audioQuality/audioMode: "DOLBY_ATMOS"`,
+  `audioModes: ["DOLBY_ATMOS"]`, `atmos: true`.
+- If there is no Atmos mix, the manifest cannot be fetched or is DRM-protected, or `atmos` is
+  off, playback falls back to the normal stereo rung (no error). `CLIENT_NOT_ENTITLED`/4022 is a
+  permanent refusal, 429 rate-limit → stereo fallback.
+- `audioMode`, `audioModes`, `atmos` fields added to `/search` rows; an Atmos row carries
   `format: "eac3-joc"`, `audioQuality: "DOLBY_ATMOS"`, `audioMode: "DOLBY_ATMOS"`,
-  `audioModes: ["DOLBY_ATMOS"]`, `atmos: true` taşır. Stereo/Atmos twin'leri ayrı kalır; aynı
-  mix'in yinelenen katalog satırları (title+sanatçı+süre+kalite+mod) tekilleştirilir.
-- `/stream` cevabına additive `audioQuality`, `audioMode`, `audioModes`, `atmos` alanları eklendi
-  (değer yoksa yazılmaz). Manifest'te `atmos` setting'i tanımlanmaz; BitChord `atmos=auto`'yu
-  cihaz destekliyorsa kendisi ekler, `quality` option'ları (`hires,lossless,high,low`) aynıdır.
-- `ServiceBackend.resolveStream(trackId, quality, atmosWanted)` varsayılanı eski 2 argümanlı
-  metoda düşer; Deezer/Qobuz/Dummy etkilenmez.
+  `audioModes: ["DOLBY_ATMOS"]`, `atmos: true`. Stereo/Atmos twins stay separate; duplicate
+  catalog rows of the same mix (title+artist+duration+quality+mode) are deduplicated.
+- Additive `audioQuality`, `audioMode`, `audioModes`, `atmos` fields added to the `/stream`
+  response (omitted when absent). No `atmos` setting is defined in the manifest; BitChord adds
+  `atmos=auto` itself if the device supports it, the `quality` options (`hires,lossless,high,low`)
+  stay the same.
+- `ServiceBackend.resolveStream(trackId, quality, atmosWanted)` defaults to the legacy 2-argument
+  method; Deezer/Qobuz/Dummy are unaffected.
 
-### Tanılama ve sürüm
-- Tanılama → Tidal Ara çıktısı satır/Atmos/Hi-Res sayıları ve ilk satırın kalite/mod/atmos
-  bilgisini; Tidal Stream testi `atmos=auto` ile `audioQuality`/`audioMode`/`audioModes`/`atmos`
-  ve namespace-prefix'li `BaseURL` sayımını gösterir (token/hesap değeri içermez).
-- Tidal servis açıklamaları Dolby Atmos'u anar.
-- **Mochy paket adı:** hedef uygulama envanteri ve `<queries>` Mochy için
-  `com.mochy.mochymusic` (`.profileable`, `.debug` varyantlarıyla) kullanır; yanlış
-  `com.mochyy.mochymusic` yüzünden Mochy yüklü görünmüyordu.
-- Sürüm `1.2.0` / `versionCode 6` (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
+### Diagnostics and version
+- Diagnostics → Tidal Search output shows track/Atmos/Hi-Res counts and the first row's
+  quality/mode/atmos info; the Tidal Stream test uses `atmos=auto` and shows
+  `audioQuality`/`audioMode`/`audioModes`/`atmos` and the namespace-prefixed `BaseURL` count
+  (never contains token/account values).
+- Tidal service descriptions mention Dolby Atmos.
+- **Mochy package name:** the target app inventory and `<queries>` use `com.mochy.mochymusic`
+  (with `.profileable`, `.debug` variants) for Mochy; Mochy did not show as installed because
+  of the wrong `com.mochyy.mochymusic`.
+- Version `1.2.0` / `versionCode 6` (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
 
-### Test
-- Yeni: `TidalAtmosTest` (9 test), `TidalDashTest` genişletmeleri, arama twin/tekilleştirme,
-  istemci çifti uzunluk/ayrıklık, JSON additive alanları, `atmos` query yönlendirmesi.
-- `:core:test` 241 test (1 canlı test atlanır), `:app:testDebugUnitTest` 42 test;
-  `:app:assembleDebug`, `:app:assembleRelease` (imzalı, v2, aynı sertifika), `:app:lintDebug`
-  0 hata / 17 uyarı.
+### Localization
+- The UI now defaults to English (`res/values/strings.xml`); Turkish is kept for Turkish-locale
+  devices (`res/values-tr/strings.xml`). Hardcoded user-visible texts (Deezer/Tidal sign-in
+  errors, Diagnostics tests and report lines) were moved to string resources.
+- Deezer sign-in failures now carry a structured `DeezerFailure` reason from `:core`; the app
+  maps it to localized strings. Core diagnostics texts were translated to English.
+- `README.md`, `CHANGELOG.md` and the files under `docs/` were translated to English (file
+  names and links are unchanged).
+
+### Tests
+- New: `TidalAtmosTest` (9 tests), `TidalDashTest` extensions, search twin/deduplication,
+  client pair length/uniqueness, JSON additive fields, `atmos` query routing.
+- `:core:test` 241 tests (1 live test skipped), `:app:testDebugUnitTest` 43 tests;
+  `:app:assembleDebug`, `:app:assembleRelease` (signed, v2, same certificate), `:app:lintDebug`
+  0 errors / 17 warnings.
 
 ## 1.1.0 - 18.12.2026
 
-Material 3 Expressive arayüz yenilemesi, yeni navigasyon ve 6 adımlı onboarding. Mochy kodu,
-`/<K>/<svc>` ve `/<K>/bc/<svc>` protokolü, hesap saklama biçimi, `pathKey`, ayarlar ve önbellek
-değişmez; mevcut hesaplar güncellemeden sonra korunur. Deezer hotfix (`1.0.1`) dahildir.
+Material 3 Expressive UI refresh, new navigation and 6-step onboarding. Mochy code, the
+`/<K>/<svc>` and `/<K>/bc/<svc>` protocol, account storage format, `pathKey`, settings and
+cache are unchanged; existing accounts are kept after the update. Includes the Deezer hotfix
+(`1.0.1`).
 
-### Arayüz ve navigasyon (ui-1 … ui-7)
-- **Sistem çubukları / edge-to-edge (ui-1):** tüm ekranlar `QtideScaffold` + Material 3 üst
-  bar kullanır; başlık, içerik, Snackbar, alt eylem çubuğu ve klavye hiçbir ekranda durum
-  çubuğu, çentik, gezinme çubuğu veya bildirim paneli altında kalmaz (gesture + 3 tuşlu).
-- **Tasarım sistemi (ui-2):** `QtideTheme` (`MaterialExpressiveTheme`, `MotionScheme.expressive()`),
-  Qtide marka paleti + Android 12+ dinamik renk (kapatılabilir), Sistem/Açık/Koyu tema modu,
-  ifadeci tipografi/şekiller, ortak bileşenler (`ExpressiveTopBar`, `StatusPill`, `BrandTile`,
-  `SettingRow`/`SwitchRow`, `ActionCard`, `EmptyState`, `LoadingState`, `StepProgress`,
-  `StepperRow`), 5 marka glifi ve adaptive launcher ikonu, Toast yerine Snackbar.
-- **Alt sekme navigasyonu (ui-3):** `ShortNavigationBar` ile **Ana Sayfa / Bağlantılar /
-  Ayarlar**; alt bar yalnız kök sekmelerde görünür. `manual` rotası ve placeholder giriş
-  ekranı kaldırıldı.
-- **Bağlantılar sekmesi (ui-3):** Mochy | BitChord `ButtonGroup` seçici; yalnız seçili
-  hedefin linkleri (Mochy linki ya da BitChord linki + paylaşım kodu), kopyalama Snackbar'ı,
-  "Nasıl eklenir?" açılır kılavuzu, sunucu kapalı uyarısı ve yüklüyse "Mochy'yi aç" /
-  "BitChord'ı aç" düğmesi. Linkler artık yalnız burada (ve Tanılama'da) kopyalanır.
-- **Servis detayı (ui-3):** marka kabı + durum hapı, hesap kartı (bağlıysa gerçek
-  `ServiceBackend.verify` ile **Hesabı doğrula**; taşma menüsünde onaylı **Çıkış yap /
-  hesabı kaldır**), açılır "Kalite nasıl seçilir?" ve "Son aktivite" (son 5 istek).
-- **Ayarlar (ui-3):** Görünüm (tema + dinamik renk), Sunucu, Önbellek (onaylı temizleme +
-  Snackbar), Tanılama & loglar, Gelişmiş (BitChord doğrulaması, onboarding'i yeniden
-  göster), Hakkında (sürüm, GitHub, uygulama içi gizlilik notu). Başlat/Durdur yalnız Ana
-  Sayfa'dadır.
-- **Tanılama ve Loglar (ui-3):** katlanabilir servis bölümleri, test başarısızken ilgili
-  düğmede `CircularWavyProgressIndicator`, "Son hatalar" ve "Son log (50)" kartları;
-  rapora son 10 WARN/ERROR satırı eklenir (maskeli).
-- **Ana Sayfa (ui-4):** yalnız üç bölüm — sunucu hero kartı (Stopped: **Sunucuyu başlat**,
-  Starting: `LoadingIndicator`, Running: **Durdur** + `SplitButton` menüsü [Yeniden başlat,
-  Tanılama, Sunucu ayarları], PortBusy/Error: **Tekrar dene**; bildirim kapalıysa satır içi
-  ipucu), üç kompakt servis satırı (giriş yoksa **Giriş yap**, bağlıysa chevron) ve bağlantı
-  kısayolu. Hedef seçili değilse **Seç** hedef seçici sayfasını açar; kurulum kartı
-  kopyalama yapılınca ya da **Gizle** ile kapanır.
-- **Hedef uygulama envanteri (ui-5):** `TargetApps` + `<queries>` (7 paket, `QUERY_ALL_PACKAGES`
-  yok): Mochy (`com.mochyy.mochymusic`, `.profileable`, `.debug`) ve BitChord
-  (`com.music.bitchord`, `.benchmark`, `com.dev.bitchord`, `.benchmark`) tercih sırasıyla
-  yayın > profileable > debug > benchmark. `TargetPickerSheet` yüklü uygulamaları gerçek
-  ikonuyla "Yüklü", diğerlerini "Yüklü değil" altında gösterir; seçim `target_mochy` /
-  `target_bitchord` olarak kalıcıdır; Bağlantılar varsayılan hedefi kayıtlı seçimden gelir,
-  yüklü değilse not gösterir.
-- **Onboarding sihirbazı (ui-6):** 6 adım — Hoş geldin (gizlilik notu) → Hangi uygulamalar?
-  (yüklü/yüklü değil bölümleri, gerçek ikonlar, **Yeniden tara**, **Şimdilik atla**;
-  yüklü olanlar önceden seçili) → Hangi servisler? (çoklu seçim, bağlı hesaplar "Bağlı") →
-  Giriş kuyruğu (mevcut giriş ekranları onboarding modunda: "Giriş 1/2 · Deezer" satırı +
-  **Şimdilik atla**; giriş sonrası hesabın kaydedildiği doğrulanır) → İzinler (bildirim + pil,
-  canlı durum ve yenileme) → Özet & sunucuyu başlat (Running için en fazla 3 sn bekler;
-  PortBusy/hata/zaman aşımında **Tekrar dene** ve **Yine de bitir**). Adım ve atlanan
-  servisler `SavedStateHandle` ile döndürme/süreç ölümüne dayanıklıdır; Ayarlar'dan yeniden
-  çalıştırma seçimleri önceden doldurur, çalışan sunucuyu yeniden başlatmaz ve hesapları asla
-  silmez. Saf mantık `OnboardingPlan` + `OnboardingPlanTest` ile test edilir.
-- **Cila (ui-7):** ölü string temizliği, font %200 / kontrast / dokunma hedefi gözden
-  geçirmesi, dokümantasyon güncellemeleri, sürüm `1.1.0` / `versionCode 4`
-  (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
+### UI and navigation (ui-1 … ui-7)
+- **System bars / edge-to-edge (ui-1):** every screen uses `QtideScaffold` + a Material 3 top
+  bar; title, content, Snackbar, bottom action bar and keyboard never sit under the status bar,
+  cutout, navigation bar or notification panel (gesture + 3-button).
+- **Design system (ui-2):** `QtideTheme` (`MaterialExpressiveTheme`, `MotionScheme.expressive()`),
+  Qtide brand palette + Android 12+ dynamic color (can be turned off), System/Light/Dark theme
+  mode, expressive typography/shapes, shared components (`ExpressiveTopBar`, `StatusPill`,
+  `BrandTile`, `SettingRow`/`SwitchRow`, `ActionCard`, `EmptyState`, `LoadingState`,
+  `StepProgress`, `StepperRow`), 5 brand glyphs and an adaptive launcher icon, Snackbar instead
+  of Toast.
+- **Bottom tab navigation (ui-3):** `ShortNavigationBar` with **Home / Connections / Settings**;
+  the bottom bar is shown only on root tabs. The `manual` route and placeholder sign-in screen
+  were removed.
+- **Connections tab (ui-3):** Mochy | BitChord `ButtonGroup` picker; only the selected target's
+  links (Mochy link or BitChord link + share code), copy Snackbar, "How to add?" expandable
+  guide, server-off warning and "Open Mochy" / "Open BitChord" buttons when installed. Links are
+  now copied only here (and in Diagnostics).
+- **Service detail (ui-3):** brand tile + status pill, account card (when connected **Verify
+  account** with the real `ServiceBackend.verify`; confirmed **Sign out / remove account** in
+  the overflow menu), expandable "How is quality selected?" and "Recent activity" (last 5
+  requests).
+- **Settings (ui-3):** Appearance (theme + dynamic color), Server, Cache (confirmed clear +
+  Snackbar), Diagnostics & logs, Advanced (BitChord authentication, show onboarding again),
+  About (version, GitHub, in-app privacy note). Start/Stop live only on Home.
+- **Diagnostics and Logs (ui-3):** collapsible service sections, `CircularWavyProgressIndicator`
+  on the running button while a test runs, "Recent errors" and "Recent log (50)" cards; the last
+  10 WARN/ERROR lines are appended to the report (masked).
+- **Home (ui-4):** only three sections — server hero card (Stopped: **Start server**, Starting:
+  `LoadingIndicator`, Running: **Stop** + `SplitButton` menu [Restart, Diagnostics, Server
+  settings], PortBusy/Error: **Try again**; inline hint if notifications are off), three compact
+  service rows (**Sign in** if not signed in, chevron when connected) and a connections shortcut.
+  If no target is selected, **Select** opens the target picker page; the setup card closes when
+  copying is done or via **Hide**.
+- **Target app inventory (ui-5):** `TargetApps` + `<queries>` (7 packages, no
+  `QUERY_ALL_PACKAGES`): Mochy (`com.mochyy.mochymusic`, `.profileable`, `.debug`) and BitChord
+  (`com.music.bitchord`, `.benchmark`, `com.dev.bitchord`, `.benchmark`) in preference order
+  release > profileable > debug > benchmark. `TargetPickerSheet` lists installed apps with their
+  real icon under "Installed" and the rest under "Not installed"; the choice is persisted as
+  `target_mochy` / `target_bitchord`; the Connections default target comes from the saved
+  choice and shows a note if not installed.
+- **Onboarding wizard (ui-6):** 6 steps — Welcome (privacy note) → Which apps? (installed/not
+  installed sections, real icons, **Scan again**, **Skip for now**; installed ones preselected) →
+  Which services? (multi-select, connected accounts "Connected") → Sign-in queue (existing
+  sign-in screens in onboarding mode: "Sign-in 1/2 · Deezer" row + **Skip for now**; after
+  sign-in the account is verified as saved) → Permissions (notifications + battery, live status
+  and refresh) → Summary & start server (waits up to 3 s for Running; **Try again** and **Finish
+  anyway** on PortBusy/error/timeout). The step and skipped services survive rotation/process
+  death via `SavedStateHandle`; re-running from Settings pre-fills the selections, does not
+  restart a running server and never deletes accounts. Pure logic is tested with `OnboardingPlan`
+  + `OnboardingPlanTest`.
+- **Polish (ui-7):** dead string cleanup, font 200% / contrast / touch target review,
+  documentation updates, version `1.1.0` / `versionCode 4` (`QtideVersion.MANIFEST`,
+  `HttpClient.USER_AGENT`).
 
-### Test
-- `:core:test` 223 test (1 canlı test atlanır), `:app:testDebugUnitTest` 42 test
-  (`TargetAppsTest` + `OnboardingPlanTest` dahil); `:app:lintDebug` 0 hata, 17 uyarı.
+### Tests
+- `:core:test` 223 tests (1 live test skipped), `:app:testDebugUnitTest` 42 tests (including
+  `TargetAppsTest` + `OnboardingPlanTest`); `:app:lintDebug` 0 errors, 17 warnings.
 
 ## 1.0.1 - 18.12.2026
 
-Deezer e-posta/şifre girişi düzeltmesi (hotfix). Mochy kodu, `/<K>/<svc>` protokolü, hesap
-saklama biçimi ve mevcut hesaplar değişmez.
+Deezer e-mail/password sign-in fix (hotfix). Mochy code, the `/<K>/<svc>` protocol, account
+storage format and existing accounts are unchanged.
 
-### Deezer girişi (deezer-1 … deezer-4)
-- `DeezerAuth.login` üç adıma ayrıldı (`AUTH_PAGE` → `PASSWORD_CHECK` → `ARL_FETCH`); her ret
-  `DeezerLoginResult.Failed` içinde aşama, sayısal kod, tekrar denenebilirlik, captcha ve
-  WebView önerisi bayraklarıyla döner. Mesajlar sabit Türkçe metindir; parola, md5, hash,
-  token, `sid`, URL veya ham Deezer/IOException metni içermez.
-- `DeezerCookieJar`: `auth.php`/`user_auth.php`'nin verdiği tüm çerezler (`sid`, `dzr_uniq_id`,
-  `_abck`, `bm_sz`, …) büyük/küçük harf duyarsız olarak toplanır ve sonraki adımlara taşınır.
-- Yönlendirmeler elle izlenir: en fazla 3 adım, yalnız HTTPS `deezer.com`/`*.deezer.com`;
-  her adımın çerezi toplanır, farklı host'a `Authorization` gönderilmez. `HttpClient.get`
-  geriye uyumlu `followRedirects` seçeneği kazandı.
-- Hata eşleme: `error.code` 160 / `authenticate user failed` → "E-posta veya şifre hatalı.",
-  150 / `wrong hash` → kod 150 + WebView önerisi, captcha, HTTP 429, ağ/TLS/zaman aşımı ve
-  HTML challenge ayrı ayrı ele alınır. 3. adımda `results` okunmadan önce `error` kontrol
-  edilir ve ARL biçimi doğrulanır.
-- Giriş ekranı: aşama metinleri ("Deezer oturumu açılıyor…", "E-posta/şifre denetleniyor…",
-  "Anahtar alınıyor…"), hata altında aşama/kod satırı, şifreyi göster/gizle, e-posta ve
-  parola klavyelerinde otomatik düzeltme/büyük harf kapalı; toplam zaman aşımı 45 saniye.
-  ARL önerisi yalnız gerçek şifre retlerinde sayılır (ağ/zaman aşımı/captcha sayılmaz).
-- Güvenli tanılama: `account` logları yalnız `stage=… result=failed code=… exception=Sınıf`
-  meta verisi içerir; Tanılama raporuna son uyarı/hatalar eklenir.
-- **Deezer sayfasından giriş yap** (WebView yedeği): Deezer'ın kendi giriş sayfası uygulama
-  içinde açılır (`FLAG_SECURE`, autofill kapalı, yalnız HTTPS `deezer.com` bağlantıları
-  içeride, diğerleri tarayıcıda), `www.deezer.com` üzerinden alınan `arl` çerezi mevcut
-  doğrulama/kayıt yoluna verilir. Çıkışta WebView yok edilir, geçmişi ve Deezer çerezleri
-  temizlenir; Qobuz çerezlerine dokunulmaz.
-- Sürüm `1.0.1` / `versionCode 3` (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
+### Deezer sign-in (deezer-1 … deezer-4)
+- `DeezerAuth.login` was split into three stages (`AUTH_PAGE` → `PASSWORD_CHECK` → `ARL_FETCH`);
+  each refusal returns as a `DeezerLoginResult.Failed` with stage, numeric code, retryable,
+  captcha and web-fallback-suggestion flags. Messages are fixed text; they never contain the
+  password, md5, hash, token, `sid`, URL or raw Deezer/IOException text.
+- `DeezerCookieJar`: all cookies set by `auth.php`/`user_auth.php` (`sid`, `dzr_uniq_id`,
+  `_abck`, `bm_sz`, …) are collected case-insensitively and forwarded to later stages.
+- Redirects are followed manually: at most 3 hops, only HTTPS `deezer.com`/`*.deezer.com`;
+  cookies from every hop are collected and `Authorization` is never sent to a different host.
+  `HttpClient.get` gained a backwards-compatible `followRedirects` option.
+- Error mapping: `error.code` 160 / `authenticate user failed` → "Incorrect email or password.",
+  150 / `wrong hash` → code 150 + web fallback suggestion; captcha, HTTP 429, network/TLS/timeout
+  and HTML challenges are handled separately. In stage 3, `error` is checked before `results` is
+  read and the ARL shape is validated.
+- Sign-in screen: stage labels ("Opening Deezer session…", "Checking email/password…",
+  "Getting token…"), stage/code line under the error, show/hide password, autocorrect and
+  auto-capitalization disabled on the e-mail and password keyboards; total timeout 45 seconds.
+  The ARL suggestion counts only real password refusals (network/timeout/captcha do not count).
+- Safe diagnostics: `account` logs contain only `stage=… result=failed code=… exception=Class`
+  metadata; the last warnings/errors are appended to the Diagnostics report.
+- **Sign in from the Deezer page** (WebView fallback): Deezer's own login page opens in-app
+  (`FLAG_SECURE`, autofill off, only HTTPS `deezer.com` links stay inside, others open in the
+  browser); the `arl` cookie captured from `www.deezer.com` goes through the existing
+  verify/store path. The WebView is destroyed on exit, its history and Deezer cookies are
+  cleared; Qobuz cookies are untouched.
+- Version `1.0.1` / `versionCode 3` (`QtideVersion.MANIFEST`, `HttpClient.USER_AGENT`).
 
 ## 1.0.0 - 18.12.2026
 
-İlk kararlı sürüm: Deezer, Qobuz ve Tidal hesapları telefonun kendi local sunucusu
-(`127.0.0.1:8765`) üzerinden Mochy ve BitChord'a sunulur. Mochy'ye hiçbir kod değişikliği
-yapılmaz; tüm hesaplar ve girişler Qtide uygulamasının içindedir.
+First stable release: Deezer, Qobuz and Tidal accounts are served to Mochy and BitChord through
+a local server on the phone itself (`127.0.0.1:8765`). No code changes are made to Mochy; all
+accounts and sign-ins live inside the Qtide app.
 
-### Faz 0 — Hazırlık ve proje iskeleti
-- `:core` (saf Kotlin/JVM) + `:app` (Android, Jetpack Compose Material3) iki modüllü Gradle projesi.
+### Phase 0 — Preparation and project skeleton
+- Two-module Gradle project: `:core` (pure Kotlin/JVM) + `:app` (Android, Jetpack Compose Material3).
 - `com.qtide.app`, minSdk 26, compileSdk/targetSdk 36.
 
-### Faz 1 — Local HTTP sunucu + sahte servis
-- Yalnız loopback'e (`127.0.0.1`) bağlanan HTTP/1.1 sunucusu; Host, yol ve yöntem kontrolleri.
-- Protokol iskeleti: manifest, arama, stream, `/audio/<token>`, `/health`; sahte (dummy) backend ile uçtan uca test.
+### Phase 1 — Local HTTP server + dummy service
+- HTTP/1.1 server bound to loopback only (`127.0.0.1`); Host, path and method checks.
+- Protocol skeleton: manifest, search, stream, `/audio/<token>`, `/health`; end-to-end tests with
+  a dummy backend.
 
-### Faz 2 — Uygulama kabuğu ve güvenlik
-- Onboarding (bildirim izni, pil optimizasyonu, sunucuyu başlat), ana ekran, ayarlar, log ekranı.
-- Ön plan servisi + kalıcı bildirim; link kopyalama; log maskeleme; `pathKey` kalıcılığı.
-- Sırlar Android Keystore anahtarıyla AES-GCM şifreli saklanır; `allowBackup=false` ve yedekleme dışlama kuralları.
+### Phase 2 — App shell and security
+- Onboarding (notification permission, battery optimization, start server), home screen,
+  settings, log screen.
+- Foreground service + persistent notification; link copying; log masking; `pathKey` persistence.
+- Secrets stored encrypted with AES-GCM using an Android Keystore key; `allowBackup=false` and
+  backup exclusion rules.
 
-### Faz 3 — Ortak altyapı ve protokol katmanı
-- `ServiceBackend` sözleşmesi, `SecretSource` (canlı sır okuma), kalite merdiveni yapıları.
-- `UpstreamProxy`: 206 aktarım, upstream 200'ü dilimleme, 416, 401/403/404/410'da tek yeniden çözüm, 429 `Retry-After`, 504.
-- `DownloadJobs`: aynı anahtar için tek iş, 2 iş parçacığı, 32 kuyruk, tek IO yeniden deneme, 120 sn zaman aşımı.
-- `TokenManager` (süreli medya token'ları), `AudioCache` (LRU disk önbelleği, atomik `.part` yazımı), `Router`/`Handlers`.
+### Phase 3 — Shared infrastructure and protocol layer
+- `ServiceBackend` contract, `SecretSource` (live secret reading), quality ladder structures.
+- `UpstreamProxy`: 206 relay, slicing an upstream 200, 416, single re-resolve on 401/403/404/410,
+  429 `Retry-After`, 504.
+- `DownloadJobs`: single job per key, 2 workers, 32-queue, one IO retry, 120 s timeout.
+- `TokenManager` (expiring media tokens), `AudioCache` (LRU disk cache, atomic `.part` write),
+  `Router`/`Handlers`.
 
-### Faz 4 — Qobuz
-- `QobuzAuth`: uygulama içi token değişimi, doğrulama, callback URL kontrolü.
-- `QobuzClient`: arama, parça bilgisi, imzalı dosya URL'si, kalite merdiveni, FLAC meta verisi.
-- Giriş ekranı: gömülü WebView (yalnız `qobuz.com` HTTPS), tarayıcı + token yapıştırma yedeği, `FLAG_SECURE`.
+### Phase 4 — Qobuz
+- `QobuzAuth`: in-app token exchange, verification, callback URL check.
+- `QobuzClient`: search, track info, signed file URL, quality ladder, FLAC metadata.
+- Sign-in screen: embedded WebView (only `qobuz.com` HTTPS), browser + paste-token fallback,
+  `FLAG_SECURE`.
 
-### Faz 5 — Deezer
-- `DeezerAuth`: e-posta/şifre ile oturum (parola saklanmaz/loglanmaz), ARL yedeği.
-- `Blowfish` + `DeezerDownloader`: 8 MB'lık Range parçaları, 6144 baytlık dilimlerin şifresini çözme, FLAC/MP3_320/MP3_128/MP3_MISC merdiveni, önizleme reddi.
-- Giriş ekranı: e-posta/şifre, zaman aşımı ve 3 hatadan sonra ARL önerisi, `FLAG_SECURE`, autofill ve kopyalama kapalı.
-- Tanılama ekranına Deezer testleri ve "Son hatalar" listesi.
+### Phase 5 — Deezer
+- `DeezerAuth`: e-mail/password session (password never stored/logged), ARL fallback.
+- `Blowfish` + `DeezerDownloader`: 8 MB Range chunks, decrypting 6144-byte stripes, FLAC/MP3_320/MP3_128/MP3_MISC ladder, preview refusal.
+- Sign-in screen: e-mail/password, timeout and ARL suggestion after 3 failures, `FLAG_SECURE`,
+  autofill and copying disabled.
+- Deezer tests and "Recent errors" list on the Diagnostics screen.
 
-### Faz 6 — Qobuz uçtan uca doğrulama
-- Qobuz akışı, Mochy/BitChord linkleri ve hata durumları için testler ve tanılama butonları.
+### Phase 6 — Qobuz end-to-end verification
+- Tests and diagnostic buttons for Qobuz streaming, Mochy/BitChord links and error cases.
 
-### Faz 7 — Tidal
-- `TidalAuth`: cihaz kodu ile giriş (link.tidal.com onayı), refresh token değişimi, ülke bilgisi.
-- `TidalClient`: arama, `audioModes` süzgeçli kalite merdiveni, DASH/BTS akışı, FLAC önceliği, AAC yedekleri.
-- `TidalDash`: göreli `BaseURL`/`media`/`initialization` adreslerini mutlaklaştırma.
-- Giriş ekranı: büyük kullanıcı kodu, Custom Tab ile açma, aralıklı oylama, `slow_down`, iptal, yeni kod, refresh token yapıştırma yedeği.
+### Phase 7 — Tidal
+- `TidalAuth`: device-code sign-in (link.tidal.com confirmation), refresh token exchange, country info.
+- `TidalClient`: search, quality ladder filtered by `audioModes`, DASH/BTS streaming, FLAC priority, AAC fallbacks.
+- `TidalDash`: absolutizing relative `BaseURL`/`media`/`initialization` addresses.
+- Sign-in screen: large user code, opening with Custom Tab, interval polling, `slow_down`,
+  cancel, new code, paste-refresh-token fallback.
 
-### Faz 8 — BitChord kimlik doğrulaması
-- `BitChordAddonAuth`: JWKS önbelleği (1 saat, bilinmeyen `kid` için 5 dakikada bir yenileme), Ed25519 (EdDSA) JWT doğrulama, `v1.<ms>.<r||s>` P-256 proof doğrulama, 401 `WWW-Authenticate: BitChord ...` / 503 `unavailable` yanıtları.
-- `/bc/...` arama/stream uçları `bitchord_auth_enabled` bayrağına bağlı; Mochy linkleri, manifestler ve `/audio/...` etkilenmez.
-- Ayarlarda "BitChord doğrulaması (deneysel)" (varsayılan kapalı) ve Tanılama'da "BitChord auth testi".
+### Phase 8 — BitChord authentication
+- `BitChordAddonAuth`: JWKS cache (1 hour, refreshed every 5 minutes for an unknown `kid`),
+  Ed25519 (EdDSA) JWT verification, `v1.<ms>.<r||s>` P-256 proof verification, 401
+  `WWW-Authenticate: BitChord ...` / 503 `unavailable` responses.
+- `/bc/...` search/stream endpoints depend on the `bitchord_auth_enabled` flag; Mochy links,
+  manifests and `/audio/...` are unaffected.
+- "BitChord authentication (experimental)" in Settings (off by default) and "BitChord auth test"
+  in Diagnostics.
 
-### Faz 9 — Dayanıklılık, güvenlik ve performans
-- Sunucu limitleri: 8 iş parçacığı, 32 kuyruk (doluysa 503 `busy` + `Retry-After`), 8 KiB istek satırı, 16 KiB başlık, 64 başlık (aşılırsa 431), 256 karakter arama sorgusu, 64 karakter parça kimliği.
-- `DownloadJobs.shutdownNow()` bekleyen işleri iptal eder; `TokenManager` en fazla 500 token tutar (süresi dolanlar ve en eski kayıtlar temizlenir).
-- Deezer indirmesi artık bellekte tek parça yerine `.part` dosyasına dilim dilim yazılır ve şifre çözme akış sırasında yapılır (25–100 MB FLAC'ta RAM tepe noktası düşük kalır).
-- Ön plan servisi: istek sürdükçe yenilenen `PARTIAL_WAKE_LOCK`, `START_NOT_STICKY`; uygulama açılınca sunucu otomatik kurtarılır; "Cihaz açılışında başlat (deneysel)" seçeneği (`BOOT_COMPLETED`).
-- `Range` davranışı belgelendi: tek aralık, çoklu aralıkta ilk aralık, `bytes=-N`, karşılanamayan aralıkta 416.
-- Yük testleri: 200 ardışık Range isteği, 16 paralel Range isteği, 8 paralel okuyucu + eşzamanlı Deezer indirmesi.
-- Güvenlik denetimi: sır/log taraması, yedekleme dışlama, yalnız loopback cleartext ağı, WebView origin kısıtları, giriş ekranlarında `FLAG_SECURE`.
+### Phase 9 — Resilience, security and performance
+- Server limits: 8 workers, 32 queue (503 `busy` + `Retry-After` when full), 8 KiB request line,
+  16 KiB headers, 64 headers (431 if exceeded), 256-character search query, 64-character track id.
+- `DownloadJobs.shutdownNow()` cancels pending jobs; `TokenManager` holds at most 500 tokens
+  (expired and oldest entries are evicted).
+- Deezer downloads are now written chunk by chunk to a `.part` file instead of a single in-memory
+  buffer, and decryption happens while streaming (low RAM peak even for 25–100 MB FLAC).
+- Foreground service: `PARTIAL_WAKE_LOCK` renewed while requests continue, `START_NOT_STICKY`;
+  the server recovers automatically when the app opens; "Start on device boot (experimental)"
+  option (`BOOT_COMPLETED`).
+- `Range` behaviour documented: single range, first range for multi-range, `bytes=-N`, 416 for
+  unsatisfiable ranges.
+- Load tests: 200 sequential Range requests, 16 parallel Range requests, 8 parallel readers +
+  concurrent Deezer download.
+- Security audit: secret/log scan, backup exclusion, loopback-only cleartext network, WebView
+  origin restrictions, `FLAG_SECURE` on sign-in screens.
 
-### Bilinen sınırlamalar
-- Sunucu yalnız bu telefonda dinler (`127.0.0.1:8765`); port değiştirilemez.
-- Mochy tarafında `Settings → Security & privacy → Allow HTTP` açık olmalıdır; HTTP izni olmadan Mochy loopback adresine bağlanamaz.
-- Eski Qtide zip (kod) modülleri bu mimaride kullanılmaz; Mochy'den kaldırılmalıdır.
-- Tidal DASH akışında segment adresleri Tidal CDN'ine aittir ve süreli olabilir; uzun parçalarda takılma görülürse parça yeniden başlatılmalıdır (segment proxy henüz yok).
-- BitChord addon doğrulaması deneyseldir: gerçek BitChord sürümü loopback isteklerine imza başlıkları eklemiyorsa bayrak kapalı kalmalıdır.
-- Canlı hesap testleri (Deezer/Qobuz/Tidal/BitChord) hesap bilgisi gerektirdiğinden otomatik testlerde koşmaz; telefonda kullanıcı tarafından doğrulanır.
+### Known limitations
+- The server listens only on this phone (`127.0.0.1:8765`); the port cannot be changed.
+- `Settings → Security & privacy → Allow HTTP` must be on in Mochy; without HTTP permission Mochy
+  cannot connect to the loopback address.
+- Old Qtide zip (code) modules are not used in this architecture and must be removed from Mochy.
+- In Tidal DASH streams the segment URLs belong to the Tidal CDN and may expire; if long tracks
+  stall, restart the track (there is no segment proxy yet).
+- BitChord addon authentication is experimental: if the real BitChord version does not add
+  signature headers to loopback requests, the flag must stay off.
+- Live account tests (Deezer/Qobuz/Tidal/BitChord) need account details and therefore do not run
+  in automated tests; they are verified by the user on the phone.

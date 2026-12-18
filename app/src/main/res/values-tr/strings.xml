@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Qtide</string>
+
+    <!-- Bildirim -->
+    <string name="notification_channel_name">Qtide sunucusu</string>
+    <string name="notification_channel_desc">Yerel medya sunucusu çalışırken görünür</string>
+    <string name="notification_title">Qtide çalışıyor</string>
+    <string name="notification_title_stopped">Qtide durduruldu</string>
+    <string name="notification_text_running">127.0.0.1:%1$d · Mochy ve BitChord\'a hizmet veriyor</string>
+    <string name="notification_text_stopped">Sunucu kapalı</string>
+    <string name="notification_text_port_busy">Port %1$d dolu</string>
+    <string name="notification_stop">Durdur</string>
+
+    <!-- Ortak -->
+    <string name="back">Geri</string>
+    <string name="copy">Kopyala</string>
+    <string name="copied">%1$s kopyalandı</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="decrease">Azalt</string>
+    <string name="increase">Artır</string>
+    <string name="start">Başlat</string>
+    <string name="stop">Durdur</string>
+
+    <!-- Alt sekmeler -->
+    <string name="tab_home">Ana Sayfa</string>
+    <string name="tab_connections">Bağlantılar</string>
+    <string name="tab_settings">Ayarlar</string>
+
+    <!-- Bağlantılar -->
+    <string name="connections_title">Bağlantılar</string>
+    <string name="connections_server_stopped">Sunucu kapalı — linkler çalışmaz.</string>
+    <string name="connections_guide_title">Nasıl eklenir?</string>
+    <string name="connections_guide_mochy_1">Mochy → Settings → Security &amp; privacy → Allow HTTP açık olmalı.</string>
+    <string name="connections_guide_mochy_2">Mochy → Settings → Modules → Add a module → linki yapıştır.</string>
+    <string name="connections_guide_mochy_3">Eski Qtide zip modüllerini kaldır.</string>
+    <string name="connections_guide_bitchord_1">BitChord → Settings → Sources → Add an addon.</string>
+    <string name="connections_guide_bitchord_2">Mochy linkini veya paylaşım kodunu yapıştır.</string>
+    <string name="connections_open_mochy">Mochy\'yi aç</string>
+    <string name="connections_open_bitchord">BitChord\'ı aç</string>
+    <string name="connections_open_failed">Uygulama açılamadı.</string>
+    <string name="connections_bitchord_auth_note">BitChord doğrulaması açık. Test için Tanılama\'daki BitChord auth testini kullan.</string>
+    <string name="connections_target_not_installed">Bu uygulama telefonda yüklü değil. Linki kopyalayıp yine de kullanabilirsin.</string>
+
+    <!-- Hedef uygulama seçici -->
+    <string name="targets_sheet_title">Hangi uygulamayı kullanıyorsun?</string>
+    <string name="targets_sheet_subtitle">Mochy ve/veya BitChord seç; Bağlantılar sekmesi seçime göre hazırlanır.</string>
+    <string name="targets_installed_section">Yüklü</string>
+    <string name="targets_missing_section">Yüklü değil</string>
+    <string name="targets_rescan">Yeniden tara</string>
+    <string name="targets_save">Kaydet</string>
+    <string name="target_not_installed_note">Yüklü değil — yine de seçilebilir</string>
+
+    <!-- Ana ekran -->
+    <string name="server_state_stopped">Sunucu durduruldu</string>
+    <string name="server_state_starting">Başlatılıyor…</string>
+    <string name="server_state_port_busy">%1$d portu başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatın ve tekrar deneyin.</string>
+    <string name="server_state_error">Hata: %1$s</string>
+    <string name="home_server_running">Sunucu çalışıyor</string>
+    <string name="home_server_running_detail">127.0.0.1:%1$d · Mochy &amp; BitChord</string>
+    <string name="home_server_stopped_detail">Linklerin çalışması için sunucuyu başlat.</string>
+    <string name="home_server_starting_detail">Sunucu hazırlanıyor…</string>
+    <string name="home_server_error_pill">Sunucu hatası</string>
+    <string name="home_server_start">Sunucuyu başlat</string>
+    <string name="home_server_restart">Yeniden başlat</string>
+    <string name="home_server_settings">Sunucu ayarları</string>
+    <string name="home_server_menu_more">Diğer sunucu işlemleri</string>
+    <string name="home_retry">Tekrar dene</string>
+    <string name="home_notifications_hint">Bildirimler kapalı — pil tasarrufu sunucuyu durdurabilir.</string>
+    <string name="home_notifications_open">Bildirim ayarları</string>
+    <string name="home_services_section">Servisler</string>
+    <string name="home_sign_in">Giriş yap</string>
+    <string name="home_connections_ready_mochy">Mochy için 3 modül hazır</string>
+    <string name="home_connections_ready_bitchord">BitChord için 3 addon hazır</string>
+    <string name="home_connections_ready_both">Mochy ve BitChord için linkler hazır</string>
+    <string name="home_connections_ready_support">Bağlantılar sekmesinden kopyalayıp uygulamaya ekle.</string>
+    <string name="home_connections_show">Bağlantıları göster</string>
+    <string name="home_target_pick_title">Hangi uygulamayı kullanıyorsun?</string>
+    <string name="home_target_pick_support">Mochy ve/veya BitChord seç; linkler hazır olsun.</string>
+    <string name="home_target_pick_action">Seç</string>
+    <string name="home_setup_title">Bağlantıları Mochy/BitChord\'a ekle</string>
+    <string name="home_setup_step_1">Bağlantılar sekmesinden linki kopyala.</string>
+    <string name="home_setup_step_2">Mochy → Settings → Modules → Add a module (Allow HTTP açık olmalı).</string>
+    <string name="home_setup_step_3">BitChord → Settings → Sources → Add an addon.</string>
+    <string name="home_setup_open">Bağlantıları aç</string>
+    <string name="home_setup_hide">Gizle</string>
+    <string name="home_mochy_link">Mochy linki</string>
+    <string name="home_bitchord_link">BitChord linki</string>
+    <string name="home_share_code">Paylaşım kodu</string>
+    <string name="home_diagnostics_button">Tanılama</string>
+    <string name="home_remove_account">Hesabı kaldır</string>
+    <string name="account_signed_in">Bağlı</string>
+    <string name="account_signed_out">Giriş yapılmadı</string>
+    <string name="account_checking">Kontrol ediliyor…</string>
+    <string name="account_needs_reauth">Yeniden giriş gerekli</string>
+    <string name="account_error">Hata: %1$s</string>
+    <string name="account_remove_title">Hesabı kaldır</string>
+    <string name="account_remove_text">%1$s hesabı ve kayıtlı oturum bilgileri bu cihazdan silinsin mi?</string>
+
+    <!-- Servis detay -->
+    <string name="service_detail_sign_in">Giriş yap</string>
+    <string name="service_detail_reauth">Yeniden giriş yap</string>
+    <string name="service_detail_verify">Hesabı doğrula</string>
+    <string name="service_detail_verify_ok">Hesap doğrulandı: %1$s</string>
+    <string name="service_detail_verify_failed">Hesap doğrulanamadı. Oturum geçersiz olabilir; yeniden giriş yap.</string>
+    <string name="service_detail_sign_out">Çıkış yap / hesabı kaldır</string>
+    <string name="service_detail_more">Diğer işlemler</string>
+    <string name="service_detail_quality_title">Kalite nasıl seçilir?</string>
+    <string name="service_detail_quality_short">Kalite, isteyen uygulama tarafından seçilir.</string>
+    <string name="service_detail_quality_note">Kalite, parçayı isteyen uygulama tarafından seçilir (Mochy\'de kalite çipi, BitChord\'da addon kalite seçeneği). Sunucu istenen kaliteyi desteklediği en yüksek basamağa indirir. Uygulamada ayrı kalite ayarı yoktur.</string>
+    <string name="service_detail_activity">Son aktivite</string>
+    <string name="service_detail_no_activity">Henüz istek yok.</string>
+    <string name="service_detail_diagnostics">Tanılamayı aç</string>
+    <string name="service_detail_plan">Plan: %1$s</string>
+    <string name="service_detail_country">Ülke: %1$s</string>
+    <string name="service_detail_quality_summary">Kalite: %1$s</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step_of">Adım %1$d/%2$d</string>
+    <string name="onboarding_welcome_title">Qtide\'a hoş geldiniz</string>
+    <string name="onboarding_welcome_body">Qtide, Deezer/Qobuz/Tidal hesaplarınızı telefonunuzda kendi local sunucusu (127.0.0.1:8765) üzerinden Mochy ve BitChord\'a sunar. Mochy değiştirilmez.</string>
+    <string name="onboarding_welcome_point_local">Sunucu yalnızca bu telefonda çalışır (127.0.0.1).</string>
+    <string name="onboarding_welcome_point_control">Tüm girişler, hesaplar ve ayarlar Qtide içinde.</string>
+    <string name="onboarding_welcome_point_apps">Mochy ve BitChord\'a link ya da paylaşım koduyla bağlanır.</string>
+    <string name="onboarding_start">Başla</string>
+    <string name="onboarding_step_welcome_title">Hoş geldin</string>
+    <string name="onboarding_step_targets_title">Uygulamalar</string>
+    <string name="onboarding_step_services_title">Servisler</string>
+    <string name="onboarding_step_signin_title">Giriş</string>
+    <string name="onboarding_step_permissions_title">İzinler</string>
+    <string name="onboarding_step_finish_title">Özet</string>
+    <string name="onboarding_targets_title">Hangi uygulamaları kullanıyorsun?</string>
+    <string name="onboarding_targets_body">Yüklü uygulamalar önceden seçilir. Yalnız Mochy, yalnız BitChord ya da ikisini birden seçebilirsin.</string>
+    <string name="onboarding_targets_installed">Yüklü</string>
+    <string name="onboarding_targets_missing">Yüklü değil</string>
+    <string name="onboarding_targets_none_installed">Telefonda Mochy veya BitChord bulunamadı. Kurduktan sonra \"Yeniden tara\" de; yine de seçebilirsin.</string>
+    <string name="onboarding_targets_rescan">Yeniden tara</string>
+    <string name="onboarding_targets_skip">Şimdilik atla</string>
+    <string name="onboarding_services_title">Hangi servisleri kullanacaksın?</string>
+    <string name="onboarding_services_body">Seçtiğin servislerin hesaplarıyla sırayla giriş yapacaksın. Sonra istediğin zaman değiştirebilirsin.</string>
+    <string name="onboarding_services_connected">Bağlı</string>
+    <string name="onboarding_service_deezer_desc">Deezer hesabın; HiFi planda FLAC.</string>
+    <string name="onboarding_service_qobuz_desc">Qobuz hesabın; Hi-Res ve CD kalitesi FLAC.</string>
+    <string name="onboarding_service_tidal_desc">Tidal hesabın; Hi-Res FLAC, CD kalitesi ve Dolby Atmos.</string>
+    <string name="onboarding_signin_title">Giriş kuyruğu</string>
+    <string name="onboarding_signin_body">Seçtiğin servisler sırayla açılır. Bir servisi şimdi atlarsan sonra Ayarlar\'dan ya da Ana Sayfa\'dan giriş yapabilirsin.</string>
+    <string name="onboarding_signin_go">%1$s girişini aç</string>
+    <string name="onboarding_signin_skip">Şimdilik atla</string>
+    <string name="onboarding_signin_status_signed_in">Bağlı</string>
+    <string name="onboarding_signin_status_pending">Sırada</string>
+    <string name="onboarding_signin_status_skipped">Atlandı</string>
+    <string name="onboarding_permissions_title">İzinler</string>
+    <string name="onboarding_permissions_granted">Verildi</string>
+    <string name="onboarding_permissions_missing">Verilmedi</string>
+    <string name="onboarding_notifications_perm">Sunucu çalışırken bildirimde görünmesi için bildirim izni (Android 13+).</string>
+    <string name="onboarding_notifications_button">Bildirim izni ver</string>
+    <string name="onboarding_battery_perm">Sunucunun arka planda kesilmemesi için Qtide\'yi pil optimizasyonundan muaf tut.</string>
+    <string name="onboarding_battery_button">Pil ayarlarını aç</string>
+    <string name="onboarding_skip_perm">İzin vermeden de devam edebilirsin.</string>
+    <string name="onboarding_finish_title">Özet</string>
+    <string name="onboarding_finish_targets">Hedef uygulamalar</string>
+    <string name="onboarding_finish_services">Servisler</string>
+    <string name="onboarding_finish_none">Seçilmedi</string>
+    <string name="onboarding_finish_signed_in">Bağlı hesaplar</string>
+    <string name="onboarding_finish_pending">Giriş bekleyen</string>
+    <string name="onboarding_finish_skipped">Atlanan</string>
+    <string name="onboarding_finish_notifications">Bildirimler</string>
+    <string name="onboarding_finish_battery">Pil optimizasyonu</string>
+    <string name="onboarding_finish">Sunucuyu başlat ve bitir</string>
+    <string name="onboarding_finish_rerun">Kaydet ve bitir</string>
+    <string name="onboarding_finish_waiting">Sunucu başlatılıyor…</string>
+    <string name="onboarding_finish_port_busy">%1$d portu başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatıp tekrar dene ya da yine de bitir.</string>
+    <string name="onboarding_finish_timeout">Sunucu 3 saniyede başlamadı. Tekrar deneyebilir ya da yine de bitirebilirsin.</string>
+    <string name="onboarding_finish_error">Hata: %1$s</string>
+    <string name="onboarding_finish_retry">Tekrar dene</string>
+    <string name="onboarding_finish_anyway">Yine de bitir</string>
+    <string name="onboarding_finish_setup_note">Bitirdikten sonra Bağlantılar sekmesinden linki kopyalayıp uygulamana ekleyebilirsin.</string>
+    <string name="onboarding_next">İleri</string>
+    <string name="service_short_deezer">Deezer</string>
+    <string name="service_short_qobuz">Qobuz</string>
+    <string name="service_short_tidal">Tidal</string>
+    <string name="signin_skip_for_now">Şimdilik atla</string>
+    <string name="signin_eyebrow">Giriş %1$d/%2$d · %3$s</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_appearance_section">Görünüm</string>
+    <string name="settings_theme_mode">Tema</string>
+    <string name="theme_mode_system">Sistem</string>
+    <string name="theme_mode_light">Açık</string>
+    <string name="theme_mode_dark">Koyu</string>
+    <string name="settings_dynamic_color">Dinamik renk</string>
+    <string name="settings_dynamic_color_note">Cihaz duvar kağıdı renklerini kullanır (Android 12+).</string>
+    <string name="settings_diagnostics_logs_section">Tanılama &amp; loglar</string>
+    <string name="settings_cache_clear_confirm">Önbellekteki tüm ses dosyaları silinsin mi?</string>
+    <string name="settings_privacy_open">Gizlilik notu</string>
+    <string name="settings_privacy_title">Gizlilik</string>
+    <string name="settings_privacy_body">Hesap oturumları yalnızca bu cihazda şifreli saklanır. Anahtarlar Qtide sunucularına gönderilmez; yalnızca ilgili müzik servisinin API\'sine ve bu telefondaki 127.0.0.1 sunucusuna gider. Loglar ve tanılama raporları sırları maskeler.</string>
+    <string name="settings_server_section">Sunucu</string>
+    <string name="settings_autostart">Uygulama açılınca başlat</string>
+    <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
+    <string name="settings_port">Port: %1$d (değiştirilemez)</string>
+    <string name="settings_cache_section">Önbellek</string>
+    <string name="settings_cache_mb">Önbellek sınırı: %1$d MB</string>
+    <string name="settings_cache_files">Dosya sınırı: %1$d</string>
+    <string name="settings_cache_size">Kullanılan: %1$s</string>
+    <string name="settings_cache_clear">Önbelleği temizle</string>
+    <string name="settings_cache_cleared">Önbellek temizlendi (%1$d dosya)</string>
+    <string name="settings_log_file">Log dosyasına yaz</string>
+    <string name="settings_copy_logs">Logları panoya kopyala</string>
+    <string name="settings_advanced_section">Gelişmiş</string>
+    <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>
+    <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord arama/stream istekleri imza doğrulaması ister; Mochy etkilenmez.</string>
+    <string name="settings_onboarding_again">Onboarding\'i yeniden göster</string>
+    <string name="settings_about_section">Hakkında</string>
+    <string name="settings_about_version">Sürüm: %1$s</string>
+    <string name="settings_about_link">https://github.com/ggottes/qtide</string>
+
+    <!-- Loglar -->
+    <string name="logs_title">Loglar</string>
+    <string name="logs_empty">Henüz log yok.</string>
+    <string name="logs_copy">Logları kopyala</string>
+    <string name="logs_copied">Loglar kopyalandı</string>
+    <string name="logs_clear">Temizle</string>
+    <string name="logs_cleared">Loglar temizlendi</string>
+
+    <!-- Tanılama -->
+    <string name="diagnostics_title">Tanılama</string>
+    <string name="diagnostics_copy_report">Raporu kopyala</string>
+    <string name="diagnostics_results_title">Sonuçlar</string>
+    <string name="diagnostics_links_title">Linkler (dokun → kopyala)</string>
+    <string name="diagnostics_mochy_hint">Mochy: Settings → Security &amp; privacy → Allow HTTP açık olmalı. Eski zip Qtide modüllerini kaldır.</string>
+    <string name="diagnostics_activity_title">Son log (50)</string>
+    <string name="diagnostics_errors_title">Son hatalar</string>
+    <string name="diagnostics_errors_empty">Hata kaydı yok.</string>
+    <string name="diagnostics_report_copied">Rapor kopyalandı</string>
+
+    <!-- Qobuz girişi -->
+    <string name="signin_qobuz_title">Qobuz girişi</string>
+    <string name="signin_qobuz_web_title">Qobuz ile giriş yap</string>
+    <string name="signin_qobuz_web_note">Qobuz hesabınızla giriş yapın. Giriş Qobuz\'un kendi sayfasında yapılır; Qtide parolanızı görmez.</string>
+    <string name="signin_qobuz_web_error">Qobuz login sayfası bu görünümde açılmadıysa aşağıdaki tarayıcı yöntemini kullanın.</string>
+    <string name="signin_qobuz_fallback_title">Tarayıcıda aç + token yapıştır (yedek)</string>
+    <string name="signin_qobuz_fallback_note">Qobuz \"en az 1024 piksel genişlik\" uyarısı verirse ya da gömülü giriş açılmazsa: Tarayıcıda aç → https://ggottes.github.io/qtide/qobuz.html. Qobuz\'a giriş yaptıktan sonra sayfanın gösterdiği token\'ı kopyalayıp aşağıya yapıştırın.</string>
+    <string name="signin_qobuz_open_browser">Tarayıcıda aç</string>
+    <string name="signin_qobuz_use_fallback">Tarayıcı yöntemi</string>
+    <string name="signin_qobuz_token_label">Qobuz user token</string>
+    <string name="signin_qobuz_save">Kaydet</string>
+    <string name="signin_qobuz_advanced_show">Gelişmiş: app id / secret</string>
+    <string name="signin_qobuz_advanced_hide">Gelişmişi gizle</string>
+    <string name="signin_qobuz_app_pair_label">Qobuz app id:secret (opsiyonel)</string>
+    <string name="signin_qobuz_app_pair_hint">Boş bırakılırsa sabit app id ve secret kullanılır.</string>
+    <string name="signin_qobuz_working">Qobuz doğrulanıyor…</string>
+    <string name="signin_qobuz_retry">Tekrar dene</string>
+    <string name="signin_qobuz_privacy_note">Token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
+    <string name="signin_qobuz_error_exchange">Qobuz\'dan token alınamadı. Tekrar dene.</string>
+    <string name="signin_qobuz_error_rejected">Qobuz bu token\'ı kabul etmedi. Token\'ı kontrol edip tekrar dene.</string>
+    <string name="signin_qobuz_error_network">Qobuz\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_qobuz_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
+
+    <!-- Deezer girişi -->
+    <string name="signin_deezer_title">Deezer girişi</string>
+    <string name="signin_deezer_email_label">E-posta</string>
+    <string name="signin_deezer_password_label">Şifre</string>
+    <string name="signin_deezer_sign_in">Giriş yap</string>
+    <string name="signin_deezer_working">Deezer doğrulanıyor…</string>
+    <string name="signin_deezer_stage_auth_page">Deezer oturumu açılıyor…</string>
+    <string name="signin_deezer_stage_password_check">E-posta/şifre denetleniyor…</string>
+    <string name="signin_deezer_stage_arl_fetch">Anahtar alınıyor…</string>
+    <string name="signin_deezer_stage_short_auth_page">Giriş sayfası</string>
+    <string name="signin_deezer_stage_short_password_check">Şifre denetimi</string>
+    <string name="signin_deezer_stage_short_arl_fetch">Anahtar alma</string>
+    <string name="signin_deezer_failure_stage">Aşama: %1$s</string>
+    <string name="signin_deezer_failure_code">Kod: %1$s</string>
+    <string name="signin_deezer_show_password">Şifreyi göster</string>
+    <string name="signin_deezer_hide_password">Şifreyi gizle</string>
+    <string name="signin_deezer_web_open">Deezer sayfasından giriş yap</string>
+    <string name="signin_deezer_web_title">Deezer sayfasından giriş</string>
+    <string name="signin_deezer_web_hint">Deezer\'ın kendi giriş sayfası uygulama içinde açılır. E-posta/şifre, doğrulama veya iki adımlı girişi sayfada tamamla; oturum giriş bitince otomatik alınır. Google/Apple/Facebook ile sosyal giriş sayfada çalışmayabilir; onun için gelişmiş ARL yöntemini kullan.</string>
+    <string name="signin_deezer_web_working">Giriş alındı, doğrulanıyor…</string>
+    <string name="signin_deezer_web_close">Kapat</string>
+    <string name="signin_deezer_web_unavailable">Bu cihazda Deezer giriş sayfası açılamıyor; gelişmiş bölümden ARL ile giriş yapabilirsin.</string>
+    <string name="signin_deezer_cancel">İptal</string>
+    <string name="signin_deezer_retry">Tekrar dene</string>
+    <string name="signin_deezer_privacy_note">Şifre hiçbir yerde saklanmaz ve loglanmaz. Yalnızca Deezer oturum anahtarı (ARL) bu cihazda şifreli saklanır.</string>
+    <string name="signin_deezer_arl_section">Gelişmiş: ARL ile giriş</string>
+    <string name="signin_deezer_arl_hint">Bilgisayarda deezer.com → F12 → Application → Cookies → arl değerini kopyalayın.</string>
+    <string name="signin_deezer_arl_label">ARL değeri</string>
+    <string name="signin_deezer_arl_save">ARL ile kaydet</string>
+    <string name="signin_deezer_suggest_arl">Birkaç deneme başarısız oldu. Gelişmiş bölümden ARL ile giriş yapmayı deneyin.</string>
+    <string name="signin_deezer_advanced_show">Gelişmiş: ARL ile giriş</string>
+    <string name="signin_deezer_plan_note">Deezer planınız HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
+
+    <!-- Tidal girişi -->
+    <string name="signin_tidal_title">Tidal girişi</string>
+    <string name="signin_tidal_note">Tidal kodu alın, açılan sayfada (link.tidal.com) kodu onaylayın. Onaydan sonra giriş kendiliğinden tamamlanır.</string>
+    <string name="signin_tidal_get_code">Tidal kodu al</string>
+    <string name="signin_tidal_new_code">Yeni kod al</string>
+    <string name="signin_tidal_starting">Tidal\'a bağlanılıyor…</string>
+    <string name="signin_tidal_code_instruction">Kodu link.tidal.com adresine girin</string>
+    <string name="signin_tidal_open">Tidal\'ı aç</string>
+    <string name="signin_tidal_waiting">Onay bekleniyor…</string>
+    <string name="signin_tidal_cancel">Vazgeç</string>
+    <string name="signin_tidal_advanced_show">Gelişmiş: refresh token yapıştır</string>
+    <string name="signin_tidal_refresh_label">Tidal refresh token</string>
+    <string name="signin_tidal_save">Kaydet</string>
+    <string name="signin_tidal_privacy_note">Refresh token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
+
+    <!-- Giriş hataları (Deezer) -->
+    <string name="signin_deezer_error_credentials_required">E-posta ve şifre gerekli.</string>
+    <string name="signin_deezer_error_unexpected">Deezer girişi tamamlanamadı.</string>
+    <string name="signin_deezer_error_arl_blank">ARL alanı boş.</string>
+    <string name="signin_deezer_error_web_arl_blank">Giriş alınamadı. Deezer sayfasında tekrar dene.</string>
+    <string name="signin_deezer_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
+    <string name="signin_deezer_error_network">Deezer\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_rejected">Deezer bu oturumu kabul etmedi. ARL\'ı kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_timeout">Deezer\'a ulaşılamadı (zaman aşımı). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_timeout_stage">Deezer\'a ulaşılamadı (zaman aşımı, aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_auth_page_http">Deezer giriş sayfası yanıt vermedi (HTTP %1$s).</string>
+    <string name="signin_deezer_error_no_session_cookie">Deezer oturum çerezi vermedi. Tekrar dene.</string>
+    <string name="signin_deezer_error_bad_credentials">E-posta veya şifre hatalı.</string>
+    <string name="signin_deezer_error_password_http">Deezer girişi reddetti (HTTP %1$s).</string>
+    <string name="signin_deezer_error_response_unreadable">Deezer giriş yanıtı okunamadı. Tekrar dene.</string>
+    <string name="signin_deezer_error_arl_http">Deezer anahtar çağrısı yanıt vermedi (HTTP %1$s).</string>
+    <string name="signin_deezer_error_arl_not_returned">Deezer anahtar döndürmedi. Deezer sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_arl_not_returned_code">Deezer anahtar döndürmedi (kod %1$s). Deezer sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_arl_missing">Deezer bir ARL döndürmedi. Deezer sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_code_150">Deezer girişi reddetti (kod 150).</string>
+    <string name="signin_deezer_error_captcha">Deezer doğrulama (captcha) istedi. Deezer sayfasından veya ARL ile giriş yapmayı deneyin.</string>
+    <string name="signin_deezer_error_refused_code">Deezer girişi reddetti (kod %1$s).</string>
+    <string name="signin_deezer_error_password_refused">Deezer e-posta veya şifreyi reddetti.</string>
+    <string name="signin_deezer_error_redirect_unexpected">Deezer girişi beklenmeyen bir yönlendirme döndürdü (HTTP %1$s).</string>
+    <string name="signin_deezer_error_too_many_redirects">Deezer çok fazla yönlendirme yaptı. Tekrar dene.</string>
+    <string name="signin_deezer_error_unsafe_redirect">Deezer güvenli olmayan bir adrese yönlendirdi.</string>
+    <string name="signin_deezer_error_dns">Deezer giriş sunucusuna (connect.deezer.com) ulaşılamadı. Ağ/özel DNS engelliyor olabilir; Deezer sayfasından girişi dene.</string>
+    <string name="signin_deezer_error_auth_timeout_stage">Deezer girişi zaman aşımına uğradı (aşama: %1$s). Tekrar dene.</string>
+    <string name="signin_deezer_error_tls">Deezer girişiyle güvenli bağlantı kurulamadı (aşama: %1$s). Tekrar dene.</string>
+    <string name="signin_deezer_error_connect">Deezer giriş sunucusuna bağlanılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_network_stage">Deezer\'a ulaşılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_rate_limited">Deezer çok fazla deneme gördü. Birkaç dakika sonra tekrar dene.</string>
+    <string name="signin_deezer_error_bot_challenge">Deezer giriş sayfası doğrulama istedi (bot koruması). Deezer sayfasından girişi dene.</string>
+
+    <!-- Giriş hataları (Tidal) -->
+    <string name="signin_tidal_error_token_blank">Refresh token alanı boş.</string>
+    <string name="signin_tidal_error_recent_request">Tidal kodu az önce istendi. Birkaç saniye sonra tekrar dene.</string>
+    <string name="signin_tidal_error_code_failed">Tidal\'dan kod alınamadı. Tekrar dene.</string>
+    <string name="signin_tidal_error_unexpected_reason">beklenmeyen yanıt</string>
+    <string name="signin_tidal_error_denied">Tidal isteği reddedildi. Yeni kod al.</string>
+    <string name="signin_tidal_error_prefix">Tidal: %1$s</string>
+    <string name="signin_tidal_error_expired">Kodun süresi doldu. Yeni kod al.</string>
+    <string name="signin_tidal_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
+    <string name="signin_tidal_error_network">Tidal\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_tidal_error_rejected">Tidal bu oturumu kabul etmedi. Refresh token\'ı kontrol edip tekrar dene.</string>
+
+    <!-- Tanılama testleri -->
+    <string name="diagnostics_state_stopped">Durduruldu</string>
+    <string name="diagnostics_state_starting">Başlatılıyor…</string>
+    <string name="diagnostics_state_running">Çalışıyor · 127.0.0.1:%1$d</string>
+    <string name="diagnostics_state_port_busy">Port dolu · %1$d</string>
+    <string name="diagnostics_state_error">Hata · %1$s</string>
+    <string name="diagnostics_test_manifest">Manifest</string>
+    <string name="diagnostics_test_search">Ara</string>
+    <string name="diagnostics_test_stream">Stream</string>
+    <string name="diagnostics_test_range">Range 0-1023</string>
+    <string name="diagnostics_test_head">HEAD</string>
+    <string name="diagnostics_test_all">Hepsi</string>
+    <string name="diagnostics_section_mochy">Mochy testleri</string>
+    <string name="diagnostics_clear_results">Sonuçları temizle</string>
+    <string name="diagnostics_report_recent_errors">\nSon hatalar:\n</string>
+    <string name="diagnostics_qobuz_search_button">Qobuz Ara</string>
+    <string name="diagnostics_qobuz_stream_button">Qobuz Stream</string>
+    <string name="diagnostics_qobuz_range_button">Qobuz Range 0-1023</string>
+    <string name="diagnostics_deezer_search_button">Deezer Ara</string>
+    <string name="diagnostics_deezer_stream_button">Deezer Stream (tam dosya)</string>
+    <string name="diagnostics_tidal_search_button">Tidal Ara</string>
+    <string name="diagnostics_tidal_stream_button">Tidal Stream (.mpd)</string>
+    <string name="diagnostics_bitchord_test_button">BitChord auth testi</string>
+    <string name="diagnostics_qobuz_stream_need_search">Qobuz stream: önce Qobuz Ara</string>
+    <string name="diagnostics_qobuz_range_need_search">Qobuz Range: önce Qobuz Ara/Stream</string>
+    <string name="diagnostics_deezer_stream_need_search">Deezer stream: önce Deezer Ara</string>
+    <string name="diagnostics_tidal_stream_need_search">Tidal stream: önce Tidal Ara</string>
+    <string name="diagnostics_line_error">%1$s: HATA %2$s: %3$s</string>
+    <string name="diagnostics_prefix_search">Arama</string>
+    <string name="diagnostics_prefix_qobuz_search">Qobuz arama</string>
+    <string name="diagnostics_prefix_qobuz_stream">Qobuz stream</string>
+    <string name="diagnostics_prefix_qobuz_range">Qobuz Range</string>
+    <string name="diagnostics_prefix_deezer_search">Deezer arama</string>
+    <string name="diagnostics_prefix_deezer_stream">Deezer stream</string>
+    <string name="diagnostics_prefix_tidal_search">Tidal arama</string>
+    <string name="diagnostics_prefix_tidal_stream">Tidal stream</string>
+    <string name="diagnostics_prefix_bitchord_auth">BitChord auth</string>
+    <string name="diagnostics_search_match">%1$s: %2$d · %3$d parça · Mochy eşleşmesi: %4$s — %5$s (%6$s)</string>
+    <string name="diagnostics_search_no_match">%1$s: %2$d · %3$d parça · eşleşen satır YOK</string>
+    <string name="diagnostics_search_http">%1$s: %2$d %3$s</string>
+    <string name="diagnostics_range_no_url">Range: stream URL alınamadı</string>
+    <string name="diagnostics_head_no_url">HEAD: stream URL alınamadı</string>
+    <string name="diagnostics_search_first">%1$s: 200 · %2$d parça · ilk: %3$s — %4$s (%5$s)</string>
+    <string name="diagnostics_search_empty">%1$s: 200 · 0 parça (giriş yapılmadı olabilir)</string>
+    <string name="diagnostics_qobuz_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · quality=%4$s · sampleRate=%5$d · bitDepth=%6$d · manifest=%7$s</string>
+    <string name="diagnostics_deezer_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · quality=%4$s · sampleRate=%5$d · bitDepth=%6$d</string>
+    <string name="diagnostics_deezer_file_verdict_ok">tam dosya</string>
+    <string name="diagnostics_deezer_file_verdict_small">KÜÇÜK dosya (önizleme olabilir)</string>
+    <string name="diagnostics_deezer_file_line">Deezer dosya: %1$s · %2$.2f MB · codec=%3$s · indirme %4$d ms</string>
+    <string name="diagnostics_tidal_search_match">%1$s: 200 · %2$d parça · ilk: %3$s — %4$s (%5$s) · Atmos=%6$d · Hi-Res=%7$d</string>
+    <string name="diagnostics_tidal_first_row">Tidal ilk satır: quality=%1$s · mode=%2$s · modes=%3$s · atmos=%4$s</string>
+    <string name="diagnostics_tidal_mpd_first">Tidal .mpd: %1$d · ilk satır: %2$s</string>
+    <string name="diagnostics_tidal_mpd_empty">(boş)</string>
+    <string name="diagnostics_tidal_mpd_meta">Tidal .mpd: media=%1$d · SegmentTimeline satırı=%2$d · BaseURL=%3$d · data: URL=%4$s</string>
+    <string name="diagnostics_bitchord_auth_ok_on">OK (auth açık: 401 missing)</string>
+    <string name="diagnostics_bitchord_auth_ok_off">OK (auth kapalı: 200)</string>
+    <string name="diagnostics_bitchord_auth_manifest_unreadable">manifest okunamadı</string>
+    <string name="diagnostics_bitchord_auth_unexpected">BEKLENMEYEN</string>
+    <string name="diagnostics_bitchord_auth_line">%1$s: %2$s · manifest bitchordAuth=%3$s · başlıksız /bc/search=%4$d%5$s · Mochy /deezer/search=%6$d</string>
+    <string name="diagnostics_mochy_manifest">Mochy manifest: %1$d · id=%2$s · resources=[%3$s]</string>
+    <string name="diagnostics_mochy_manifest_http">Mochy manifest: %1$d %2$s</string>
+    <string name="diagnostics_bitchord_manifest">BitChord manifest: %1$d · allowDownloads=%2$d · checkValidLossless=%3$d · bitchordAuth=%4$s</string>
+    <string name="diagnostics_bitchord_manifest_http">BitChord manifest: %1$d %2$s</string>
+    <string name="diagnostics_mochy_stream_line">Stream: %1$d · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · encrypted=%4$s</string>
+    <string name="diagnostics_mochy_stream_http">Stream: %1$d %2$s</string>
+    <string name="diagnostics_range_first">Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
+    <string name="diagnostics_range_second">Range 999999999-: %1$d · Content-Range=%2$s</string>
+    <string name="diagnostics_head_line">HEAD: %1$d · Accept-Ranges=%2$s · Content-Length=%3$s · Content-Type=%4$s</string>
+    <string name="diagnostics_qobuz_range_first">Qobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
+    <string name="diagnostics_qobuz_range_second">Qobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
+    <string name="diagnostics_tidal_stream_line">Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
+</resources>

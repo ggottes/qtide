@@ -56,7 +56,7 @@ object DeezerAuth {
      * Email + password → account ARL via connect.deezer.com's own three calls.
      *
      * Every refusal and IO failure comes back as a staged [DeezerLoginResult.Failed] with a
-     * fixed Turkish message (never the password, hash, token, sid, ARL, URL or raw body).
+     * structured reason (never the password, hash, token, sid, ARL, URL or raw body).
      * [onStage] is called as the flow enters each of the three calls.
      */
     fun login(
@@ -85,7 +85,7 @@ object DeezerAuth {
         if (auth.status == 429) return rateLimited(DeezerLoginStage.AUTH_PAGE)
         if (auth.status !in 200..299) {
             return DeezerLoginResult.Failed(
-                message = "Deezer giriş sayfası yanıt vermedi (HTTP ${auth.status}).",
+                reason = DeezerFailure.AUTH_PAGE_HTTP,
                 stage = DeezerLoginStage.AUTH_PAGE,
                 code = auth.status.toString(),
                 retryable = auth.status >= 500,
@@ -95,7 +95,7 @@ object DeezerAuth {
         if (looksLikeChallenge(auth.bodyText())) return challenge(DeezerLoginStage.AUTH_PAGE)
         if (jar.sid() == null) {
             return DeezerLoginResult.Failed(
-                message = "Deezer oturum çerezi vermedi. Tekrar dene.",
+                reason = DeezerFailure.NO_SESSION_COOKIE,
                 stage = DeezerLoginStage.AUTH_PAGE,
                 retryable = true,
                 webFallbackSuggested = true,
@@ -127,14 +127,14 @@ object DeezerAuth {
         if (passwordResponse.status == 429) return rateLimited(responseStage)
         if (passwordResponse.status == 400 || passwordResponse.status == 401 || passwordResponse.status == 403) {
             return DeezerLoginResult.Failed(
-                message = "E-posta veya şifre hatalı.",
+                reason = DeezerFailure.BAD_CREDENTIALS,
                 stage = responseStage,
                 code = passwordResponse.status.toString(),
             )
         }
         if (passwordResponse.status !in 200..299) {
             return DeezerLoginResult.Failed(
-                message = "Deezer girişi reddetti (HTTP ${passwordResponse.status}).",
+                reason = DeezerFailure.PASSWORD_CHECK_HTTP,
                 stage = responseStage,
                 code = passwordResponse.status.toString(),
                 retryable = passwordResponse.status >= 500,
@@ -147,7 +147,7 @@ object DeezerAuth {
                 challenge(responseStage)
             } else {
                 DeezerLoginResult.Failed(
-                    message = "Deezer giriş yanıtı okunamadı. Tekrar dene.",
+                    reason = DeezerFailure.PASSWORD_RESPONSE_UNREADABLE,
                     stage = responseStage,
                     code = passwordResponse.status.toString(),
                     retryable = true,
@@ -182,7 +182,7 @@ object DeezerAuth {
         if (arlResponse.status == 429) return rateLimited(arlStage)
         if (arlResponse.status !in 200..299) {
             return DeezerLoginResult.Failed(
-                message = "Deezer anahtar çağrısı yanıt vermedi (HTTP ${arlResponse.status}).",
+                reason = DeezerFailure.ARL_HTTP,
                 stage = arlStage,
                 code = arlResponse.status.toString(),
                 retryable = arlResponse.status >= 500,
@@ -196,7 +196,7 @@ object DeezerAuth {
                 challenge(arlStage)
             } else {
                 DeezerLoginResult.Failed(
-                    message = "Deezer anahtar döndürmedi. Deezer sayfasından giriş yapmayı dene.",
+                    reason = DeezerFailure.ARL_NOT_RETURNED,
                     stage = arlStage,
                     webFallbackSuggested = true,
                 )
@@ -212,9 +212,8 @@ object DeezerAuth {
             if (errorMessage.contains("captcha", true) || errorMessage.contains("verif", true)) {
                 return challenge(arlStage)
             }
-            val codeText = errorCode?.let { " (kod $it)" }.orEmpty()
             return DeezerLoginResult.Failed(
-                message = "Deezer anahtar döndürmedi$codeText. Deezer sayfasından giriş yapmayı dene.",
+                reason = DeezerFailure.ARL_NOT_RETURNED,
                 stage = arlStage,
                 code = errorCode,
                 webFallbackSuggested = true,
@@ -223,7 +222,7 @@ object DeezerAuth {
         val arl = arlAnswer.text("results")?.trim().orEmpty()
         if (arl.isEmpty() || !ARL_SHAPE.matches(arl)) {
             return DeezerLoginResult.Failed(
-                message = "Deezer bir ARL döndürmedi. Deezer sayfasından giriş yapmayı dene.",
+                reason = DeezerFailure.ARL_MISSING,
                 stage = arlStage,
                 webFallbackSuggested = true,
             )
@@ -239,33 +238,33 @@ object DeezerAuth {
         return when {
             code == "160" || said.contains("authenticate user failed", ignoreCase = true) ->
                 DeezerLoginResult.Failed(
-                    message = "E-posta veya şifre hatalı.",
+                    reason = DeezerFailure.BAD_CREDENTIALS,
                     stage = stage,
                     code = code ?: "160",
                 )
             code == "150" || said.contains("wrong hash", ignoreCase = true) ->
                 DeezerLoginResult.Failed(
-                    message = "Deezer girişi reddetti (kod 150).",
+                    reason = DeezerFailure.CODE_150,
                     stage = stage,
                     code = "150",
                     webFallbackSuggested = true,
                 )
             said.contains("captcha", ignoreCase = true) || said.contains("verif", ignoreCase = true) ->
                 DeezerLoginResult.Failed(
-                    message = "Deezer doğrulama (captcha) istedi. Deezer sayfasından veya ARL ile giriş yapmayı deneyin.",
+                    reason = DeezerFailure.CAPTCHA,
                     stage = stage,
                     code = code,
                     captcha = true,
                     webFallbackSuggested = true,
                 )
             code != null -> DeezerLoginResult.Failed(
-                message = "Deezer girişi reddetti (kod $code).",
+                reason = DeezerFailure.PASSWORD_REFUSED_CODE,
                 stage = stage,
                 code = code,
                 webFallbackSuggested = code == "150",
             )
             else -> DeezerLoginResult.Failed(
-                message = "Deezer e-posta veya şifreyi reddetti.",
+                reason = DeezerFailure.PASSWORD_REFUSED,
                 stage = stage,
             )
         }
@@ -306,7 +305,7 @@ object DeezerAuth {
             if (location.isEmpty()) {
                 return Fetched.Failed(
                     DeezerLoginResult.Failed(
-                        message = "Deezer girişi beklenmeyen bir yönlendirme döndürdü (HTTP $status).",
+                        reason = DeezerFailure.REDIRECT_UNEXPECTED,
                         stage = stage,
                         code = status.toString(),
                         webFallbackSuggested = true,
@@ -316,7 +315,7 @@ object DeezerAuth {
             if (hops >= MAX_REDIRECTS) {
                 return Fetched.Failed(
                     DeezerLoginResult.Failed(
-                        message = "Deezer çok fazla yönlendirme yaptı. Tekrar dene.",
+                        reason = DeezerFailure.TOO_MANY_REDIRECTS,
                         stage = stage,
                         code = status.toString(),
                         retryable = true,
@@ -328,7 +327,7 @@ object DeezerAuth {
             if (target == null || !isAllowedDeezerUrl(target)) {
                 return Fetched.Failed(
                     DeezerLoginResult.Failed(
-                        message = "Deezer güvenli olmayan bir adrese yönlendirdi.",
+                        reason = DeezerFailure.UNSAFE_REDIRECT,
                         stage = stage,
                         code = status.toString(),
                         webFallbackSuggested = true,
@@ -350,37 +349,37 @@ object DeezerAuth {
         val exceptionName = e.javaClass.simpleName.ifBlank {
             e.javaClass.name.substringAfterLast('.')
         }
-        val stageLabel = stageLabel(stage)
+
         return when (e) {
             is UnknownHostException -> DeezerLoginResult.Failed(
-                message = "Deezer giriş sunucusuna (connect.deezer.com) ulaşılamadı. Ağ/özel DNS engelliyor olabilir; Deezer sayfasından girişi dene.",
+                reason = DeezerFailure.DNS_FAILED,
                 stage = stage,
                 retryable = true,
                 webFallbackSuggested = true,
                 exception = exceptionName,
             )
             is SocketTimeoutException -> DeezerLoginResult.Failed(
-                message = "Deezer girişi zaman aşımına uğradı (aşama: $stageLabel). Tekrar dene.",
+                reason = DeezerFailure.TIMEOUT,
                 stage = stage,
                 retryable = true,
                 webFallbackSuggested = true,
                 exception = exceptionName,
             )
             is SSLException -> DeezerLoginResult.Failed(
-                message = "Deezer girişiyle güvenli bağlantı kurulamadı (aşama: $stageLabel). Tekrar dene.",
+                reason = DeezerFailure.TLS_FAILED,
                 stage = stage,
                 retryable = true,
                 exception = exceptionName,
             )
             is ConnectException -> DeezerLoginResult.Failed(
-                message = "Deezer giriş sunucusuna bağlanılamadı (aşama: $stageLabel). İnterneti kontrol edip tekrar dene.",
+                reason = DeezerFailure.CONNECT_FAILED,
                 stage = stage,
                 retryable = true,
                 webFallbackSuggested = true,
                 exception = exceptionName,
             )
             else -> DeezerLoginResult.Failed(
-                message = "Deezer'a ulaşılamadı (aşama: $stageLabel). İnterneti kontrol edip tekrar dene.",
+                reason = DeezerFailure.NETWORK_FAILED,
                 stage = stage,
                 retryable = true,
                 webFallbackSuggested = true,
@@ -391,7 +390,7 @@ object DeezerAuth {
 
     private fun rateLimited(stage: DeezerLoginStage): DeezerLoginResult.Failed =
         DeezerLoginResult.Failed(
-            message = "Deezer çok fazla deneme gördü. Birkaç dakika sonra tekrar dene.",
+            reason = DeezerFailure.RATE_LIMITED,
             stage = stage,
             code = "429",
             retryable = true,
@@ -400,7 +399,7 @@ object DeezerAuth {
 
     private fun challenge(stage: DeezerLoginStage): DeezerLoginResult.Failed =
         DeezerLoginResult.Failed(
-            message = "Deezer giriş sayfası doğrulama istedi (bot koruması). Deezer sayfasından girişi dene.",
+            reason = DeezerFailure.BOT_CHALLENGE,
             stage = stage,
             captcha = true,
             webFallbackSuggested = true,
@@ -419,11 +418,6 @@ object DeezerAuth {
     private fun cleanCode(raw: String?): String? =
         raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= 16 }?.removeSuffix(".0")
 
-    private fun stageLabel(stage: DeezerLoginStage): String = when (stage) {
-        DeezerLoginStage.AUTH_PAGE -> "giriş sayfası"
-        DeezerLoginStage.PASSWORD_CHECK -> "şifre denetimi"
-        DeezerLoginStage.ARL_FETCH -> "anahtar alma"
-    }
 
     private fun hostOf(url: String): String =
         runCatching { URI(url).host?.lowercase().orEmpty() }.getOrDefault("")
@@ -464,25 +458,25 @@ object DeezerAuth {
     internal fun open(arl: String, http: HttpClient): DeezerOpen {
         val trimmed = arl.trim()
         if (trimmed.isEmpty()) {
-            return DeezerOpen.Failed("Deezer oturumu yok.", signedOut = true)
+            return DeezerOpen.Failed("No Deezer session.", signedOut = true)
         }
         val answer = gateway(http, trimmed, null, "deezer.getUserData", null, null)
         if (answer.status == 401 || answer.status == 403) {
-            return DeezerOpen.Failed("Deezer oturumu reddedildi (HTTP ${answer.status}).", "HTTP ${answer.status}", signedOut = true)
+            return DeezerOpen.Failed("Deezer session rejected (HTTP ${answer.status}).", "HTTP ${answer.status}", signedOut = true)
         }
         if (!answer.httpOk) {
             val refusal = answer.errors.ifBlank { "HTTP ${answer.status}" }
-            return DeezerOpen.Failed("Deezer'a ulaşılamadı ($refusal).", refusal)
+            return DeezerOpen.Failed("Could not reach Deezer ($refusal).", refusal)
         }
         val user = answer.result
             ?: return DeezerOpen.Failed(
-                "Deezer oturumu reddedildi${if (answer.errors.isNotBlank()) ": ${answer.errors}" else ""}.",
+                "Deezer session rejected${if (answer.errors.isNotBlank()) ": ${answer.errors}" else ""}.",
                 answer.errors,
             )
         val validTokenRequired = user.text("VALID_TOKEN_REQUIRED").orEmpty()
         val token = user.text("checkForm")?.takeIf { it.isNotBlank() }
             ?: return DeezerOpen.Failed(
-                "Deezer oturumu doğrulanamadı${if (validTokenRequired.isNotBlank()) ": $validTokenRequired" else ""}.",
+                "Deezer session could not be verified${if (validTokenRequired.isNotBlank()) ": $validTokenRequired" else ""}.",
                 validTokenRequired,
             )
         val sid = user.text("SESSION_ID").orEmpty()
@@ -497,7 +491,7 @@ object DeezerAuth {
         if (userId == 0L) {
             val offer = user.text("OFFER_NAME") ?: "no plan"
             return DeezerOpen.Failed(
-                "Deezer bu oturumu misafir olarak görüyor ($offer). ARL eski olabilir ya da ağ anonim görünüyor.",
+                "Deezer sees this session as a guest ($offer). The ARL may be stale or the network looks anonymous.",
                 "guest user 0",
                 signedOut = true,
             )

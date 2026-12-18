@@ -113,7 +113,7 @@ class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
         } ?: return SignInOutcome.Failed(QobuzSignInError.TOKEN_REJECTED)
 
         if (!container.putSecret(SecretNames.QOBUZ_USER_TOKEN, token)) {
-            container.log.warn("account", "qobuz: oturum cihaza kaydedilemedi")
+            container.log.warn("account", "qobuz: session could not be saved on this device")
             return SignInOutcome.Failed(QobuzSignInError.STORE_FAILED)
         }
         if (trimmedPair.isNotEmpty()) {
@@ -134,7 +134,7 @@ class SignInQobuzViewModel(app: Application) : AndroidViewModel(app) {
                 qualitySummary = info.qualitySummary,
             ),
         )
-        container.log.info("account", "qobuz: giriş başarılı")
+        container.log.info("account", "qobuz: sign-in successful")
         return SignInOutcome.Ok(label)
     }
 }

@@ -76,7 +76,8 @@ class DeezerAuthTest {
 
         assertTrue(result is DeezerLoginResult.Failed)
         val failed = result as DeezerLoginResult.Failed
-        assertEquals("E-posta veya şifre hatalı.", failed.message)
+        assertEquals(DeezerFailure.BAD_CREDENTIALS, failed.reason)
+        assertEquals("Incorrect email or password.", failed.message)
         assertEquals(DeezerLoginStage.PASSWORD_CHECK, failed.stage)
         assertEquals("160", failed.code)
         assertFalse(failed.message.contains("authenticate user failed"))
@@ -97,6 +98,7 @@ class DeezerAuthTest {
             enqueueJson(200, """{"error":{"message":"Please complete the captcha"}}""")
         }
         val captchaResult = DeezerAuth.login(email, password, captcha) as DeezerLoginResult.Failed
+        assertEquals(DeezerFailure.CAPTCHA, captchaResult.reason)
         assertTrue(captchaResult.message.contains("captcha"))
         assertTrue(captchaResult.message.contains("ARL"))
         assertEquals(DeezerLoginStage.PASSWORD_CHECK, captchaResult.stage)
@@ -108,7 +110,8 @@ class DeezerAuthTest {
             enqueue(403, "forbidden")
         }
         val refusedResult = DeezerAuth.login(email, password, refused) as DeezerLoginResult.Failed
-        assertEquals("E-posta veya şifre hatalı.", refusedResult.message)
+        assertEquals(DeezerFailure.BAD_CREDENTIALS, refusedResult.reason)
+        assertEquals("Incorrect email or password.", refusedResult.message)
         assertEquals("403", refusedResult.code)
         assertFalse(refusedResult.message.contains(password))
 
@@ -184,7 +187,8 @@ class DeezerAuthTest {
         assertEquals(DeezerLoginStage.AUTH_PAGE, challengeResult.stage)
         assertTrue(challengeResult.captcha)
         assertTrue(challengeResult.webFallbackSuggested)
-        assertTrue(challengeResult.message.contains("doğrulama"))
+        assertEquals(DeezerFailure.BOT_CHALLENGE, challengeResult.reason)
+        assertTrue(challengeResult.message.contains("verification"))
         assertEquals(1, challenge.requests.size)
 
         val limited = FakeDeezerHttp().apply { enqueue(429, "slow down") }
@@ -192,7 +196,8 @@ class DeezerAuthTest {
         assertEquals(DeezerLoginStage.AUTH_PAGE, limitedResult.stage)
         assertEquals("429", limitedResult.code)
         assertTrue(limitedResult.retryable)
-        assertTrue(limitedResult.message.contains("çok fazla deneme"))
+        assertEquals(DeezerFailure.RATE_LIMITED, limitedResult.reason)
+        assertTrue(limitedResult.message.contains("too many attempts"))
     }
 
     @Test
@@ -332,7 +337,8 @@ class DeezerAuthTest {
         assertEquals(DeezerLoginStage.PASSWORD_CHECK, timeoutResult.stage)
         assertTrue(timeoutResult.retryable)
         assertEquals("SocketTimeoutException", timeoutResult.exception)
-        assertTrue(timeoutResult.message.contains("zaman aşımı"))
+        assertEquals(DeezerFailure.TIMEOUT, timeoutResult.reason)
+        assertTrue(timeoutResult.message.contains("timed out"))
 
         val connect = FakeDeezerHttp().apply { enqueueFailure(ConnectException("refused")) }
         val connectResult = DeezerAuth.login(email, password, connect) as DeezerLoginResult.Failed

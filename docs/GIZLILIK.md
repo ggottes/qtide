@@ -1,75 +1,76 @@
-# Qtide Gizlilik ve Güvenlik Notu
+# Qtide Privacy and Security Note
 
-## Veriler nerede?
+## Where is the data?
 
-- **Tüm hesap bilgileri ve oturum anahtarları yalnızca bu telefonda** kalır.
-- Sunucu yalnızca loopback arayüzünde (`127.0.0.1:8765`) dinler; başka cihazlardan veya
-  internetten erişilemez. Host başlığı `127.0.0.1:<port>` ya da `localhost:<port>` değilse
-  istek reddedilir (400).
-- Uygulamada hesap oluşturma, analitik, reklam veya üçüncü taraf izleme yoktur. Hiçbir veri
-  geliştiriciye veya başka bir sunucuya gönderilmez.
+- **All account information and session keys stay only on this phone.**
+- The server listens only on the loopback interface (`127.0.0.1:8765`); it cannot be reached
+  from other devices or from the internet. If the Host header is not `127.0.0.1:<port>` or
+  `localhost:<port>`, the request is rejected (400).
+- The app has no account creation, analytics, ads or third-party tracking. No data is sent to
+  the developer or to any other server.
 
-## Saklanan sırlar
+## Stored secrets
 
-| Sır | Nerede | Nasıl korunur |
+| Secret | Where | How it is protected |
 | --- | --- | --- |
-| Deezer oturum anahtarı (ARL) | Cihaz içi özel depolama | Android Keystore anahtarıyla AES-GCM şifreli |
-| Qobuz user token | Cihaz içi özel depolama | Android Keystore anahtarıyla AES-GCM şifreli |
-| Tidal refresh token / access token | Cihaz içi özel depolama | Android Keystore anahtarıyla AES-GCM şifreli |
-| Deezer şifresi | **Hiçbir yerde saklanmaz** | Yalnız giriş anında Deezer'a gönderilir, loglanmaz |
-| `pathKey` (link anahtarı) | Ayarlar | Rastgele 32 karakter; bilinmeyen anahtarla gelen istek 404 alır |
-| Ses önbelleği | Uygulamanın özel önbellek klasörü | Yalnız bu cihazda; uygulama kaldırılınca/önbellek temizlenince silinir |
+| Deezer session key (ARL) | Private on-device storage | AES-GCM encrypted with an Android Keystore key |
+| Qobuz user token | Private on-device storage | AES-GCM encrypted with an Android Keystore key |
+| Tidal refresh token / access token | Private on-device storage | AES-GCM encrypted with an Android Keystore key |
+| Deezer password | **Never stored anywhere** | Sent to Deezer only at sign-in time, never logged |
+| `pathKey` (link key) | Settings | Random 32 characters; requests with an unknown key get 404 |
+| Audio cache | The app's private cache folder | This device only; deleted when the app is uninstalled / cache is cleared |
 
-- Android yedekleme ve cihaz aktarımı kapalıdır: `allowBackup=false`,
-  `dataExtractionRules` ve `fullBackupContent` tüm uygulama verilerini dışlar. Sırlar bulut
-  yedeğine veya yeni cihaza taşınmaz.
-- Hesap kartındaki **Çıkış yap / hesabı kaldır** kayıtlı token'ları ve hesap etiketlerini
-  siler; ilgili uçlar giriş yokmuş gibi davranır (`/search` boş, `/stream` 404 `signed_out`).
-- **Önbelleği temizle** tüm indirilmiş ses dosyalarını diskten siler.
+- Android backup and device transfer are disabled: `allowBackup=false`, `dataExtractionRules`
+  and `fullBackupContent` exclude all app data. Secrets do not move to cloud backup or a new
+  device.
+- **Sign out / remove account** on the account card deletes the saved tokens and account labels;
+  the relevant endpoints behave as if there were no sign-in (`/search` empty, `/stream` 404
+  `signed_out`).
+- **Clear cache** deletes all downloaded audio files from disk.
 
-## Ağ trafiği
+## Network traffic
 
-- Cihaz içi ağ güvenlik yapılandırması yalnızca `127.0.0.1` ve `localhost` için düz HTTP'ye
-  izin verir; diğer tüm bağlantılar HTTPS zorunludur. Sertifika doğrulaması sistem
-  varsayılanındadır, kullanıcı sertifikası kabul edilmez.
-- Sunucu dışarıya yalnızca gerekli servis API'leri için bağlanır:
-  - Deezer API ve medya CDN'i (giriş doğrulama, arama, parça bilgisi, lisans, ses dosyası)
-  - Qobuz API'si (giriş token değişimi/doğrulama, arama, parça bilgisi, imzalı dosya adresi, ses dosyası)
-  - Tidal API'si ve medya CDN'i (cihaz kodu girişi, arama, çalma bilgisi, DASH/BTS akışı)
-  - BitChord addon doğrulaması açıksa BitChord'un JWKS uç noktası (yalnız açık anahtarlar)
-- Qobuz girişi gömülü WebView'de yapılır: yalnızca `https` ve `qobuz.com` / `*.qobuz.com`
-  adreslerine izin verilir; dosya/ içerik erişimi kapalıdır, form verisi kaydedilmez,
-  görünüm ekrandan ayrılınca yok edilir. Qobuz parolanız Qtide tarafından görülmez.
+- The on-device network security config allows plain HTTP only for `127.0.0.1` and `localhost`;
+  all other connections require HTTPS. Certificate verification uses the system default; user
+  certificates are not accepted.
+- The server connects outward only for the required service APIs:
+  - Deezer API and media CDN (sign-in verification, search, track info, licence, audio file)
+  - Qobuz API (sign-in token exchange/verification, search, track info, signed file URL, audio file)
+  - Tidal API and media CDN (device-code sign-in, search, playback info, DASH/BTS streaming)
+  - BitChord's JWKS endpoint when BitChord addon authentication is enabled (public keys only)
+- Qobuz sign-in happens in an embedded WebView: only `https` and `qobuz.com` / `*.qobuz.com`
+  addresses are allowed; file/content access is disabled, form data is not saved and the view is
+  destroyed when the screen is left. Your Qobuz password is never seen by Qtide.
 
-## Loglar ve tanılama
+## Logs and diagnostics
 
-- Loglar ve Tanılama raporları parola, token, ARL, refresh token, `pathKey` ve medya
-  token'larını maskeler (`LogMasker` / `RequestLogMasker`).
-- Sunucu hata yanıtları ve tanılama satırları sır değerlerini geri yansıtmaz; BitChord
-  doğrulayıcı istekteki token/proof'u yanıtına yazmaz.
-- Log dosyasına yazma seçeneği varsayılan kapalıdır ve dosya uygulamanın özel klasöründedir.
-- Hata kayıtları ("Son hatalar") en fazla birkaç kısa satır tutar; hesap bilgisi içermez.
+- Logs and Diagnostics reports mask passwords, tokens, ARL, refresh tokens, `pathKey` and media
+  tokens (`LogMasker` / `RequestLogMasker`).
+- Server error responses and diagnostic lines never echo secret values; the BitChord verifier
+  does not write the request's token/proof into its response.
+- Writing to a log file is off by default and the file lives in the app's private folder.
+- Error records ("Recent errors") keep at most a few short lines; they contain no account data.
 
-## Uygulama kimlik bilgileri hakkında
+## About app credentials
 
-Deezer, Qobuz ve Tidal istemcilerinin kullandığı istemci kimlikleri/sabitleri (ör. Deezer
-uygulama anahtarı, Qobuz uygulama çifti, Tidal istemci çifti) **uygulamanın servislerle
-konuşması için gereken uygulama kimlik bilgileridir**, kullanıcıya ait sırlar değildir.
-Kullanıcı hesaplarına ait hiçbir bilgi kodda, depoda, dokümanda veya logda yer almaz.
+The client IDs/constants used by the Deezer, Qobuz and Tidal clients (e.g. the Deezer app key,
+the Qobuz app pair, the Tidal client pair) are **app credentials required for the app to talk to
+the services**, not user secrets. No information about user accounts appears in the code,
+repository, documentation or logs.
 
-## İzinler
+## Permissions
 
-| İzin | Neden |
+| Permission | Why |
 | --- | --- |
-| `INTERNET` | Servis API'lerine ve medya CDN'lerine erişim |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Sunucuyu ön plan servisi olarak ayakta tutmak |
-| `POST_NOTIFICATIONS` | Sunucu çalışırken kalıcı bildirimi göstermek (Android 13+) |
-| `WAKE_LOCK` | İstek sürerken işlemcinin uyumaması |
-| `RECEIVE_BOOT_COMPLETED` | Yalnız deneysel "Cihaz açılışında başlat" seçeneği açıksa |
+| `INTERNET` | Access to service APIs and media CDNs |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keep the server alive as a foreground service |
+| `POST_NOTIFICATIONS` | Show the persistent notification while the server is running (Android 13+) |
+| `WAKE_LOCK` | Keep the CPU awake while a request is in flight |
+| `RECEIVE_BOOT_COMPLETED` | Only when the experimental "Start on device boot" option is on |
 
-## Kullanıcı sorumluluğu
+## User responsibility
 
-Qtide içerik sağlamaz; yalnızca kendi hesaplarınızla oturum açtığınız servislerin akışını
-kendi cihazınızdaki Mochy/BitChord'a köprüler. Servislerin kullanım koşullarına uymak
-kullanıcının sorumluluğundadır. Uygulamayı yalnızca yasal olarak hakkınız olan içerikler
-için kullanın.
+Qtide does not provide content; it only bridges the streams of the services you are signed in to
+with your own accounts to Mochy/BitChord on your own device. Complying with the services' terms
+of service is the user's responsibility. Use the app only for content you are legally entitled
+to.
