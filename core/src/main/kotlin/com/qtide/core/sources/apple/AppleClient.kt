@@ -1,6 +1,8 @@
 package com.qtide.core.sources.apple
 
+import com.qtide.core.audio.NativeAudio
 import com.qtide.core.model.AccountInfo
+import com.qtide.core.model.AudioFormat
 import com.qtide.core.model.CachedAudioMeta
 import com.qtide.core.model.Quality
 import com.qtide.core.model.ResolvedStream
@@ -10,6 +12,7 @@ import com.qtide.core.model.ServiceBackend
 import com.qtide.core.model.ServiceException
 import com.qtide.core.model.StreamMeta
 import com.qtide.core.model.TrackCandidate
+import com.qtide.core.search.ExplicitEditions
 import com.qtide.core.server.AudioCache
 import java.io.File
 import java.util.Locale
@@ -58,7 +61,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
     // ---- search --------------------------------------------------------------
 
     override fun search(query: String, quality: Quality): List<TrackCandidate> {
-        val q = query.trim()
+        val q = ExplicitEditions.cleanQuery(query)
         if (q.isEmpty()) return emptyList()
         val found = try {
             engine.search(q, SEARCH_LIMIT)
@@ -87,7 +90,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                 else -> FORMAT_AAC
             },
             audioQuality = qualityTag,
-            explicit = if (c.explicit) true else null,
+            explicit = c.explicit,
             audioMode = if (atmos) MODE_ATMOS else MODE_STEREO,
             audioModes = if (atmos) listOf(MODE_ATMOS) else listOf(MODE_STEREO),
             atmos = if (atmos) true else null,
@@ -130,6 +133,9 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
             quality == Quality.HIGH -> FORMAT_AAC
             else -> FORMAT_ALAC
         }
+        // Atmos is served as a native E-AC-3 elementary stream (`.eac3`); ALAC/AAC are
+        // MP4-based (`.alac` / `.m4a`). MIME and container follow the real bytes.
+        val nativeEac3 = codec == "eac3"
         return StreamMeta(
             format = when {
                 atmos -> FORMAT_ATMOS
@@ -137,7 +143,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                 else -> FORMAT_ALAC
             },
             codec = codec,
-            container = "mp4",
+            container = if (nativeEac3) "eac3" else "mp4",
             manifest = "none",
             quality = when {
                 atmos -> LABEL_ATMOS
@@ -145,7 +151,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                 quality == Quality.HIRES -> "Hi-Res ALAC"
                 else -> "Lossless ALAC"
             },
-            contentType = MIME_MP4,
+            contentType = AudioFormat.mimeFor(codec),
             audioMode = if (atmos) MODE_ATMOS else MODE_STEREO,
             audioModes = if (atmos) listOf(MODE_ATMOS) else listOf(MODE_STEREO),
             atmos = atmos,
@@ -176,16 +182,44 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
             runCatching { target.delete() }
             throw ServiceException("upstream_error", 502)
         }
-        val codec = result.codec?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        val rate = result.sampleRate?.takeIf { it > 0 }
-        val depth = result.bitDepth?.takeIf { it > 0 }
+        val reportedCodec = AudioFormat.codecKey(
+            result.codec?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+                ?: if (quality == Quality.HIGH) FORMAT_AAC else FORMAT_ALAC,
+        ) ?: FORMAT_ALAC
+        // Verify what actually landed on disk instead of trusting the requested tier.
+        val info = NativeAudio.inspectMp4(target)
+        var actual = AudioFormat.codecKey(info?.codec) ?: reportedCodec
+        var mime = AudioFormat.mimeFor(actual)
+        var rate = info?.sampleRate ?: result.sampleRate?.takeIf { it > 0 }
+        var depth = info?.bitDepth ?: result.bitDepth?.takeIf { it > 0 }
+        if (actual == "eac3") {
+            // Native single file: drop the MP4/fMP4 envelope and keep the raw E-AC-3
+            // syncframes (Dolby Atmos JOC data stays intact).
+            val extracted = NativeAudio.extractMdatToFile(target)
+            val head = ByteArray(2)
+            val read = target.inputStream().use { it.read(head) }
+            if (extracted > 0L && read == 2 && NativeAudio.sniff(head) == "eac3") {
+                actual = "eac3"
+                mime = AudioFormat.mimeFor("eac3")
+                rate = null
+                depth = null
+            } else {
+                // Conversion could not be verified: keep the playable MP4 answer.
+                mime = MIME_MP4
+            }
+        } else if (actual == "alac") {
+            // `.alac` is MP4-based with an `alac` sample entry + ALACSpecificConfig.
+            mime = AudioFormat.mimeFor("alac")
+        } else if (actual == "aac") {
+            mime = AudioFormat.mimeFor("aac")
+        }
         return CachedAudioMeta(
-            mime = MIME_MP4,
-            codec = codec ?: if (quality == Quality.HIGH) FORMAT_AAC else FORMAT_ALAC,
+            mime = mime,
+            codec = actual,
             sampleRate = rate,
             bitDepth = depth,
             bitrate = null,
-            label = labelFor(codec, rate, depth),
+            label = labelFor(actual, rate, depth),
         )
     }
 

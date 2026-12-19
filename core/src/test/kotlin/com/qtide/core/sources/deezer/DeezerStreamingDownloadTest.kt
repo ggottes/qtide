@@ -203,7 +203,9 @@ class DeezerStreamingDownloadTest {
         val rate = 96000
         plain[18] = (rate shr 12).toByte()
         plain[19] = ((rate shr 4) and 0xff).toByte()
-        plain[20] = ((rate and 0x0f) shl 4).toByte()
+        // STREAMINFO sample rate low nibble + channels-1(1) + 16-bit depth (15 = 0b01111).
+        plain[20] = (((rate and 0x0f) shl 4) or 0x02).toByte()
+        plain[21] = 0xF0.toByte()
         val raw = encryptStripe(plain, DeezerDownloader.blowfishKey("3135556"))
         val http = FakeDeezerHttp()
         http.enqueueJson(200, userDataJson())

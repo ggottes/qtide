@@ -3,6 +3,36 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.1 - 19.12.2026
+
+Version `1.4.1` / `versionCode 11` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Single-file downloads in real formats (all services):** `/stream` URLs carry the real
+  extension (`.flac`, `.alac`, `.eac3`, `.m4a`, `.mp3`), every cached response sends
+  `Content-Disposition: attachment; filename="qtide-<trackId>.<ext>"` with the matching
+  `Content-Type` (Range requests included). Tidal Hi-Res DASH FLAC is remuxed into a native
+  `.flac` file (`fLaC` + STREAMINFO + frames); Apple/Tidal Dolby Atmos is unwrapped from the
+  MP4/fMP4 container into native `.eac3` (E-AC-3 JOC kept intact); Apple ALAC is validated
+  (`alac` atom, bit depth and sample rate) and served as `.alac`; AAC stays `.m4a`, MP3 `.mp3`.
+  Qobuz/Deezer FLAC headers are verified and the cache filename, metadata and URL stay
+  consistent.
+- **Streaming-friendly conversion:** DASH to single-file conversion streams through the
+  growing-file responder (`.part` + `.part.ready`), so playback and Range requests can start
+  before the whole track is assembled.
+- **Deezer quality honesty:** the licence response's granted format is read and used for the
+  label, MIME type, extension and cache metadata (FLAC requested but `MP3_320` granted is
+  reported as MP3). Downloaded bytes are sniffed (`fLaC`, MPEG sync, ID3) and a mismatch is
+  reported with the real format and bitrate. Search results no longer invent FLAC quality.
+- **Explicit / clean editions:** version markers `(Explicit)`, `[Explicit]`, `(Clean)`,
+  `(Edited)`, `(Censored)` and `(Radio Edit)` are parsed; `explicit`, `clean`, `sansürsüz`,
+  `sansürlü` and `uncensored` hints are stripped from upstream queries. Explicit/clean twins
+  (normalized title + main artist within ±2 s) are grouped with explicit first and clean kept
+  behind it. Tidal dedupe keeps editions apart, Apple/Qobuz/Deezer/Tidal feed the explicit flag
+  into the ranking, and the combined JSON writes `explicit: true/false` only when known.
+- **Docs:** README, Troubleshooting and the site note native download formats and formats per
+  service.
+
 ## 1.4.0 - 19.12.2026
 
 Version `1.4.0` / `versionCode 10` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

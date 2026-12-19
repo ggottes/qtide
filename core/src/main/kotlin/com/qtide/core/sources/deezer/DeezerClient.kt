@@ -13,8 +13,10 @@ import com.qtide.core.model.StreamMeta
 import com.qtide.core.model.TrackCandidate
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.search.ExplicitEditions
 import com.qtide.core.server.AudioCache
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -59,7 +61,7 @@ class DeezerClient(
     override fun verify(secret: SecretSource): AccountInfo? = DeezerAuth.verify(secret, http)
 
     override fun search(query: String, quality: Quality): List<TrackCandidate> {
-        val q = query.trim()
+        val q = ExplicitEditions.cleanQuery(query)
         if (q.isEmpty()) return emptyList()
         val arl = arlOrThrow()
         return try {
@@ -147,18 +149,20 @@ class DeezerClient(
         }
         val took = System.currentTimeMillis() - startedAt
         lastTiming = "the ${DeezerDownloader.bytesLabel(picked.format)} file took ${took / 1000} s (${file.size / 1024} KB)"
-        return when (picked.format) {
-            "FLAC" -> CachedAudioMeta(
-                mime = "audio/flac",
-                codec = "flac",
-                sampleRate = DeezerDownloader.flacRate(file.header),
-                bitDepth = 16,
-                label = "CD · FLAC",
-            )
-            "MP3_128" -> CachedAudioMeta("audio/mpeg", "mp3", 44100, bitrate = 128000, label = "MP3 128")
-            "MP3_MISC" -> CachedAudioMeta("audio/mpeg", "mp3", 44100, label = "Upload · MP3")
-            else -> CachedAudioMeta("audio/mpeg", "mp3", 44100, bitrate = 320000, label = "MP3 320")
+        // Trust the bytes that arrived over the requested format (header sniff).
+        val actual = DeezerDownloader.describe(picked.format, file.header)
+        if (actual.codec != "flac" && picked.format == "FLAC") {
+            lastTiming = "the licence granted ${picked.format} but the file is ${actual.label} " +
+                "(${took / 1000} s, ${file.size / 1024} KB)"
         }
+        return CachedAudioMeta(
+            mime = actual.mime,
+            codec = actual.codec,
+            sampleRate = actual.sampleRate,
+            bitDepth = actual.bitDepth,
+            bitrate = actual.bitRate,
+            label = actual.label,
+        )
     }
 
     // ---- session -------------------------------------------------------------
@@ -273,7 +277,9 @@ class DeezerClient(
                         qualitiesRefused = "preview"
                         continue
                     }
-                    return Picked(licence.url, format)
+                    // The media API may grant a lower format than requested (e.g. FLAC asked,
+                    // MP3_320 licensed): the granted format wins everywhere downstream.
+                    return Picked(licence.url, grantedFormat(licence.format) ?: format)
                 }
                 is DeezerLicence.Failed -> {
                     lastRefusal = licence.reason
@@ -309,7 +315,7 @@ class DeezerClient(
                     ?: album.text("cover_small")
                     ?: album.text("cover"),
             )
-            val explicit = o.bool("explicit_lyrics") || o.long("explicit_content_lyrics") == 1L
+            val explicit = explicitOf(o)
             TrackCandidate(
                 id = id,
                 title = o.text("title").orEmpty(),
@@ -318,10 +324,40 @@ class DeezerClient(
                 durationSec = o.long("duration")?.toDouble(),
                 isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
                 artworkUrl = artwork,
-                explicit = if (explicit) true else null,
+                explicit = explicit,
+                // Deezer's public search carries no audio format/quality; leave both null
+                // rather than claiming a lossless tier the API never reported.
                 format = null,
                 audioQuality = null,
             )
+        }
+    }
+
+    /** Canonical licence format from the media API string, or null when not reported. */
+    private fun grantedFormat(raw: String?): String? {
+        val text = raw?.trim()?.uppercase().orEmpty()
+        if (text.isEmpty()) return null
+        return when {
+            text.contains("FLAC") || text.contains("ALAC") -> "FLAC"
+            text.contains("MISC") -> "MP3_MISC"
+            Regex("MP3_(\\d+)").matches(text) -> text
+            else -> null
+        }
+    }
+
+    /** Explicit flag: true/false when the API marked it, null when unrated/unknown. */
+    private fun explicitOf(o: JsonObject): Boolean? {
+        val lyrics = o["explicit_lyrics"] as? JsonPrimitive
+        if (lyrics != null && !lyrics.content.equals("null", ignoreCase = true)) {
+            when (lyrics.content.trim().lowercase()) {
+                "true", "1" -> return true
+                "false", "0" -> return false
+            }
+        }
+        return when (o.long("explicit_content_lyrics")) {
+            1L -> true
+            0L -> false
+            else -> null
         }
     }
 
@@ -376,16 +412,19 @@ class DeezerClient(
                 sampleRate = 44100,
                 contentType = "audio/mpeg",
             )
-            else -> StreamMeta(
-                format = "mp3",
-                codec = "mp3",
-                container = "mp3",
-                manifest = "none",
-                quality = "MP3 320",
-                sampleRate = 44100,
-                bitrate = 320000,
-                contentType = "audio/mpeg",
-            )
+            else -> {
+                val kbps = Regex("MP3_(\\d+)").find(format)?.groupValues?.get(1)?.toIntOrNull() ?: 320
+                StreamMeta(
+                    format = "mp3",
+                    codec = "mp3",
+                    container = "mp3",
+                    manifest = "none",
+                    quality = if (kbps == 320) "MP3 320" else "MP3 $kbps",
+                    sampleRate = 44100,
+                    bitrate = kbps * 1000,
+                    contentType = "audio/mpeg",
+                )
+            }
         }
     }
 }

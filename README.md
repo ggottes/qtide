@@ -263,11 +263,12 @@ LastWave  ──┘        (this phone only)              server   ├──► 
   (`web/`), in-app Apple ID sign-in (`ui/signin/SignInApple*`), the Chaquopy Hiro bridge
   (`server/ChaquopyAppleEngine.kt`, `app/src/main/python/qtide_apple.py` with the vendored,
   unmodified `hiro/` and `kotone/` packages), target app detection and link generation (`util/`).
-- **Streaming** — `/stream/<id>` resolves to a cached file, a proxied upstream URL or a Tidal
-  DASH manifest (`.mpd`); large files are written to `AudioCache` as `.part` and renamed
-  atomically. Apple Music downloads run through Hiro straight into `AudioCache` (`.m4a`,
-  with a separate cache entry for Dolby Atmos). BitChord addon authentication verifies Ed25519
-  JWT + P-256 proof headers.
+- **Streaming** — `/stream/<id>` resolves to a cached native file, a proxied upstream URL or a
+  Tidal DASH manifest converted to a single native file (`.flac` or `.eac3`); large files are
+  written to `AudioCache` as `.part` (with `.part.ready` for growing playback) and renamed
+  atomically. Apple Music downloads run through Hiro straight into `AudioCache` (`.eac3` for
+  Dolby Atmos, `.alac` for ALAC, `.m4a` for AAC; separate cache entries for Atmos). BitChord
+  addon authentication verifies Ed25519 JWT + P-256 proof headers.
 - **Build** — Kotlin, Jetpack Compose and Material 3 Expressive, Gradle wrapper included;
   Apple Music adds Chaquopy 17.2.0 with Python 3.13 and only 64-bit ABIs (`arm64-v8a`,
   `x86_64`).

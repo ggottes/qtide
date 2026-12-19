@@ -1,5 +1,6 @@
 package com.qtide.core.server
 
+import com.qtide.core.model.AudioFormat
 import com.qtide.core.model.MediaKind
 import com.qtide.core.model.Quality
 import com.qtide.core.model.ResolvedStream
@@ -11,6 +12,7 @@ import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.protocol.CombinedJson
 import com.qtide.core.protocol.ManifestBuilder
+import com.qtide.core.search.ExplicitEditions
 import com.qtide.core.util.QtideVersion
 import java.io.File
 import java.io.IOException
@@ -76,7 +78,10 @@ class Handlers(
         } catch (e: Exception) {
             return HttpResponse.error(502, "upstream_error")
         }
-        return json(200, CombinedJson.searchResponse(tracks), NO_STORE)
+        // Explicit-first twin ordering: edit hints in the query pick the preferred edition
+        // (default explicit-first); clean rows are kept and only moved behind their twin.
+        val ranked = ExplicitEditions.rank(tracks, ExplicitEditions.parseQuery(q).prefer ?: ExplicitEditions.Edition.EXPLICIT)
+        return json(200, CombinedJson.searchResponse(ranked), NO_STORE)
     }
 
     // ---- stream -------------------------------------------------------------
@@ -118,8 +123,8 @@ class Handlers(
                     contentType = resolved.meta.contentType,
                     meta = resolved.meta,
                 )
-                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}" +
-                    if (service == Service.APPLE && resolved.meta.manifest == "none") ".m4a" else ""
+                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}." +
+                    AudioFormat.extensionFor(resolved.meta.codec, resolved.meta.contentType, resolved.meta.format)
             }
             is ResolvedStream.Proxy -> {
                 meta = resolved.meta
@@ -134,7 +139,8 @@ class Handlers(
                     sizeBytes = resolved.sizeBytes,
                     meta = resolved.meta,
                 )
-                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}"
+                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}." +
+                    AudioFormat.extensionFor(resolved.meta.codec, resolved.meta.contentType, resolved.meta.format)
             }
             is ResolvedStream.Dash -> {
                 meta = resolved.meta
@@ -184,20 +190,19 @@ class Handlers(
             }
             return handleDashSegment(req, grant, tail)
         }
-        val isMpd = tokenPart.endsWith(".mpd")
-        val isM4a = tokenPart.endsWith(".m4a")
-        val token = when {
-            isMpd -> tokenPart.removeSuffix(".mpd")
-            isM4a -> tokenPart.removeSuffix(".m4a")
-            else -> tokenPart
-        }
+        // `<token>.<ext>` where the suffix names the real container (`.flac`, `.alac`, `.eac3`,
+        // `.m4a`, `.mp3`, …) or is `.mpd` for a DASH manifest. Base64url tokens never contain a dot.
+        val dot = tokenPart.indexOf('.')
+        val token = if (dot >= 0) tokenPart.substring(0, dot) else tokenPart
+        val ext = if (dot >= 0) tokenPart.substring(dot + 1).lowercase() else ""
+        if (dot >= 0 && ext.isEmpty()) return HttpResponse.error(404, "unknown_token")
         if (!TokenManager.isValidTokenFormat(token)) return HttpResponse.error(404, "unknown_token")
         val grant = when (val looked = tokens.lookup(token)) {
             is TokenLookup.Found -> looked.grant
             TokenLookup.Expired -> return HttpResponse.error(410, "token_expired")
             TokenLookup.NotFound -> return HttpResponse.error(404, "unknown_token")
         }
-        if (isMpd) return handleDash(grant)
+        if (ext == "mpd") return handleDash(grant)
         return when (grant.kind) {
             MediaKind.CACHE_FILE -> handleCachedAudio(req, grant)
             MediaKind.PROXY -> handleProxyAudio(req, grant)
@@ -338,7 +343,7 @@ class Handlers(
                                 job = job,
                                 totalBytes = readyTotal,
                                 contentType = contentType,
-                                extraHeaders = audioHeaders(grant),
+                                extraHeaders = audioHeaders(grant, metaSpec?.codec ?: metaSpec?.format, contentType),
                             )
                         }
                     }
@@ -365,7 +370,7 @@ class Handlers(
             return HttpResponse.error(502, "audio_unavailable")
         }
         val contentType = meta.mime.ifBlank { grant.contentType ?: "application/octet-stream" }
-        return RangeResponder.respond(req, file, meta.sizeBytes, contentType, audioHeaders(grant))
+        return RangeResponder.respond(req, file, meta.sizeBytes, contentType, audioHeaders(grant, meta.codec, contentType))
     }
 
     private fun awaitReadyTotal(readyFile: File, job: DownloadJobs.Job, timeoutMs: Long): Long? {
@@ -393,14 +398,20 @@ class Handlers(
         }
     }
 
-    /** Apple media downloads get a proper `.m4a` filename hint regardless of the URL. */
-    private fun audioHeaders(grant: MediaGrant): Map<String, String> {
-        if (grant.service != Service.APPLE) return emptyMap()
+    /**
+     * Every service's media download gets `Content-Disposition: attachment; filename="qtide-<id>.<ext>"`
+     * with the real container extension for the codec being served.
+     */
+    private fun audioHeaders(grant: MediaGrant, codec: String?, contentType: String?): Map<String, String> {
         val safeId = grant.trackId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             .take(48)
             .ifEmpty { "audio" }
-        return mapOf("Content-Disposition" to "attachment; filename=\"qtide-$safeId.m4a\"")
+        val ext = AudioFormat.extensionFor(codec, contentType, grant.meta?.format)
+        return mapOf("Content-Disposition" to "attachment; filename=\"qtide-$safeId.$ext\"")
     }
+
+    private fun proxyAudioHeaders(grant: MediaGrant): Map<String, String> =
+        audioHeaders(grant, grant.meta?.codec, grant.contentType)
 
     private fun handleProxyAudio(req: HttpRequest, grant: MediaGrant): HttpResponse {
         val url = grant.upstreamUrl ?: return HttpResponse.error(404, "not_found")
@@ -426,7 +437,11 @@ class Handlers(
                 ProxyTarget(proxyResolved.upstreamUrl, proxyResolved.headers, proxyResolved.meta.contentType)
             }
         }
-        return proxy.respond(req, target, reResolve)
+        val response = proxy.respond(req, target, reResolve)
+        if (response.status == 200 || response.status == 206) {
+            response.headers.putAll(proxyAudioHeaders(grant))
+        }
+        return response
     }
 
     fun serviceError(e: ServiceException): HttpResponse {

@@ -437,6 +437,8 @@ def _parse_song(item: object) -> dict | None:
     duration = attrs.get("durationInMillis")
     if not isinstance(duration, int) or isinstance(duration, bool) or duration <= 0:
         duration = None
+    rating = str(attrs.get("contentRating") or "").strip().lower()
+    explicit = True if rating == "explicit" else (False if rating else None)
     return {
         "id": song_id,
         "title": str(attrs.get("name") or ""),
@@ -445,7 +447,7 @@ def _parse_song(item: object) -> dict | None:
         "duration_ms": duration,
         "isrc": str(attrs.get("isrc") or "") or None,
         "artwork_url": _artwork_url(attrs.get("artwork")) or None,
-        "explicit": str(attrs.get("contentRating") or "").lower() == "explicit",
+        "explicit": explicit,
         "atmos": atmos,
         "audio_quality": audio_quality,
     }
@@ -511,8 +513,8 @@ def search(state_dir: str, query: str, limit: int = 20) -> str:
             return _json({"error": "upstream_error", "message": _message(exc)})
 
 
-def _alac_bit_depth(path: str) -> int | None:
-    """Read the ALACSpecificConfig bit depth from the downloaded MP4 (or None)."""
+def _alac_config(path: str) -> tuple[int | None, int | None]:
+    """Read (bit_depth, sample_rate) from the ALACSpecificConfig box (or (None, None))."""
     try:
         with open(path, "rb") as handle:
             data = handle.read(4 * 1024 * 1024)
@@ -520,15 +522,23 @@ def _alac_bit_depth(path: str) -> int | None:
         while True:
             index = data.find(b"alac", start)
             if index < 4:
-                return None
+                return None, None
             size = int.from_bytes(data[index - 4 : index], "big")
-            if size == 36 and index + 22 <= len(data):
+            if size == 36 and index + 32 <= len(data):
                 depth = data[index + 4 + 9]
-                if depth in (16, 20, 24, 32):
-                    return int(depth)
+                rate = int.from_bytes(data[index + 28 : index + 32], "big")
+                valid_depth = int(depth) if depth in (16, 20, 24, 32) else None
+                valid_rate = rate if 8000 <= rate <= 384000 else None
+                if valid_depth is not None or valid_rate is not None:
+                    return valid_depth, valid_rate
             start = index + 4
     except OSError:
-        return None
+        return None, None
+
+
+def _alac_bit_depth(path: str) -> int | None:
+    """Read the ALACSpecificConfig bit depth from the downloaded MP4 (or None)."""
+    return _alac_config(path)[0]
 
 
 def _describe_output(path: str, actual: str, variant: str) -> dict:
@@ -565,8 +575,11 @@ def _describe_output(path: str, actual: str, variant: str) -> dict:
                     bit_depth = parsed[1]
             except Exception as exc:
                 _ignore_exception(exc)
+        cookie_depth, cookie_rate = _alac_config(path)
         if bit_depth is None:
-            bit_depth = _alac_bit_depth(path)
+            bit_depth = cookie_depth
+        if sample_rate is None:
+            sample_rate = cookie_rate
     return {
         "codec": codec or None,
         "sample_rate": int(sample_rate) if isinstance(sample_rate, int) and sample_rate > 0 else None,

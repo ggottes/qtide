@@ -146,4 +146,35 @@ class TidalSearchTest {
             assertEquals("signed_out", e.code)
         }
     }
+
+    @Test
+    fun explicitAndCleanTwinsSurviveDedupeAndHintWordsAreStripped() {
+        val http = FakeTidalHttp()
+        enqueueSession(http)
+        http.enqueueJson(
+            200,
+            """
+            {"items":[
+              {"id":201,"title":"Song (Clean)","duration":200,"audioQuality":"LOSSLESS","explicit":false,
+               "artists":[{"name":"Artist"}],"album":{"title":"Album"}},
+              {"id":202,"title":"Song (Explicit)","duration":200,"audioQuality":"LOSSLESS","explicit":true,
+               "artists":[{"name":"Artist"}],"album":{"title":"Album"}},
+              {"id":203,"title":"Song (Explicit)","duration":200,"audioQuality":"LOSSLESS","explicit":true,
+               "artists":[{"name":"Artist"}],"album":{"title":"Album"}},
+              {"id":204,"title":"Clean Bandit Song","duration":180,"audioQuality":"HIGH","explicit":false,
+               "artists":[{"name":"Clean Bandit"}],"album":{"title":"Album"}}
+            ]}
+            """.trimIndent(),
+        )
+
+        val tracks = TidalClient(secrets, http).search("Song explicit", Quality.HIRES)
+
+        // Explicit and clean editions are distinct dedupe keys; only the exact repeat is dropped.
+        assertEquals(listOf("201", "202", "204"), tracks.map { it.id })
+        assertEquals(false, tracks[0].explicit)
+        assertEquals(true, tracks[1].explicit)
+        assertEquals("Clean Bandit Song", tracks[2].title)
+        // The hint word never goes upstream.
+        assertTrue(http.requests.last().url.contains("query=Song&"))
+    }
 }

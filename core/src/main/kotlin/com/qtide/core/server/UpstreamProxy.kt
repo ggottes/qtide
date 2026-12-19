@@ -112,7 +112,7 @@ class UpstreamProxy(
     /** Upstream honoured Range: pass 206 through, streaming the body. */
     private fun partialFromUpstream(call: StreamCall, isHead: Boolean, target: ProxyTarget): HttpResponse {
         val h = LinkedHashMap<String, String>()
-        h["Content-Type"] = call.header("content-type") ?: contentTypeOf(target)
+        h["Content-Type"] = contentTypeFor(call, target)
         h["Accept-Ranges"] = "bytes"
         call.header("content-range")?.let { h["Content-Range"] = it }
         val length = call.header("content-length")?.toLongOrNull()
@@ -129,7 +129,7 @@ class UpstreamProxy(
     private fun requestOrFull(request: HttpRequest, call: StreamCall, target: ProxyTarget): HttpResponse {
         val rangeHeader = request.header("Range")
         val total = call.header("content-length")?.toLongOrNull()
-        val type = call.header("content-type") ?: contentTypeOf(target)
+        val type = contentTypeFor(call, target)
 
         if (rangeHeader == null || total == null || total < 0) {
             val h = LinkedHashMap<String, String>()
@@ -164,7 +164,7 @@ class UpstreamProxy(
     /** Upstream HEAD response: same status/headers, no body. Applies Range if upstream ignored it. */
     private fun headFromUpstream(request: HttpRequest, call: StreamCall, target: ProxyTarget): HttpResponse {
         val total = call.header("content-length")?.toLongOrNull()
-        val type = call.header("content-type") ?: contentTypeOf(target)
+        val type = contentTypeFor(call, target)
         val range = request.header("Range")
         if (range != null) {
             if (total == null) {
@@ -203,7 +203,7 @@ class UpstreamProxy(
             return failureFor(e)
         }
         try {
-            val type = call.header("content-type") ?: contentTypeOf(target)
+            val type = contentTypeFor(call, target)
             if (call.status != 200 && call.status != 206) {
                 return when (call.status) {
                     416 -> rangeNotSatisfiable(call.header("content-range"))
@@ -296,6 +296,19 @@ class UpstreamProxy(
         }
 
     private fun contentTypeOf(target: ProxyTarget): String = target.contentType?.takeIf { it.isNotBlank() } ?: DEFAULT_CONTENT_TYPE
+
+    /**
+     * The real content type: upstream's answer unless it is missing/generic, in which case
+     * the codec-derived type from the stream metadata wins (`audio/flac`, `audio/mp4`, …).
+     */
+    private fun contentTypeFor(call: StreamCall, target: ProxyTarget): String {
+        val upstream = call.header("content-type")?.trim()?.takeIf { it.isNotEmpty() }
+        val normalized = upstream?.substringBefore(';')?.trim()?.lowercase()
+        val generic = normalized == null || normalized == "application/octet-stream" ||
+            normalized == "binary/octet-stream" || normalized == "application/binary"
+        val ours = target.contentType?.takeIf { it.isNotBlank() }
+        return if (generic) ours ?: upstream ?: DEFAULT_CONTENT_TYPE else upstream!!
+    }
 
     private fun contentRangeLength(contentRange: String?): Long? {
         if (contentRange == null) return null

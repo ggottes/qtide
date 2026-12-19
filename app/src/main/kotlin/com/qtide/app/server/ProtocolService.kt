@@ -68,8 +68,7 @@ class ProtocolService(
                     val audioService = if (req.path.startsWith(audioPrefix)) {
                         val token = req.path.removePrefix(audioPrefix)
                             .substringBefore('/')
-                            .removeSuffix(".mpd")
-                            .removeSuffix(".m4a")
+                            .substringBefore('.')
                         tokens.serviceOf(token)
                     } else {
                         null

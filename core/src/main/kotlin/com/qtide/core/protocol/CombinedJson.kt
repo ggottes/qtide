@@ -43,7 +43,7 @@ object CombinedJson {
         t.audioQuality?.let { put("audioQuality", it) }
         t.bitDepth?.let { put("bitDepth", JsonPrimitive(it)) }
         t.sampleRate?.let { put("sampleRate", JsonPrimitive(it)) }
-        if (t.explicit == true) put("explicit", JsonPrimitive(true))
+        if (t.explicit != null) put("explicit", JsonPrimitive(t.explicit))
         t.audioMode?.let { put("audioMode", it) }
         if (t.audioModes.isNotEmpty()) put("audioModes", buildJsonArray {
             for (mode in t.audioModes) add(JsonPrimitive(mode))

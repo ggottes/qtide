@@ -30,20 +30,17 @@ class TidalResolveTest {
         http.enqueueJson(200, trackPlanJson("HIRES_LOSSLESS", "LOSSLESS", "STEREO"))
         http.enqueueJson(200, playbackDashJson(dashXml))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES) as ResolvedStream.Dash
+        val resolved = client(http).resolveStream("123", Quality.HIRES) as ResolvedStream.Cached
 
-        assertEquals("dash", resolved.meta.format)
-        assertEquals("dash", resolved.meta.manifest)
-        assertEquals("dash", resolved.meta.container)
+        assertEquals("flac", resolved.meta.format)
+        assertEquals("none", resolved.meta.manifest)
+        assertEquals("flac", resolved.meta.container)
         assertEquals("flac", resolved.meta.codec)
         assertEquals(96000, resolved.meta.sampleRate)
         assertEquals(24, resolved.meta.bitDepth)
         assertEquals("96 kHz · FLAC", resolved.meta.quality)
-        assertEquals("application/dash+xml", resolved.meta.contentType)
-        val xml = String(resolved.xml, Charsets.UTF_8)
-        assertTrue(xml.contains("media=\"https://cdn.tidal.example/hires/seg-\$Number\$.m4s\""))
-        assertTrue(xml.contains("initialization=\"https://cdn.tidal.example/hires/init.mp4\""))
-        assertFalse(xml.contains("data:application/dash+xml"))
+        assertEquals("audio/flac", resolved.meta.contentType)
+        assertTrue(resolved.cacheKey.endsWith("-dash-flac"))
         assertFalse(resolved.meta.toString().contains("data:"))
 
         val tracksReq = http.requests.first { it.url.contains("/v1/tracks/123?") }

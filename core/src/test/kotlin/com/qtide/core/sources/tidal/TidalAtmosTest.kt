@@ -39,24 +39,20 @@ class TidalAtmosTest {
         http.enqueueJson(200, atmosTrackJson)
         http.enqueueJson(200, openApiManifestJson(atmosXml))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Dash
+        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
 
-        assertEquals("dash", resolved.meta.format)
-        assertEquals("eac3-joc", resolved.meta.codec)
-        assertEquals("mp4", resolved.meta.container)
-        assertEquals("dash", resolved.meta.manifest)
+        assertEquals("eac3-joc", resolved.meta.format)
+        assertEquals("eac3", resolved.meta.codec)
+        assertEquals("eac3", resolved.meta.container)
+        assertEquals("none", resolved.meta.manifest)
+        assertEquals("audio/eac3", resolved.meta.contentType)
         assertEquals(true, resolved.meta.atmos)
         assertEquals("DOLBY_ATMOS", resolved.meta.audioMode)
         assertEquals(listOf("DOLBY_ATMOS"), resolved.meta.audioModes)
         assertEquals("DOLBY_ATMOS", resolved.meta.audioQuality)
         assertEquals(48000, resolved.meta.sampleRate)
-        assertEquals("application/dash+xml", resolved.meta.contentType)
         assertTrue(resolved.meta.quality!!.contains("Dolby Atmos"))
-
-        val xml = String(resolved.xml, Charsets.UTF_8)
-        assertTrue(xml.contains("https://audio.example/atmos/init.mp4"))
-        assertTrue(xml.contains("https://audio.example/atmos/\$Number\$.mp4"))
-        assertFalse(xml.contains("data:application/dash+xml"))
+        assertTrue("DASH cache key must encode the native codec: ${resolved.cacheKey}", resolved.cacheKey.endsWith("-dash-eac3-atmos"))
         assertFalse(resolved.meta.toString().contains("data:"))
 
         val open = openApiRequests(http).single()
@@ -79,8 +75,9 @@ class TidalAtmosTest {
         http.enqueueJson(200, """{"id":123,"audioModes":["STEREO"],"audioQuality":"HI_RES_LOSSLESS"}""")
         http.enqueueJson(200, openApiManifestJson(atmosXml))
 
-        val resolved = client(http).resolveStream("123", Quality.LOSSLESS, atmosWanted = true) as ResolvedStream.Dash
-        assertEquals("eac3-joc", resolved.meta.codec)
+        val resolved = client(http).resolveStream("123", Quality.LOSSLESS, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals("eac3", resolved.meta.codec)
+        assertEquals("eac3-joc", resolved.meta.format)
         assertEquals(true, resolved.meta.atmos)
         assertEquals("DOLBY_ATMOS", resolved.meta.audioMode)
         assertEquals(1, openApiRequests(http).size)
@@ -130,8 +127,9 @@ class TidalAtmosTest {
         http.enqueueJson(200, stereoOnlyTrack)
         http.enqueueJson(200, openApiManifestJson(atmosXml))
 
-        val second = httpClient.resolveStream("123", Quality.HIGH, atmosWanted = true) as ResolvedStream.Dash
-        assertEquals("eac3-joc", second.meta.codec)
+        val second = httpClient.resolveStream("123", Quality.HIGH, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals("eac3", second.meta.codec)
+        assertEquals("eac3-joc", second.meta.format)
         assertEquals(2, openApiRequests(http).size)
     }
 
@@ -143,8 +141,8 @@ class TidalAtmosTest {
         http.enqueueJson(200, openApiManifestJson(atmosXml, presentation = "PREVIEW"))
         http.enqueueJson(200, openApiManifestJson(atmosXml))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Dash
-        assertEquals("eac3-joc", resolved.meta.codec)
+        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals("eac3", resolved.meta.codec)
 
         val open = openApiRequests(http)
         assertEquals(2, open.size)
@@ -178,7 +176,7 @@ class TidalAtmosTest {
         http.enqueueJson(401, """{"subStatus":"4005","userMessage":"Asset is not ready for playback"}""")
         http.enqueueJson(200, openApiManifestJson(atmosXml))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Dash
+        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
         assertEquals(true, resolved.meta.atmos)
         assertEquals(2, openApiRequests(http).size)
         // The session was not re-opened for an asset that is merely still preparing.
@@ -194,7 +192,7 @@ class TidalAtmosTest {
         enqueueSession(http)
         http.enqueueJson(200, openApiManifestJson(atmosXml))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Dash
+        val resolved = client(http).resolveStream("123", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
         assertEquals(true, resolved.meta.atmos)
         assertEquals(4, http.requests.count { it.url.endsWith("/token") })
         assertEquals(2, openApiRequests(http).size)
@@ -225,22 +223,20 @@ class TidalAtmosTest {
         http.enqueue(404, """{"error":"notFound"}""")
         http.enqueueJson(200, openApiManifestJson(flacXml, formats = listOf("FLAC_HIRES")))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES) as ResolvedStream.Dash
-        assertEquals("dash", resolved.meta.format)
+        val resolved = client(http).resolveStream("123", Quality.HIRES) as ResolvedStream.Cached
+        assertEquals("flac", resolved.meta.format)
         assertEquals("flac", resolved.meta.codec)
-        assertEquals("dash", resolved.meta.container)
-        assertEquals("dash", resolved.meta.manifest)
+        assertEquals("flac", resolved.meta.container)
+        assertEquals("none", resolved.meta.manifest)
+        assertEquals("audio/flac", resolved.meta.contentType)
         assertEquals("96 kHz · FLAC", resolved.meta.quality)
         assertEquals(96000, resolved.meta.sampleRate)
         assertEquals(24, resolved.meta.bitDepth)
         assertEquals("HI_RES_LOSSLESS", resolved.meta.audioQuality)
         assertEquals("STEREO", resolved.meta.audioMode)
         assertEquals(false, resolved.meta.atmos)
-
-        val xml = String(resolved.xml, Charsets.UTF_8)
-        assertTrue(xml.contains("initialization=\"https://cdn.example/hires/init.mp4\""))
-        assertTrue(xml.contains("media=\"https://cdn.example/hires/seg-\$Number\$.m4s\""))
-        assertFalse(xml.contains("data:"))
+        assertTrue(resolved.cacheKey.endsWith("-dash-flac"))
+        assertFalse(resolved.meta.toString().contains("data:"))
 
         val open = openApiRequests(http).single()
         assertTrue(open.url.contains("usage=DOWNLOAD"))
@@ -258,7 +254,7 @@ class TidalAtmosTest {
         http.enqueueJson(403, """{"errors":[{"code":"PREREQUISITE_MISSING"}]}""")
         http.enqueueJson(200, openApiManifestJson(flacXml, formats = listOf("FLAC")))
 
-        val resolved = client(http).resolveStream("123", Quality.HIRES) as ResolvedStream.Dash
+        val resolved = client(http).resolveStream("123", Quality.HIRES) as ResolvedStream.Cached
         assertEquals("flac", resolved.meta.codec)
         assertEquals("LOSSLESS", resolved.meta.audioQuality)
 

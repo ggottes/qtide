@@ -99,19 +99,116 @@ internal object DeezerDownloader {
     }
 
     /**
-     * Decrypts (when the URL is a striped `/media/` or `/mobile/` path) and reports the
-     * actual format metadata. Preview URLs are rejected before any byte is trusted.
+     * Decrypts (when the URL is a striped `/media/` or `/mobile/` path) and reports what the
+     * bytes actually are. A claimed FLAC whose header is MPEG/ID3 is reported as MP3.
      */
     fun decode(trackId: String, format: String, url: String, raw: ByteArray): DeezerAudio {
         if (isPreviewUrl(url)) throw ServiceException("preview", 502)
         val bytes = if (needsDecrypt(url)) Blowfish.decryptStripe(raw, blowfishKey(trackId)) else raw
         if (bytes.isEmpty()) throw ServiceException("upstream_error", 502)
-        return when (format) {
-            "FLAC" -> DeezerAudio(bytes, "audio/flac", "flac", flacRate(bytes), null, "CD · FLAC")
-            "MP3_128" -> DeezerAudio(bytes, "audio/mpeg", "mp3", 44100, 128000, "MP3 128")
-            "MP3_MISC" -> DeezerAudio(bytes, "audio/mpeg", "mp3", 44100, null, "Upload · MP3")
-            else -> DeezerAudio(bytes, "audio/mpeg", "mp3", 44100, 320000, "MP3 320")
+        val actual = describe(format, bytes)
+        return DeezerAudio(bytes, actual.mime, actual.codec, actual.sampleRate, actual.bitRate, actual.label)
+    }
+
+    /** Format metadata derived from the requested format plus a header sniff. */
+    data class ActualAudio(
+        val format: String,
+        val mime: String,
+        val codec: String,
+        val sampleRate: Int,
+        val bitDepth: Int?,
+        val bitRate: Int?,
+        val label: String,
+    )
+
+    /**
+     * Verifies the downloaded header (`fLaC`, MPEG sync or `ID3`) and reports the real
+     * format; when the licence claimed FLAC but MP3 bytes arrived, the MP3 facts win.
+     */
+    fun describe(format: String, header: ByteArray): ActualAudio {
+        when (com.qtide.core.audio.NativeAudio.sniff(header)) {
+            "flac" -> return ActualAudio(
+                format = "FLAC",
+                mime = "audio/flac",
+                codec = "flac",
+                sampleRate = flacRate(header),
+                bitDepth = com.qtide.core.audio.NativeAudio.flacBitDepth(header) ?: 16,
+                bitRate = null,
+                label = "CD · FLAC",
+            )
+            "mp3" -> {
+                val frame = mp3Frame(header)
+                val claimed = when (format) {
+                    "MP3_128" -> 128000
+                    "MP3_320" -> 320000
+                    else -> null
+                }
+                val rate = frame?.bitrate ?: claimed
+                val canonical = when (rate) {
+                    320000 -> "MP3_320"
+                    128000 -> "MP3_128"
+                    else -> if (format == "MP3_MISC") "MP3_MISC" else "MP3"
+                }
+                val label = when (rate) {
+                    320000 -> "MP3 320"
+                    128000 -> "MP3 128"
+                    else -> if (format == "MP3_MISC") "Upload · MP3" else "MP3"
+                }
+                return ActualAudio(
+                    format = canonical,
+                    mime = "audio/mpeg",
+                    codec = "mp3",
+                    sampleRate = frame?.sampleRate ?: 44100,
+                    bitDepth = null,
+                    bitRate = rate,
+                    label = label,
+                )
+            }
         }
+        return when (format) {
+            "FLAC" -> ActualAudio("FLAC", "audio/flac", "flac", flacRate(header), 16, null, "CD · FLAC")
+            "MP3_128" -> ActualAudio("MP3_128", "audio/mpeg", "mp3", 44100, null, 128000, "MP3 128")
+            "MP3_MISC" -> ActualAudio("MP3_MISC", "audio/mpeg", "mp3", 44100, null, null, "Upload · MP3")
+            else -> {
+                val kbps = Regex("MP3_(\\d+)").find(format)?.groupValues?.get(1)?.toIntOrNull() ?: 320
+                val bitrate = kbps * 1000
+                ActualAudio(format, "audio/mpeg", "mp3", 44100, null, bitrate, if (kbps == 320) "MP3 320" else "MP3 $kbps")
+            }
+        }
+    }
+
+    private data class Mp3Frame(val bitrate: Int, val sampleRate: Int)
+
+    /** Bitrate/sample rate from the first MPEG audio frame header (skipping an ID3v2 tag). */
+    private fun mp3Frame(header: ByteArray): Mp3Frame? {
+        var offset = 0
+        if (header.size >= 10 && header[0] == 'I'.code.toByte() && header[1] == 'D'.code.toByte() && header[2] == '3'.code.toByte()) {
+            val size = ((header[6].toInt() and 0x7f) shl 21) or ((header[7].toInt() and 0x7f) shl 14) or
+                ((header[8].toInt() and 0x7f) shl 7) or (header[9].toInt() and 0x7f)
+            offset = 10 + size
+        }
+        if (offset + 4 > header.size) return null
+        val b0 = header[offset].toInt() and 0xff
+        val b1 = header[offset + 1].toInt() and 0xff
+        val b2 = header[offset + 2].toInt() and 0xff
+        if (b0 != 0xff || (b1 and 0xe0) != 0xe0) return null
+        val version = (b1 shr 3) and 3
+        val layer = (b1 shr 1) and 3
+        val bitrateIndex = (b2 ushr 4) and 0x0f
+        val rateIndex = (b2 ushr 2) and 3
+        if (version == 1 || layer == 0 || bitrateIndex == 0 || bitrateIndex == 15 || rateIndex == 3) return null
+        val sampleRate = when (version) {
+            3 -> intArrayOf(44100, 48000, 32000)[rateIndex]
+            2 -> intArrayOf(22050, 24000, 16000)[rateIndex]
+            else -> intArrayOf(11025, 12000, 8000)[rateIndex]
+        }
+        val table = when {
+            layer == 1 && version == 3 -> intArrayOf(0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+            layer == 1 -> intArrayOf(0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
+            version == 3 -> intArrayOf(0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384)
+            else -> intArrayOf(0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
+        }
+        return Mp3Frame(table[bitrateIndex] * 1000, sampleRate)
     }
 
     /** Size of the file written by [downloadToFile] plus its first plaintext bytes (FLAC header). */

@@ -42,7 +42,27 @@ import kotlin.math.roundToLong
  */
 object DashProxy {
     /** Rewritten manifest bytes plus the upstream URL behind each `d/<index>` route. */
-    data class Rewritten(val xml: ByteArray, val segments: List<String>)
+    data class Rewritten(
+        val xml: ByteArray,
+        val segments: List<String>,
+        /** Per audio/video representation: attribute identity + its init/media upstream URLs. */
+        val representations: List<Representation> = emptyList(),
+    )
+
+    /** One DASH representation's upstream segment plan (used to assemble native single files). */
+    data class Representation(
+        val codecs: String = "",
+        val mimeType: String = "",
+        val sampleRate: String = "",
+        val initUrl: String? = null,
+        val mediaUrls: List<String> = emptyList(),
+    )
+
+    private class Built(
+        val elements: List<Element>,
+        val initUrl: String?,
+        val mediaUrls: List<String>,
+    )
 
     private const val MAX_SEGMENTS_PER_REPRESENTATION = 4096
     private const val MAX_TOTAL_SEGMENTS = 8192
@@ -69,6 +89,7 @@ object DashProxy {
         if (periods.isEmpty()) return null
         val segments = ArrayList<String>()
         val rewrites = ArrayList<RepRewrite>()
+        val planned = ArrayList<Representation>()
         val mpdBase = firstBaseUrl(root, null)
         var repCount = 0
         for (period in periods) {
@@ -88,7 +109,14 @@ object DashProxy {
                         localBase = localBase,
                         segments = segments,
                     ) ?: return null
-                    rewrites += RepRewrite(rep, generated)
+                    rewrites += RepRewrite(rep, generated.elements)
+                    planned += Representation(
+                        codecs = attr(rep, "codecs").ifBlank { attr(adaptation, "codecs") },
+                        mimeType = attr(rep, "mimeType").ifBlank { attr(adaptation, "mimeType") },
+                        sampleRate = attr(rep, "audioSamplingRate").ifBlank { attr(adaptation, "audioSamplingRate") },
+                        initUrl = generated.initUrl,
+                        mediaUrls = generated.mediaUrls,
+                    )
                 }
             }
         }
@@ -108,7 +136,7 @@ object DashProxy {
         for (r in rewrites) for (node in r.append) r.rep.appendChild(node)
 
         val bytes = serialize(doc) ?: return null
-        return Rewritten(bytes, segments)
+        return Rewritten(bytes, segments, planned)
     }
 
     private fun rewriteRepresentation(
@@ -119,7 +147,7 @@ object DashProxy {
         periodDurationMs: Long?,
         localBase: String,
         segments: MutableList<String>,
-    ): List<Element>? {
+    ): Built? {
         // The innermost scope that declares addressing decides the kind; same-kind elements
         // further out contribute inherited attributes and children (outermost first).
         var kind: String? = null
@@ -139,8 +167,8 @@ object DashProxy {
         }
         if (chain.isEmpty()) return null
         return when (addressingKind) {
-            "SegmentTemplate" -> rewriteTemplate(doc, chain, rep, baseUrl, periodDurationMs, localBase, segments)?.let { listOf(it) }
-            "SegmentList" -> rewriteList(doc, chain, baseUrl, periodDurationMs, localBase, segments)?.let { listOf(it) }
+            "SegmentTemplate" -> rewriteTemplate(doc, chain, rep, baseUrl, periodDurationMs, localBase, segments)
+            "SegmentList" -> rewriteList(doc, chain, baseUrl, periodDurationMs, localBase, segments)
             "SegmentBase" -> rewriteBase(doc, chain, baseUrl, localBase, segments)
             else -> null
         }
@@ -154,7 +182,7 @@ object DashProxy {
         periodDurationMs: Long?,
         localBase: String,
         segments: MutableList<String>,
-    ): Element? {
+    ): Built? {
         val timescale = mergedAttr(chain, "timescale")?.toLongOrNull()?.takeIf { it > 0 } ?: 1L
         val pto = mergedAttr(chain, "presentationTimeOffset")?.toLongOrNull() ?: 0L
         val startNumber = mergedAttr(chain, "startNumber")?.toLongOrNull() ?: 1L
@@ -193,15 +221,19 @@ object DashProxy {
         list.setAttribute("startNumber", startNumber.toString())
         if (duration != null) list.setAttribute("duration", duration.toString())
 
+        var initUrl: String? = null
         if (initTemplate != null) {
             val raw = expandTemplate(initTemplate, repId, bandwidth, 0L, 0L) ?: return null
             val url = resolveUrl(raw, baseUrl) ?: return null
             val idx = addSegment(segments, url) ?: return null
+            initUrl = url
             val init = doc.createElement("Initialization")
             init.setAttribute("sourceURL", segmentUrl(localBase, idx))
             list.appendChild(init)
         } else if (initEl != null) {
-            list.appendChild(rewriteInitialization(doc, initEl, baseUrl, localBase, segments) ?: return null)
+            val (initOut, url) = rewriteInitialization(doc, initEl, baseUrl, localBase, segments) ?: return null
+            initUrl = url
+            list.appendChild(initOut)
         }
 
         val timelineOut = doc.createElement("SegmentTimeline")
@@ -213,15 +245,17 @@ object DashProxy {
         }
         list.appendChild(timelineOut)
 
+        val mediaUrls = ArrayList<String>(segs.size)
         for ((i, seg) in segs.withIndex()) {
             val raw = expandTemplate(mediaTemplate, repId, bandwidth, startNumber + i, seg[0]) ?: return null
             val url = resolveUrl(raw, baseUrl) ?: return null
             val idx = addSegment(segments, url) ?: return null
+            mediaUrls += url
             val su = doc.createElement("SegmentURL")
             su.setAttribute("media", segmentUrl(localBase, idx))
             list.appendChild(su)
         }
-        return list
+        return Built(listOf(list), initUrl, mediaUrls)
     }
 
     private fun rewriteList(
@@ -231,7 +265,7 @@ object DashProxy {
         periodDurationMs: Long?,
         localBase: String,
         segments: MutableList<String>,
-    ): Element? {
+    ): Built? {
         val timescale = mergedAttr(chain, "timescale")?.toLongOrNull()?.takeIf { it > 0 } ?: 1L
         val pto = mergedAttr(chain, "presentationTimeOffset")?.toLongOrNull() ?: 0L
         val startNumber = mergedAttr(chain, "startNumber")?.toLongOrNull() ?: 1L
@@ -255,8 +289,11 @@ object DashProxy {
         list.setAttribute("startNumber", startNumber.toString())
         if (duration != null) list.setAttribute("duration", duration.toString())
 
+        var initUrl: String? = null
         if (initEl != null) {
-            list.appendChild(rewriteInitialization(doc, initEl, baseUrl, localBase, segments) ?: return null)
+            val (initOut, url) = rewriteInitialization(doc, initEl, baseUrl, localBase, segments) ?: return null
+            initUrl = url
+            list.appendChild(initOut)
         }
         if (expanded != null) {
             val timelineOut = doc.createElement("SegmentTimeline")
@@ -268,17 +305,19 @@ object DashProxy {
             }
             list.appendChild(timelineOut)
         }
+        val mediaUrls = ArrayList<String>(segmentEls.size)
         for (se in segmentEls) {
             val media = attr(se, "media")
             val url = (if (media.isBlank()) baseUrl else resolveUrl(media, baseUrl)) ?: return null
             val idx = addSegment(segments, url) ?: return null
+            mediaUrls += url
             val out = doc.createElement("SegmentURL")
             out.setAttribute("media", segmentUrl(localBase, idx))
             val range = attr(se, "mediaRange").takeIf { it.isNotEmpty() }
             if (range != null) out.setAttribute("mediaRange", range)
             list.appendChild(out)
         }
-        return list
+        return Built(listOf(list), initUrl, mediaUrls)
     }
 
     private fun rewriteBase(
@@ -287,7 +326,7 @@ object DashProxy {
         baseUrl: String?,
         localBase: String,
         segments: MutableList<String>,
-    ): List<Element>? {
+    ): Built? {
         val rawBase = baseUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val mediaUrl = resolveUrl(rawBase, null) ?: return null
         val idx = addSegment(segments, mediaUrl) ?: return null
@@ -297,13 +336,15 @@ object DashProxy {
             val value = mergedAttr(chain, name) ?: continue
             out.setAttribute(name, value)
         }
+        var initUrl: String? = null
         val initEl = mergedChild(chain, "Initialization")
         if (initEl != null) {
             val initOut = doc.createElement("Initialization")
             val src = initEl.getAttribute("sourceURL").ifBlank { initEl.getAttribute("sourceUrl") }
             if (src.isNotBlank()) {
-                val initUrl = resolveUrl(src, rawBase) ?: return null
-                val initIdx = addSegment(segments, initUrl) ?: return null
+                val initUrlResolved = resolveUrl(src, rawBase) ?: return null
+                val initIdx = addSegment(segments, initUrlResolved) ?: return null
+                initUrl = initUrlResolved
                 initOut.setAttribute("sourceURL", segmentUrl(localBase, initIdx))
             }
             val range = attr(initEl, "range")
@@ -326,7 +367,7 @@ object DashProxy {
 
         val localBaseEl = doc.createElement("BaseURL")
         localBaseEl.appendChild(doc.createTextNode(segmentUrl(localBase, idx)))
-        return listOf(localBaseEl, out)
+        return Built(listOf(localBaseEl, out), initUrl, listOf(mediaUrl))
     }
 
     private fun rewriteInitialization(
@@ -335,7 +376,7 @@ object DashProxy {
         baseUrl: String?,
         localBase: String,
         segments: MutableList<String>,
-    ): Element? {
+    ): Pair<Element, String>? {
         val raw = source.getAttribute("sourceURL").ifBlank { source.getAttribute("sourceUrl") }.trim()
         val target = if (raw.isEmpty()) baseUrl?.trim() else resolveUrl(raw, baseUrl)
         val url = target?.takeIf { it.isNotEmpty() } ?: return null
@@ -344,7 +385,7 @@ object DashProxy {
         out.setAttribute("sourceURL", segmentUrl(localBase, idx))
         val range = attr(source, "range")
         if (range.isNotEmpty()) out.setAttribute("range", range)
-        return out
+        return out to url
     }
 
     private fun expandTimeline(el: Element, timescale: Long, periodDurationMs: Long?): List<TimelineSeg>? {

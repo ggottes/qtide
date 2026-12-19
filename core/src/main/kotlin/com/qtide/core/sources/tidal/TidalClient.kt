@@ -1,6 +1,9 @@
 package com.qtide.core.sources.tidal
 
+import com.qtide.core.audio.NativeAudio
 import com.qtide.core.model.AccountInfo
+import com.qtide.core.model.AudioFormat
+import com.qtide.core.model.CachedAudioMeta
 import com.qtide.core.model.Quality
 import com.qtide.core.model.ResolvedStream
 import com.qtide.core.model.SecretSource
@@ -12,13 +15,23 @@ import com.qtide.core.model.TrackCandidate
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.HttpResult
 import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.search.ExplicitEditions
+import com.qtide.core.server.AudioCache
+import com.qtide.core.server.DashProxy
 import com.qtide.core.util.UrlCodec
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.util.Base64
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Tidal backend: refresh-token session (CD + Hi-Res client pairs), catalog search, a
@@ -113,7 +126,8 @@ class TidalClient(
     // ---- search --------------------------------------------------------------
 
     override fun search(query: String, quality: Quality): List<TrackCandidate> {
-        val q = query.trim()
+        // Edition hint words (`explicit`, `clean`, `sansürsüz`, …) never go upstream.
+        val q = ExplicitEditions.parseQuery(query).cleaned
         if (q.isEmpty()) return emptyList()
         var active = sessionOrThrow()
         val url = "https://api.tidal.com/v1/search/tracks?query=${UrlCodec.percentEncode(q)}" +
@@ -152,6 +166,7 @@ class TidalClient(
                 o.bool("atmos") == true
             if (atmos) rawModes += "DOLBY_ATMOS"
 
+            val explicit: Boolean? = if (o.containsKey("explicit") && o["explicit"] !is JsonNull) o.bool("explicit") else null
             val candidate = TrackCandidate(
                 id = id,
                 title = o.text("title").orEmpty(),
@@ -160,7 +175,7 @@ class TidalClient(
                 durationSec = o.long("duration")?.toDouble(),
                 isrc = o.text("isrc")?.takeIf { it.isNotBlank() },
                 artworkUrl = normalizeArtwork(album.text("cover")),
-                explicit = if (o.bool("explicit") == true) true else null,
+                explicit = explicit,
                 format = when {
                     atmos -> "eac3-joc"
                     qualityUpper?.contains("LOSSLESS") == true || qualityUpper == "HI_RES" -> "flac"
@@ -179,13 +194,16 @@ class TidalClient(
                 atmos = if (atmos) true else null,
             )
             // Drop catalogue repeats (single/album edition with the same mix) while keeping
-            // stereo/Atmos twins, which differ in audioQuality/audioModes.
+            // stereo/Atmos twins and explicit/clean editions, which differ in audioQuality,
+            // audioModes, explicit flag or edition marker.
             val key = listOf(
                 candidate.title.trim().lowercase(),
                 candidate.artist.orEmpty().trim().lowercase(),
                 candidate.durationSec?.let { Math.round(it).toString() }.orEmpty(),
                 candidate.audioQuality.orEmpty().uppercase(),
                 candidate.audioModes.joinToString(","),
+                candidate.explicit?.toString().orEmpty(),
+                ExplicitEditions.editionMarker(candidate.title)?.name.orEmpty(),
             ).joinToString("|")
             if (!seenKeys.add(key)) continue
             result += candidate
@@ -222,6 +240,11 @@ class TidalClient(
         resolveStream(trackId, quality, atmosWanted = false)
 
     override fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? {
+        val picked = resolveFound(trackId, quality, atmosWanted) ?: return null
+        return resolvedFrom(trackId, quality, picked)
+    }
+
+    private fun resolveFound(trackId: String, quality: Quality, atmosWanted: Boolean): TidalFound? {
         var active = sessionOrThrow()
         lastReason = ""
         lastRefusal = ""
@@ -262,7 +285,7 @@ class TidalClient(
             }
             if (outcome.status != 0) lastStatus = outcome.status
             val atmosFound = if (outcome.attrs != null) buildAtmosFound(outcome.attrs) else null
-            if (atmosFound != null) return resolvedFrom(atmosFound)
+            if (atmosFound != null) return atmosFound
             // A definite "no Atmos" answer is remembered; transient errors are retried next time.
             if (outcome.permanent || outcome.attrs != null || outcome.reason == "preview") {
                 rememberNoAtmos(trackId)
@@ -332,33 +355,322 @@ class TidalClient(
             }
             throw ServiceException("stream_unavailable", 404)
         }
-        return resolvedFrom(picked)
+        return picked
     }
 
-    private fun resolvedFrom(picked: TidalFound): ResolvedStream? {
-        val meta = StreamMeta(
-            format = picked.format,
-            codec = picked.codec,
-            container = picked.container,
-            manifest = picked.manifest,
-            quality = picked.label,
-            sampleRate = picked.sampleRate,
-            bitDepth = picked.bitDepth,
-            bitrate = picked.bitrate,
-            contentType = picked.contentType,
-            audioMode = picked.audioMode,
-            audioModes = picked.audioModes,
-            atmos = picked.atmos,
-            audioQuality = picked.audioQuality,
-        )
+    /**
+     * DASH answers (Hi-Res FLAC, Dolby Atmos E-AC-3, ALAC/AAC) are delivered as a native
+     * single file through the audio cache: [cachedAudioFile] assembles the init + media
+     * segments into `.part` (FLAC frames behind a real `fLaC`+STREAMINFO header, raw
+     * E-AC-3 syncframes, or the concatenated fMP4 for ALAC/AAC). Progressive answers stay
+     * a passthrough proxy of the upstream URL.
+     */
+    private fun resolvedFrom(trackId: String, quality: Quality, picked: TidalFound): ResolvedStream? {
+        val meta = streamMetaFor(picked)
         return if (picked.xml != null) {
-            ResolvedStream.Dash(xml = picked.xml, meta = meta, baseUrl = picked.baseUrl)
+            ResolvedStream.Cached(
+                cacheKey = dashCacheKey(trackId, quality, picked),
+                meta = meta,
+            )
         } else {
             ResolvedStream.Proxy(
                 upstreamUrl = picked.url ?: return null,
                 headers = emptyMap(),
                 meta = meta,
             )
+        }
+    }
+
+    /** Stream metadata with the real container/extension of what is actually served. */
+    private fun streamMetaFor(picked: TidalFound): StreamMeta {
+        val codec = AudioFormat.codecKey(picked.codec) ?: picked.codec
+        if (picked.xml == null) {
+            return StreamMeta(
+                format = picked.format,
+                codec = picked.codec,
+                container = picked.container,
+                manifest = picked.manifest,
+                quality = picked.label,
+                sampleRate = picked.sampleRate,
+                bitDepth = picked.bitDepth,
+                bitrate = picked.bitrate,
+                contentType = picked.contentType,
+                audioMode = picked.audioMode,
+                audioModes = picked.audioModes,
+                atmos = picked.atmos,
+                audioQuality = picked.audioQuality,
+            )
+        }
+        val (format, container, mime) = when (codec) {
+            "flac" -> Triple("flac", "flac", "audio/flac")
+            "eac3" -> Triple(if (picked.atmos == true) "eac3-joc" else "eac3", "eac3", "audio/eac3")
+            "alac" -> Triple("alac", "mp4", "audio/mp4")
+            else -> Triple("aac", "mp4", "audio/mp4")
+        }
+        return StreamMeta(
+            format = format,
+            codec = if (codec == "eac3" || codec == "alac" || codec == "flac") codec else "aac",
+            container = container,
+            manifest = "none",
+            quality = picked.label,
+            sampleRate = picked.sampleRate,
+            bitDepth = if (codec == "aac") null else picked.bitDepth,
+            bitrate = picked.bitrate,
+            contentType = mime,
+            audioMode = picked.audioMode,
+            audioModes = picked.audioModes,
+            atmos = picked.atmos,
+            audioQuality = picked.audioQuality,
+        )
+    }
+
+    private fun dashCacheKey(trackId: String, quality: Quality, picked: TidalFound): String {
+        val codec = AudioFormat.codecKey(picked.codec) ?: "audio"
+        val base = AudioCache.keyFor(Service.TIDAL, trackId, quality)
+        return base + "-dash-$codec" + if (picked.atmos == true) "-atmos" else ""
+    }
+
+    // ---- DASH → native single file (streaming-friendly cache fill) -------------
+
+    /**
+     * Cache fill for a DASH track: re-resolves the manifest, then writes the native file
+     * straight into [target]. Whenever the segment sizes can be probed (Tidal answers a
+     * small Range GET with `Content-Range`), the expected total is published in the
+     * `<target>.ready` marker first so the server can serve the growing `.part` through
+     * [com.qtide.core.server.GrowingFileResponder] while the segments are still arriving.
+     */
+    override fun cachedAudioFile(
+        trackId: String,
+        quality: Quality,
+        target: File,
+        atmosWanted: Boolean,
+    ): CachedAudioMeta? {
+        val picked = resolveFound(trackId, quality, atmosWanted) ?: return null
+        val xml = picked.xml ?: return null
+        val meta = streamMetaFor(picked)
+        val rewritten = DashProxy.rewrite(xml, "http://127.0.0.1") ?: throw ServiceException("upstream_error", 502)
+        val rep = pickDashRepresentation(rewritten.representations, meta.codec)
+            ?: throw ServiceException("upstream_error", 502)
+        val ready = File(target.path + ".ready")
+        try {
+            when (meta.codec) {
+                "flac" -> assembleFlac(rep, target, ready)
+                "eac3" -> assembleEac3(rep, target, ready)
+                else -> assembleFmp4(rep, target, ready)
+            }
+        } catch (e: Exception) {
+            runCatching { target.delete() }
+            throw e
+        } finally {
+            runCatching { ready.delete() }
+            runCatching { File(ready.path + ".tmp").delete() }
+        }
+        return CachedAudioMeta(
+            mime = meta.contentType ?: AudioFormat.mimeFor(meta.codec),
+            codec = meta.codec,
+            sampleRate = meta.sampleRate,
+            bitDepth = meta.bitDepth,
+            bitrate = meta.bitrate,
+            label = meta.quality,
+        )
+    }
+
+    private fun pickDashRepresentation(reps: List<DashProxy.Representation>, codec: String): DashProxy.Representation? {
+        val pool = reps.filter { it.mediaUrls.isNotEmpty() || it.initUrl != null }
+        if (pool.isEmpty()) return null
+        fun kindOf(rep: DashProxy.Representation): String? {
+            val c = TidalDash.codecKind(rep.codecs)
+            return when {
+                c != TidalDash.CodecKind.UNKNOWN -> when (c) {
+                    TidalDash.CodecKind.FLAC -> "flac"
+                    TidalDash.CodecKind.ALAC -> "alac"
+                    TidalDash.CodecKind.EC3 -> "eac3"
+                    TidalDash.CodecKind.AAC -> "aac"
+                    else -> null
+                }
+                rep.mimeType.contains("flac", true) -> "flac"
+                rep.mimeType.contains("ec-3", true) || rep.mimeType.contains("eac3", true) -> "eac3"
+                else -> null
+            }
+        }
+        val matching = pool.filter { kindOf(it) == codec }
+        if (matching.isNotEmpty()) {
+            return matching.maxByOrNull { it.mediaUrls.size + (if (it.initUrl != null) 1 else 0) }
+        }
+        // Single-representation manifests without codec attributes fall back to that entry.
+        return if (pool.size == 1) pool.first() else null
+    }
+
+    private fun assembleFlac(rep: DashProxy.Representation, target: File, ready: File) {
+        val initUrl = rep.initUrl ?: throw ServiceException("upstream_error", 502)
+        val init = fetchSegment(initUrl, MAX_INIT_BYTES)
+        val streamInfo = NativeAudio.streamInfoFromInit(init) ?: throw ServiceException("upstream_error", 502)
+        val header = NativeAudio.flacHeader(streamInfo)
+        val urls = rep.mediaUrls
+        if (urls.isEmpty()) throw ServiceException("upstream_error", 502)
+        val layouts = probeAll(urls)
+        FileOutputStream(target).use { out ->
+            out.write(header)
+            if (layouts != null) {
+                writeReady(ready, header.size.toLong() + layouts.sumOf { it.outputBytes })
+                for ((i, url) in urls.withIndex()) {
+                    val segment = fetchSegment(url)
+                    NativeAudio.writePayloads(segment, layouts[i], out)
+                    out.flush()
+                }
+            } else {
+                for (url in urls) {
+                    val segment = fetchSegment(url)
+                    for (range in NativeAudio.payloadRanges(segment)) {
+                        out.write(segment, range.first, range.last - range.first + 1)
+                    }
+                    out.flush()
+                }
+            }
+            out.flush()
+        }
+    }
+
+    private fun assembleEac3(rep: DashProxy.Representation, target: File, ready: File) {
+        val urls = rep.mediaUrls
+        if (urls.isEmpty()) throw ServiceException("upstream_error", 502)
+        val layouts = probeAll(urls)
+        FileOutputStream(target).use { out ->
+            if (layouts != null) {
+                writeReady(ready, layouts.sumOf { it.outputBytes })
+                for ((i, url) in urls.withIndex()) {
+                    val segment = fetchSegment(url)
+                    NativeAudio.writePayloads(segment, layouts[i], out)
+                    out.flush()
+                }
+            } else {
+                for (url in urls) {
+                    val segment = fetchSegment(url)
+                    for (range in NativeAudio.payloadRanges(segment)) {
+                        out.write(segment, range.first, range.last - range.first + 1)
+                    }
+                    out.flush()
+                }
+            }
+            out.flush()
+        }
+    }
+
+    /** ALAC/AAC DASH: init + media segments concatenated into one fMP4 file. */
+    private fun assembleFmp4(rep: DashProxy.Representation, target: File, ready: File) {
+        val urls = rep.mediaUrls
+        if (urls.isEmpty()) throw ServiceException("upstream_error", 502)
+        val init = rep.initUrl?.let { fetchSegment(it, MAX_INIT_BYTES) } ?: ByteArray(0)
+        val layouts = probeAll(urls)
+        FileOutputStream(target).use { out ->
+            out.write(init)
+            if (layouts != null) {
+                writeReady(ready, init.size.toLong() + layouts.sumOf { it.totalBytes })
+                for ((i, url) in urls.withIndex()) {
+                    val segment = fetchSegment(url)
+                    if (segment.size.toLong() != layouts[i].totalBytes) {
+                        throw ServiceException("upstream_error", 502)
+                    }
+                    out.write(segment)
+                    out.flush()
+                }
+            } else {
+                for (url in urls) {
+                    out.write(fetchSegment(url))
+                    out.flush()
+                }
+            }
+            out.flush()
+        }
+    }
+
+    /** Probes every media segment's size/layout in parallel (small Range GETs). Null on any failure. */
+    private fun probeAll(urls: List<String>): List<NativeAudio.SegmentLayout>? {
+        if (urls.isEmpty()) return null
+        val pool = Executors.newFixedThreadPool(minOf(PROBE_THREADS, urls.size))
+        try {
+            val tasks = urls.map { url -> Callable { probeSegment(url) } }
+            val futures = pool.invokeAll(tasks, PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            val out = ArrayList<NativeAudio.SegmentLayout>(futures.size)
+            for (future in futures) {
+                val layout = try {
+                    if (future.isCancelled) null else future.get()
+                } catch (_: Exception) {
+                    null
+                }
+                out += layout ?: return null
+            }
+            return out
+        } catch (_: Exception) {
+            return null
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun probeSegment(url: String): NativeAudio.SegmentLayout? {
+        val result = try {
+            http.get(url, mapOf("Range" to PROBE_RANGE), PROBE_MAX_BYTES)
+        } catch (_: IOException) {
+            return null
+        } catch (_: Exception) {
+            return null
+        }
+        if (result.status != 206) return null
+        val total = result.header("content-range")?.substringAfterLast('/')?.trim()?.toLongOrNull() ?: return null
+        if (total <= 0 || total > MAX_SEGMENT_BYTES) return null
+        return NativeAudio.layoutFromPrefix(result.body, total)
+    }
+
+    private fun fetchSegment(url: String, maxBytes: Long = MAX_SEGMENT_BYTES): ByteArray {
+        val call = try {
+            http.openStream(url, "GET", emptyMap())
+        } catch (e: IOException) {
+            throw ServiceException("upstream_error", 502, cause = e)
+        }
+        call.use {
+            val status = try {
+                call.status
+            } catch (e: IOException) {
+                throw ServiceException("upstream_error", 502, cause = e)
+            }
+            if (status !in 200..299) {
+                throw ServiceException("upstream_error", 502)
+            }
+            val declared = call.header("content-length")?.toLongOrNull()
+            if (declared != null && declared > maxBytes) throw ServiceException("upstream_error", 502)
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            try {
+                while (true) {
+                    val n = call.body.read(buffer)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    total += n
+                    if (total > maxBytes) throw ServiceException("upstream_error", 502)
+                    out.write(buffer, 0, n)
+                }
+            } catch (e: IOException) {
+                throw ServiceException("upstream_error", 502, cause = e)
+            }
+            val bytes = out.toByteArray()
+            if (bytes.isEmpty()) throw ServiceException("upstream_error", 502)
+            return bytes
+        }
+    }
+
+    private fun writeReady(ready: File, totalBytes: Long) {
+        val json = "{\"total_bytes\":$totalBytes}"
+        val tmp = File(ready.path + ".tmp")
+        try {
+            tmp.writeText(json, Charsets.UTF_8)
+            if (!tmp.renameTo(ready)) {
+                ready.writeText(json, Charsets.UTF_8)
+                tmp.delete()
+            }
+        } catch (_: Exception) {
+            runCatching { tmp.delete() }
         }
     }
 
@@ -808,6 +1120,12 @@ class TidalClient(
 
     companion object {
         const val SEARCH_LIMIT: Int = 20
+        private const val PROBE_RANGE = "bytes=0-65535"
+        private const val PROBE_MAX_BYTES = 96L * 1024
+        private const val PROBE_THREADS = 6
+        private const val PROBE_TIMEOUT_SECONDS = 45L
+        private const val MAX_INIT_BYTES = 16L * 1024 * 1024
+        private const val MAX_SEGMENT_BYTES = 96L * 1024 * 1024
         private const val ASSET_NOT_READY_ATTEMPTS: Int = 2
         private const val NO_ATMOS_CACHE_LIMIT: Int = 512
         private const val TIDAL_IMAGE_BASE = "https://resources.tidal.com/images/"

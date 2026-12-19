@@ -175,7 +175,7 @@ class ChaquopyAppleEngine(
                 durationMs = row.longOrNull("duration_ms"),
                 isrc = row.str("isrc"),
                 artworkUrl = row.str("artwork_url"),
-                explicit = row.optBoolean("explicit", false),
+                explicit = if (row.has("explicit") && !row.isNull("explicit")) row.optBoolean("explicit", false) else null,
                 atmos = row.optBoolean("atmos", false),
                 audioQuality = row.str("audio_quality"),
             )

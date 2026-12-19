@@ -177,8 +177,10 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 ## Playback and performance
 
 ### Track stalls / stops in the middle
-- In Tidal DASH streams the segment URLs belong to the Tidal CDN and may expire; if long tracks
-  stall, restart the track.
+- Tidal DASH tracks are converted on the phone into a single native file (`.flac` or `.eac3`)
+  before playback and download; the first play or download can take a few seconds on long
+  tracks while that conversion finishes, then seeking works normally. If long tracks stall,
+  restart the track.
 - If the server is busy (e.g. several downloads + playback at once) a request may return 503
   `busy`; it recovers on its own after a few seconds.
 - If playback stops while the screen is locked, check the battery optimization exemption and the

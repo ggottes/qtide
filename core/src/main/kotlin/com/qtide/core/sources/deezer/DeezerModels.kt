@@ -144,7 +144,8 @@ internal data class GatewayAnswer(
 
 /** Outcome of one media licence request (`media.deezer.com/v1/get_url`). */
 internal sealed interface DeezerLicence {
-    data class Ok(val url: String) : DeezerLicence
+    /** Full-file URL plus the format the media API actually granted (null when not reported). */
+    data class Ok(val url: String, val format: String? = null) : DeezerLicence
 
     /** The format was refused (try the next rung). */
     data class Refused(val reason: String) : DeezerLicence

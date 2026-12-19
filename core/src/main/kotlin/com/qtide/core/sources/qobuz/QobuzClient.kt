@@ -11,6 +11,7 @@ import com.qtide.core.model.StreamMeta
 import com.qtide.core.model.TrackCandidate
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.search.ExplicitEditions
 import com.qtide.core.util.Hash
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -43,7 +44,7 @@ class QobuzClient(
     override fun verify(secret: SecretSource): AccountInfo? = QobuzAuth.verify(secret, http)
 
     override fun search(query: String, quality: Quality): List<TrackCandidate> {
-        val q = query.trim()
+        val q = ExplicitEditions.cleanQuery(query)
         if (q.isEmpty()) return emptyList()
         val session = sessionOrThrow()
         val answer = try {
@@ -167,7 +168,7 @@ class QobuzClient(
         val hires = o.bool("hires") || o.bool("hires_streamable") || (bitDepth ?: 0) >= 24
         val rawRate = o.double("maximum_sampling_rate") ?: o.double("sampling_rate")
         val sampleRate = rawRate?.takeIf { it > 0.0 }?.let { if (it < 1000.0) (it * 1000.0).roundToInt() else it.roundToInt() }
-        val explicit = o.bool("parental_warning") || o.bool("explicit")
+        val explicit = explicitOf(o)
         return TrackCandidate(
             id = id,
             title = o.text("title").orEmpty(),
@@ -184,8 +185,21 @@ class QobuzClient(
             },
             bitDepth = bitDepth,
             sampleRate = sampleRate,
-            explicit = if (explicit) true else null,
+            explicit = explicit,
         )
+    }
+
+    /** `explicit` / `parental_warning` as true/false when present, null when absent. */
+    private fun explicitOf(o: JsonObject): Boolean? {
+        for (key in listOf("explicit", "parental_warning")) {
+            val value = o[key] as? kotlinx.serialization.json.JsonPrimitive ?: continue
+            if (value.content.equals("null", ignoreCase = true)) continue
+            when (value.content.trim().lowercase()) {
+                "true", "1" -> return true
+                "false", "0" -> return false
+            }
+        }
+        return null
     }
 
     /** Qobuz image objects carry thumbnail (50), small (230) and large (600) variants. */

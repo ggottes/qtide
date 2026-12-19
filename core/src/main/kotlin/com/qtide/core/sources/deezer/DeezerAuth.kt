@@ -620,10 +620,20 @@ object DeezerAuth {
                 .ifBlank { null }
         }
         val data = json.array("data")?.firstOrNull() as? JsonObject
-        val media = data?.array("media")?.firstOrNull() as? JsonObject
-        val source = media?.array("sources")?.firstOrNull() as? JsonObject
-        val url = source.text("url")?.trim()?.takeIf { it.isNotEmpty() }
-        if (url != null) return DeezerLicence.Ok(url)
+        val mediaList = data?.array("media")?.mapNotNull { it as? JsonObject }.orEmpty()
+        var url: String? = null
+        var granted: String? = null
+        for (media in mediaList) {
+            for (source in media.array("sources")?.mapNotNull { it as? JsonObject }.orEmpty()) {
+                val candidate = source.text("url")?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                url = candidate
+                granted = source.text("format")?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: media.text("format")?.trim()?.takeIf { it.isNotEmpty() }
+                break
+            }
+            if (url != null) break
+        }
+        if (url != null) return DeezerLicence.Ok(url, granted)
         return DeezerLicence.Refused(errorText ?: "refused")
     }
 

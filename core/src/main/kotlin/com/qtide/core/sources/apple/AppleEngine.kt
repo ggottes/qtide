@@ -35,7 +35,8 @@ data class AppleCandidate(
     val durationMs: Long? = null,
     val isrc: String? = null,
     val artworkUrl: String? = null,
-    val explicit: Boolean = false,
+    /** True when AMP marks the song explicit, false when clean, null when unrated. */
+    val explicit: Boolean? = null,
     val atmos: Boolean = false,
     /** `DOLBY_ATMOS`, `HI_RES_LOSSLESS`, `LOSSLESS` or null (lossy only). */
     val audioQuality: String? = null,

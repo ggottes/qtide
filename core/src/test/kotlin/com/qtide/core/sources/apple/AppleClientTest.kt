@@ -1,5 +1,6 @@
 package com.qtide.core.sources.apple
 
+import com.qtide.core.model.AudioFormat
 import com.qtide.core.model.Quality
 import com.qtide.core.model.ResolvedStream
 import com.qtide.core.model.SecretSource
@@ -284,6 +285,44 @@ class AppleClientTest {
     }
 
     @Test
+    fun cachedAudioFileValidatesAlacConfigAndKeepsAacAsM4a() {
+        val dir = tempDir("qtide-apple-verify")
+        try {
+            val engine = FakeEngine()
+            val client = AppleClient(engine)
+
+            // The MP4 actually carries a 16-bit / 44.1 kHz ALAC config even though Hiro claimed Hi-Res.
+            val alacBytes = mp4Bytes("alac", ByteArray(8) { 0x21 }, alacDepth = 16, alacRate = 44100)
+            engine.writeBytes = alacBytes
+            engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 96000, bitDepth = 24, durationMs = 200000, bytes = alacBytes.size.toLong())
+            val alacTarget = File(dir, "alac.part")
+            val meta = client.cachedAudioFile("1440857781", Quality.HIRES, alacTarget, atmosWanted = false)!!
+            // `.alac` is MP4-based and left byte-for-byte intact.
+            assertArrayEquals(alacBytes, alacTarget.readBytes())
+            assertEquals("alac", meta.codec)
+            assertEquals("audio/mp4", meta.mime)
+            assertEquals(16, meta.bitDepth)
+            assertEquals(44100, meta.sampleRate)
+            assertEquals("16-bit · 44.1 kHz · ALAC", meta.label)
+            assertEquals("alac", AudioFormat.extensionFor(meta.codec, meta.mime))
+
+            // AAC stays in MP4 and is served/downloaded as `.m4a`.
+            val aacBytes = mp4Bytes("mp4a", ByteArray(16) { 0x33 })
+            engine.writeBytes = aacBytes
+            engine.downloadResult = AppleDownloadResult("out", codec = "aac", sampleRate = 44100, bitDepth = null, durationMs = 200000, bytes = aacBytes.size.toLong())
+            val aacTarget = File(dir, "aac.part")
+            val aacMeta = client.cachedAudioFile("1440857781", Quality.HIGH, aacTarget, atmosWanted = false)!!
+            assertArrayEquals(aacBytes, aacTarget.readBytes())
+            assertEquals("aac", aacMeta.codec)
+            assertEquals("audio/mp4", aacMeta.mime)
+            assertEquals("AAC", aacMeta.label)
+            assertEquals("m4a", AudioFormat.extensionFor(aacMeta.codec, aacMeta.mime))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun cachedAudioFileMapsErrorsAndCleansTarget() {
         val dir = tempDir("qtide-apple-errors")
         try {
@@ -331,36 +370,84 @@ class AppleClientTest {
     }
 
     @Test
-    fun audioCacheStoresAppleCodecsWithM4aExtensionAndMp4Mime() {
+    fun audioCacheStoresAppleCodecsWithRealNativeExtensions() {
         val dir = tempDir("qtide-apple-audiocache")
         try {
             val cache = AudioCache(dir, protectRecentMs = 0)
             val bytes = byteArrayOf(1, 2, 3, 4)
-            for ((codec, quality) in listOf("alac" to Quality.HIRES, "eac3" to Quality.HIRES, "aac" to Quality.HIGH)) {
-                val key = AudioCache.keyFor(Service.APPLE, "1440857781", quality)
-                val meta = cache.store(key, Service.APPLE, "1440857781", quality, bytes, "audio/mp4", codec, 44100, null, null, null)
-                assertTrue("$codec must map to .m4a, got ${meta.filename}", meta.filename.endsWith(".m4a"))
-                assertEquals("audio/mp4", meta.mime)
+            for ((codec, quality, ext, mime) in listOf(
+                listOf("alac", Quality.HIRES, ".alac", "audio/mp4"),
+                listOf("eac3", Quality.HIRES, ".eac3", "audio/eac3"),
+                listOf("aac", Quality.HIGH, ".m4a", "audio/mp4"),
+            )) {
+                val key = AudioCache.keyFor(Service.APPLE, "1440857781", quality as Quality) + "-$codec"
+                val meta = cache.store(key, Service.APPLE, "1440857781", quality, bytes, mime as String, codec as String, 44100, null, null, null)
+                assertTrue("$codec must map to $ext, got ${meta.filename}", meta.filename.endsWith(ext as String))
+                assertEquals(mime, meta.mime)
                 assertNotNull(cache.get(key))
             }
             assertEquals("audio/mp4", AudioCache.mimeFor("alac"))
-            assertEquals("audio/mp4", AudioCache.mimeFor("eac3"))
-            assertEquals("audio/mp4", AudioCache.mimeFor("eac3-joc"))
+            assertEquals("audio/eac3", AudioCache.mimeFor("eac3"))
+            assertEquals("audio/eac3", AudioCache.mimeFor("eac3-joc"))
+            assertEquals("audio/mp4", AudioCache.mimeFor("aac"))
+            assertEquals("audio/mpeg", AudioCache.mimeFor("mp3"))
             assertEquals("application/octet-stream", AudioCache.mimeFor("bogus"))
         } finally {
             dir.deleteRecursively()
         }
     }
 
+    private fun box(type: String, payload: ByteArray): ByteArray {
+        val size = 8 + payload.size
+        val out = ByteArray(size)
+        out[0] = (size ushr 24).toByte()
+        out[1] = (size ushr 16).toByte()
+        out[2] = (size ushr 8).toByte()
+        out[3] = size.toByte()
+        type.toByteArray(Charsets.ISO_8859_1).copyInto(out, 4)
+        payload.copyInto(out, 8)
+        return out
+    }
+
+    /** Minimal faststart MP4: ftyp + moov/stbl/stsd(sample entry) + mdat. */
+    private fun mp4Bytes(
+        fourcc: String,
+        mdat: ByteArray,
+        alacDepth: Int? = null,
+        alacRate: Int? = null,
+    ): ByteArray {
+        val config = if (alacDepth != null && alacRate != null) {
+            val cfg = ByteArray(36)
+            cfg[3] = 36
+            "alac".toByteArray(Charsets.ISO_8859_1).copyInto(cfg, 4)
+            cfg[17] = alacDepth.toByte()
+            cfg[32] = (alacRate ushr 24).toByte()
+            cfg[33] = (alacRate ushr 16).toByte()
+            cfg[34] = (alacRate ushr 8).toByte()
+            cfg[35] = alacRate.toByte()
+            cfg
+        } else {
+            ByteArray(0)
+        }
+        val entry = box(fourcc, ByteArray(28) + config)
+        val stsdPayload = ByteArray(8) + entry
+        stsdPayload[7] = 1
+        val moov = box("moov", box("stbl", box("stsd", stsdPayload)))
+        val ftyp = box("ftyp", "M4A ".toByteArray(Charsets.ISO_8859_1) + ByteArray(4))
+        return ftyp + moov + box("mdat", mdat)
+    }
+
     @Test
-    fun serverRoundTripServesAtmosOnItsOwnCacheKey() {
+    fun serverRoundTripServesAtmosAndAlacAsNativeFiles() {
         val dir = tempDir("qtide-apple-server")
         val cache = AudioCache(File(dir, "cache"), maxBytes = 64L * 1024 * 1024, maxFiles = 10, protectRecentMs = 0)
         val tokens = TokenManager()
         val jobs = DownloadJobs()
         val engine = FakeEngine()
-        engine.writeBytes = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)
-        engine.downloadResult = AppleDownloadResult("out", codec = "eac3", sampleRate = 48000, bitDepth = null, durationMs = 224693, bytes = 5)
+        val eac3Payload = byteArrayOf(0x0B, 0x77, 0x11, 0x22, 0x33, 0x44)
+        val eac3Mp4 = mp4Bytes("ec-3", eac3Payload)
+        engine.writeBytes = eac3Mp4
+        engine.downloadResult = AppleDownloadResult("out", codec = "eac3", sampleRate = 48000, bitDepth = null, durationMs = 224693, bytes = eac3Mp4.size.toLong())
         val apple = AppleClient(engine)
         val backends = Service.entries.associateWith { if (it == Service.APPLE) apple else null }
         lateinit var routerRef: Router
@@ -386,42 +473,52 @@ class AppleClientTest {
             assertEquals("DOLBY_ATMOS", sj["audioMode"]!!.jsonPrimitive.content)
             assertEquals("true", sj["atmos"]!!.jsonPrimitive.content)
             assertEquals("eac3", sj["codec"]!!.jsonPrimitive.content)
-            assertEquals("mp4", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("eac3", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("eac3-joc", sj["format"]!!.jsonPrimitive.content)
             assertEquals("DOLBY_ATMOS", sj["audioQuality"]!!.jsonPrimitive.content)
-            assertTrue("Apple media URLs should carry the .m4a suffix: $audioPath", audioPath.endsWith(".m4a"))
+            assertTrue("Atmos media URLs should carry the .eac3 suffix: $audioPath", audioPath.endsWith(".eac3"))
 
             val audio = TestHttp.request(port, "GET", audioPath)
             assertEquals(200, audio.status)
-            assertEquals("audio/mp4", audio.header("content-type"))
-            assertEquals("attachment; filename=\"qtide-1440857781.m4a\"", audio.header("content-disposition"))
-            assertArrayEquals(engine.writeBytes, audio.body)
+            // The MP4/fMP4 envelope is stripped: raw E-AC-3 syncframes (JOC preserved) are served.
+            assertEquals("audio/eac3", audio.header("content-type"))
+            assertEquals("attachment; filename=\"qtide-1440857781.eac3\"", audio.header("content-disposition"))
+            assertArrayEquals(eac3Payload, audio.body)
             assertEquals(listOf(Triple("1440857781", Quality.HIRES, true)), engine.downloadCalls)
             val cached = cache.get(AudioClientKey.atmos("1440857781"))
             assertNotNull("atmos fill must be stored under the :atmos cache key", cached)
             assertEquals("eac3", cached!!.codec)
+            assertEquals("audio/eac3", cached.mime)
             assertEquals("Dolby Atmos · E-AC-3 JOC", cached.label)
-            assertEquals("m4a", cached.filename.substringAfterLast('.'))
+            assertEquals("eac3", cached.filename.substringAfterLast('.'))
+            assertEquals(eac3Payload.size.toLong(), cached.sizeBytes)
 
             // Second request is served from the cache: no second Hiro download.
             val again = TestHttp.request(port, "GET", audioPath)
             assertEquals(200, again.status)
-            assertArrayEquals(engine.writeBytes, again.body)
+            assertArrayEquals(eac3Payload, again.body)
             assertEquals(1, engine.downloadCalls.size)
 
             // A stereo request on the same track uses the plain key and never asks for Atmos.
-            engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 96000, bitDepth = 24, durationMs = 224693, bytes = 5)
+            val alacBytes = mp4Bytes("alac", ByteArray(8) { 0x5A }, alacDepth = 24, alacRate = 96000)
+            engine.writeBytes = alacBytes
+            engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 96000, bitDepth = 24, durationMs = 224693, bytes = alacBytes.size.toLong())
             val stereo = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires")
             assertEquals(200, stereo.status)
             val stereoJson = QtideJson.parseToJsonElement(stereo.text()).jsonObject
             assertEquals("alac", stereoJson["codec"]!!.jsonPrimitive.content)
             assertEquals("false", stereoJson["atmos"]!!.jsonPrimitive.content)
             val stereoPath = stereoJson["url"]!!.jsonPrimitive.content.substringAfter("127.0.0.1:$port")
+            assertTrue("ALAC media URLs should carry the .alac suffix: $stereoPath", stereoPath.endsWith(".alac"))
             val stereoAudio = TestHttp.request(port, "GET", stereoPath)
             assertEquals(200, stereoAudio.status)
-            assertArrayEquals(engine.writeBytes, stereoAudio.body)
+            assertEquals("audio/mp4", stereoAudio.header("content-type"))
+            assertEquals("attachment; filename=\"qtide-1440857781.alac\"", stereoAudio.header("content-disposition"))
+            assertArrayEquals(alacBytes, stereoAudio.body)
             assertEquals(Triple("1440857781", Quality.HIRES, false), engine.downloadCalls.last())
             val stereoCached = cache.get(AudioClientKey.stereo("1440857781"))
             assertEquals("alac", stereoCached!!.codec)
+            assertEquals("alac", stereoCached.filename.substringAfterLast('.'))
             assertEquals(24, stereoCached.bitDepth)
             assertEquals(96000, stereoCached.sampleRate)
             assertEquals("24-bit · 96 kHz · ALAC", stereoCached.label)

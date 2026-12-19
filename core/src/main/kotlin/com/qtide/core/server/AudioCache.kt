@@ -1,5 +1,6 @@
 package com.qtide.core.server
 
+import com.qtide.core.model.AudioFormat
 import com.qtide.core.model.Quality
 import com.qtide.core.model.Service
 import com.qtide.core.util.Hash
@@ -309,15 +310,7 @@ class AudioCache(
         if (!name.isNullOrBlank()) File(dir, name).delete()
     }
 
-    private fun extensionFor(codec: String?, mime: String): String = when {
-        codec.equals("flac", true) || mime.contains("flac", true) -> "flac"
-        codec.equals("mp3", true) || mime.contains("mpeg", true) -> "mp3"
-        codec.equals("aac", true) || codec.equals("mp4", true) -> "m4a"
-        // Apple Music ALAC / Dolby Atmos (E-AC-3) / AC-3 live in MP4 containers.
-        codec.equals("alac", true) || codec.equals("eac3", true) || codec.equals("ec-3", true) ||
-            codec.equals("eac3-joc", true) || codec.equals("ac3", true) || codec.equals("ac-3", true) -> "m4a"
-        else -> "bin"
-    }
+    private fun extensionFor(codec: String?, mime: String): String = AudioFormat.extensionFor(codec, mime)
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 500L * 1024 * 1024
@@ -326,11 +319,6 @@ class AudioCache(
         fun keyFor(service: Service, trackId: String, quality: Quality): String =
             Hash.sha256Hex("${service.slug}|$trackId|${quality.value}")
 
-        fun mimeFor(formatOrCodec: String?): String = when (formatOrCodec?.lowercase()) {
-            "flac" -> "audio/flac"
-            "mp3" -> "audio/mpeg"
-            "aac", "mp4", "m4a", "alac", "eac3", "ec-3", "eac3-joc", "ac3" -> "audio/mp4"
-            else -> "application/octet-stream"
-        }
+        fun mimeFor(formatOrCodec: String?): String = AudioFormat.mimeFor(formatOrCodec)
     }
 }
