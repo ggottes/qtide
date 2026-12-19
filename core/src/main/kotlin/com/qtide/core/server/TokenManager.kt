@@ -24,6 +24,8 @@ data class MediaGrant(
     val contentType: String? = null,
     val sizeBytes: Long? = null,
     val meta: StreamMeta? = null,
+    /** True when the caller asked for a native single-file download, not playback. */
+    val nativeFile: Boolean = false,
     val createdAtMs: Long = 0,
     val expiresAtMs: Long = 0,
     val absoluteExpiresAtMs: Long = 0,
@@ -63,6 +65,7 @@ class TokenManager(
         contentType: String? = null,
         sizeBytes: Long? = null,
         meta: StreamMeta? = null,
+        nativeFile: Boolean = false,
     ): MediaGrant {
         val now = clock()
         val token = newToken()
@@ -79,6 +82,7 @@ class TokenManager(
             contentType = contentType,
             sizeBytes = sizeBytes,
             meta = meta,
+            nativeFile = nativeFile,
             createdAtMs = now,
             expiresAtMs = minOf(now + ttlMs, now + absoluteMs),
             absoluteExpiresAtMs = now + absoluteMs,

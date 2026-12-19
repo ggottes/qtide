@@ -19,4 +19,10 @@ data class StreamMeta(
     val atmos: Boolean? = null,
     /** Upstream quality tier (`HI_RES_LOSSLESS`, `LOSSLESS`, `DOLBY_ATMOS`). */
     val audioQuality: String? = null,
+    /**
+     * Explicit file suffix for the media route when the same codec is delivered in a
+     * different wrapper for playback vs native download (Apple ALAC/Atmos playback is
+     * MP4 `.m4a`, download is native `.alac`/`.eac3`). Null falls back to [AudioFormat].
+     */
+    val fileExtension: String? = null,
 )

@@ -150,9 +150,10 @@ class Handlers(
         } else {
             wantsAtmos(req.queryParam("atmos"))
         }
+        val nativeFile = requestsNativeFile(req)
         val backend = backends(service) ?: return HttpResponse.error(404, "not_found")
         val resolved = try {
-            backend.resolveStream(trackId, quality, atmosWanted)
+            backend.resolveStream(trackId, quality, atmosWanted, nativeFile)
         } catch (e: ServiceException) {
             return serviceError(e)
         } catch (e: IOException) {
@@ -175,9 +176,10 @@ class Handlers(
                     cacheKey = resolved.cacheKey,
                     contentType = resolved.meta.contentType,
                     meta = resolved.meta,
+                    nativeFile = nativeFile,
                 )
                 url = "http://127.0.0.1:$port${prefix}audio/${grant.token}." +
-                    AudioFormat.extensionFor(resolved.meta.codec, resolved.meta.contentType, resolved.meta.format)
+                    mediaExtension(resolved.meta)
             }
             is ResolvedStream.Proxy -> {
                 meta = resolved.meta
@@ -191,9 +193,10 @@ class Handlers(
                     contentType = resolved.meta.contentType,
                     sizeBytes = resolved.sizeBytes,
                     meta = resolved.meta,
+                    nativeFile = nativeFile,
                 )
                 url = "http://127.0.0.1:$port${prefix}audio/${grant.token}." +
-                    AudioFormat.extensionFor(resolved.meta.codec, resolved.meta.contentType, resolved.meta.format)
+                    mediaExtension(resolved.meta)
             }
             is ResolvedStream.Dash -> {
                 meta = resolved.meta
@@ -321,6 +324,7 @@ class Handlers(
                         grant.quality,
                         cache.partFile(key),
                         atmosWanted = grant.meta?.atmos == true,
+                        nativeFile = grant.nativeFile,
                     )
                     if (streamed != null) {
                         cache.storeFromPart(
@@ -459,9 +463,14 @@ class Handlers(
         val safeId = grant.trackId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             .take(48)
             .ifEmpty { "audio" }
-        val ext = AudioFormat.extensionFor(codec, contentType, grant.meta?.format)
+        val ext = grant.meta?.fileExtension?.takeIf { it.isNotBlank() }
+            ?: AudioFormat.extensionFor(codec, contentType, grant.meta?.format)
         return mapOf("Content-Disposition" to "attachment; filename=\"qtide-$safeId.$ext\"")
     }
+
+    private fun mediaExtension(meta: StreamMeta): String =
+        meta.fileExtension?.takeIf { it.isNotBlank() }
+            ?: AudioFormat.extensionFor(meta.codec, meta.contentType, meta.format)
 
     private fun proxyAudioHeaders(grant: MediaGrant): Map<String, String> =
         audioHeaders(grant, grant.meta?.codec, grant.contentType)
@@ -537,6 +546,19 @@ class Handlers(
             val atmos = atmosRaw?.trim()?.lowercase().orEmpty()
             if (atmos.isNotEmpty()) return wantsAtmos(atmos)
             return qualityRaw?.trim()?.lowercase() == "atmos"
+        }
+
+        /**
+         * True only for an explicit download request (LastWave sends `X-LW-Intent: download`
+         * with `User-Agent: LastWave-Downloader/1.0`). BitChord/Mochy playback and downloads
+         * send no such header and get the playable MP4/fMP4 wrapper, which their downloaders
+         * can also save; LastWave's Atmos download uses stream intent too and gets MP4.
+         */
+        internal fun requestsNativeFile(req: HttpRequest): Boolean {
+            if (req.header("X-LW-Intent")?.trim()?.equals("download", ignoreCase = true) == true) {
+                return true
+            }
+            return req.header("User-Agent")?.contains("LastWave-Downloader", ignoreCase = true) == true
         }
     }
 }

@@ -134,9 +134,17 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
     // ---- stream --------------------------------------------------------------
 
     override fun resolveStream(trackId: String, quality: Quality): ResolvedStream? =
-        resolveStream(trackId, quality, atmosWanted = false)
+        resolveStream(trackId, quality, atmosWanted = false, nativeFile = true)
 
-    override fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? {
+    override fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? =
+        resolveStream(trackId, quality, atmosWanted, nativeFile = true)
+
+    override fun resolveStream(
+        trackId: String,
+        quality: Quality,
+        atmosWanted: Boolean,
+        nativeFile: Boolean,
+    ): ResolvedStream? {
         if (!isTrackId(trackId)) return null
         val info = try {
             engine.sessionInfo()
@@ -152,21 +160,37 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
         } else {
             quality
         }
+        // Playback gets its own cache entry: it is the MP4/fMP4 wrapper the players can
+        // seek in (Atmos stays E-AC-3 inside MP4), never the extracted native file.
+        val baseKey = AudioCache.keyFor(Service.APPLE, trackId, quality)
+        val cacheKey = when {
+            nativeFile -> baseKey + if (atmos) ":atmos" else ""
+            else -> baseKey + if (atmos) ":atmos-play" else ":play"
+        }
         return ResolvedStream.Cached(
-            cacheKey = AudioCache.keyFor(Service.APPLE, trackId, quality) + if (atmos) ":atmos" else "",
-            meta = metaFor(honestQuality, atmos),
+            cacheKey = cacheKey,
+            meta = metaFor(honestQuality, atmos, nativeFile),
         )
     }
 
-    internal fun metaFor(quality: Quality, atmos: Boolean): StreamMeta {
+    internal fun metaFor(quality: Quality, atmos: Boolean, nativeFile: Boolean = true): StreamMeta {
         val codec = when {
             atmos -> "eac3"
             quality == Quality.HIGH -> FORMAT_AAC
             else -> FORMAT_ALAC
         }
-        // Atmos is served as a native E-AC-3 elementary stream (`.eac3`); ALAC/AAC are
-        // MP4-based (`.alac` / `.m4a`). MIME and container follow the real bytes.
-        val nativeEac3 = codec == "eac3"
+        // Native downloads keep the real single-file format: raw E-AC-3 (`.eac3` /
+        // `audio/eac3`) and MP4-based ALAC (`.alac`). Playback falls back to the MP4/fMP4
+        // wrapper (`.m4a` / `audio/mp4`) for ALAC and Atmos: the target players cannot seek
+        // in a raw E-AC-3 elementary stream and mismatch `.alac`/`.eac3` suffixes, while
+        // both play and seek a faststart/fMP4 MP4 reliably (1.4.0 behaviour).
+        val nativeEac3 = atmos && nativeFile
+        val extension = when {
+            nativeEac3 -> "eac3"
+            !nativeFile && (atmos || quality != Quality.HIGH) -> "m4a"
+            quality == Quality.HIGH -> "m4a"
+            else -> "alac"
+        }
         return StreamMeta(
             format = when {
                 atmos -> FORMAT_ATMOS
@@ -182,7 +206,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                 quality == Quality.HIRES -> "Hi-Res ALAC"
                 else -> "Lossless ALAC"
             },
-            contentType = AudioFormat.mimeFor(codec),
+            contentType = if (nativeEac3) AudioFormat.mimeFor("eac3") else MIME_MP4,
             audioMode = if (atmos) MODE_ATMOS else MODE_STEREO,
             audioModes = if (atmos) listOf(MODE_ATMOS) else listOf(MODE_STEREO),
             atmos = atmos,
@@ -192,6 +216,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                 quality == Quality.HIRES -> "HI_RES_LOSSLESS"
                 else -> "LOSSLESS"
             },
+            fileExtension = extension,
         )
     }
 
@@ -202,6 +227,14 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
         quality: Quality,
         target: File,
         atmosWanted: Boolean,
+    ): CachedAudioMeta? = cachedAudioFile(trackId, quality, target, atmosWanted, nativeFile = true)
+
+    override fun cachedAudioFile(
+        trackId: String,
+        quality: Quality,
+        target: File,
+        atmosWanted: Boolean,
+        nativeFile: Boolean,
     ): CachedAudioMeta? {
         val result = try {
             engine.download(trackId, quality, effectiveAtmos(quality, atmosWanted), target)
@@ -223,7 +256,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
         var mime = AudioFormat.mimeFor(actual)
         var rate = info?.sampleRate ?: result.sampleRate?.takeIf { it > 0 }
         var depth = info?.bitDepth ?: result.bitDepth?.takeIf { it > 0 }
-        if (actual == "eac3") {
+        if (actual == "eac3" && nativeFile) {
             // Native single file: drop the MP4/fMP4 envelope and keep the raw E-AC-3
             // syncframes (Dolby Atmos JOC data stays intact).
             val extracted = NativeAudio.extractMdatToFile(target)
@@ -238,6 +271,9 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                 // Conversion could not be verified: keep the playable MP4 answer.
                 mime = MIME_MP4
             }
+        } else if (actual == "eac3") {
+            // Playback: keep the MP4/fMP4 E-AC-3 wrapper so Media3 can index and seek it.
+            mime = MIME_MP4
         } else if (actual == "alac") {
             // `.alac` is MP4-based with an `alac` sample entry + ALACSpecificConfig.
             mime = AudioFormat.mimeFor("alac")

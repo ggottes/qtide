@@ -471,7 +471,67 @@ class AppleClientTest {
     }
 
     @Test
-    fun serverRoundTripServesAtmosAndAlacAsNativeFiles() {
+    fun resolveStreamSeparatesPlaybackMp4FromNativeDownloads() {
+        val client = AppleClient(FakeEngine())
+        val nativeAtmos = client.resolveStream("1440857781", Quality.HIRES, atmosWanted = true, nativeFile = true) as ResolvedStream.Cached
+        assertEquals("eac3", nativeAtmos.meta.container)
+        assertEquals("audio/eac3", nativeAtmos.meta.contentType)
+        assertEquals("eac3", nativeAtmos.meta.fileExtension)
+        assertTrue(nativeAtmos.cacheKey.endsWith(":atmos"))
+
+        val playAtmos = client.resolveStream("1440857781", Quality.HIRES, atmosWanted = true, nativeFile = false) as ResolvedStream.Cached
+        assertNotEquals(nativeAtmos.cacheKey, playAtmos.cacheKey)
+        assertTrue(playAtmos.cacheKey.endsWith(":atmos-play"))
+        assertEquals("eac3", playAtmos.meta.codec)
+        assertEquals("eac3-joc", playAtmos.meta.format)
+        assertEquals("mp4", playAtmos.meta.container)
+        assertEquals("audio/mp4", playAtmos.meta.contentType)
+        assertEquals("m4a", playAtmos.meta.fileExtension)
+        assertEquals(true, playAtmos.meta.atmos)
+
+        val nativeAlac = client.resolveStream("1440857781", Quality.HIRES, atmosWanted = false, nativeFile = true) as ResolvedStream.Cached
+        assertEquals("alac", nativeAlac.meta.fileExtension)
+        assertEquals("mp4", nativeAlac.meta.container)
+        val playAlac = client.resolveStream("1440857781", Quality.HIRES, atmosWanted = false, nativeFile = false) as ResolvedStream.Cached
+        assertEquals("alac", playAlac.meta.codec)
+        assertEquals("mp4", playAlac.meta.container)
+        assertEquals("audio/mp4", playAlac.meta.contentType)
+        assertEquals("m4a", playAlac.meta.fileExtension)
+        assertEquals(nativeAlac.cacheKey + ":play", playAlac.cacheKey)
+    }
+
+    @Test
+    fun cachedAudioFileKeepsMp4ForPlaybackAndExtractsOnlyNativeDownloads() {
+        val dir = tempDir("qtide-apple-playback")
+        try {
+            val engine = FakeEngine()
+            val client = AppleClient(engine)
+            val payload = byteArrayOf(0x0B, 0x77, 0x11, 0x22, 0x33, 0x44)
+            val mp4 = mp4Bytes("ec-3", payload)
+            engine.writeBytes = mp4
+            engine.downloadResult = AppleDownloadResult("out", codec = "eac3", sampleRate = 48000, bitDepth = null, durationMs = 200000, bytes = mp4.size.toLong())
+
+            val playTarget = File(dir, "play.part")
+            val playMeta = client.cachedAudioFile("1440857781", Quality.HIRES, playTarget, atmosWanted = true, nativeFile = false)!!
+            assertArrayEquals(mp4, playTarget.readBytes())
+            assertEquals("audio/mp4", playMeta.mime)
+            assertEquals("eac3", playMeta.codec)
+            assertEquals("Dolby Atmos · E-AC-3 JOC", playMeta.label)
+
+            val nativeTarget = File(dir, "native.part")
+            val nativeMeta = client.cachedAudioFile("1440857781", Quality.HIRES, nativeTarget, atmosWanted = true, nativeFile = true)!!
+            assertArrayEquals(payload, nativeTarget.readBytes())
+            assertEquals("audio/eac3", nativeMeta.mime)
+            assertEquals("eac3", nativeMeta.codec)
+            assertEquals("Dolby Atmos · E-AC-3 JOC", nativeMeta.label)
+            assertNull(nativeMeta.sampleRate)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun serverRoundTripServesPlaybackMp4AndNativeDownloadsByIntent() {
         val dir = tempDir("qtide-apple-server")
         val cache = AudioCache(File(dir, "cache"), maxBytes = 64L * 1024 * 1024, maxFiles = 10, protectRecentMs = 0)
         val tokens = TokenManager()
@@ -497,7 +557,10 @@ class AppleClientTest {
             jobs = jobs,
             version = "0.1.0",
         )
+        val downloadHeaders = mapOf("X-LW-Intent" to "download", "User-Agent" to "LastWave-Downloader/1.0")
+        val streamHeaders = mapOf("X-LW-Intent" to "stream", "User-Agent" to "LastWave-Player/1.0")
         try {
+            // ---- playback: no download intent -> MP4/fMP4 `.m4a` the players can seek ----
             val stream = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires&atmos=auto")
             assertEquals(200, stream.status)
             val sj = QtideJson.parseToJsonElement(stream.text()).jsonObject
@@ -506,33 +569,62 @@ class AppleClientTest {
             assertEquals("DOLBY_ATMOS", sj["audioMode"]!!.jsonPrimitive.content)
             assertEquals("true", sj["atmos"]!!.jsonPrimitive.content)
             assertEquals("eac3", sj["codec"]!!.jsonPrimitive.content)
-            assertEquals("eac3", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("mp4", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("audio/mp4", sj["mimeType"]!!.jsonPrimitive.content)
             assertEquals("eac3-joc", sj["format"]!!.jsonPrimitive.content)
             assertEquals("DOLBY_ATMOS", sj["audioQuality"]!!.jsonPrimitive.content)
-            assertTrue("Atmos media URLs should carry the .eac3 suffix: $audioPath", audioPath.endsWith(".eac3"))
+            assertTrue("Playback Atmos URL must stay the playable .m4a suffix: $audioPath", audioPath.endsWith(".m4a"))
 
             val audio = TestHttp.request(port, "GET", audioPath)
             assertEquals(200, audio.status)
-            // The MP4/fMP4 envelope is stripped: raw E-AC-3 syncframes (JOC preserved) are served.
-            assertEquals("audio/eac3", audio.header("content-type"))
-            assertEquals("attachment; filename=\"qtide-1440857781.eac3\"", audio.header("content-disposition"))
-            assertArrayEquals(eac3Payload, audio.body)
+            assertEquals("audio/mp4", audio.header("content-type"))
+            assertEquals("attachment; filename=\"qtide-1440857781.m4a\"", audio.header("content-disposition"))
+            // The MP4/fMP4 envelope is kept for playback: Media3 can index and seek it.
+            assertArrayEquals(eac3Mp4, audio.body)
             assertEquals(listOf(Triple("1440857781", Quality.HIRES, true)), engine.downloadCalls)
-            val cached = cache.get(AudioClientKey.atmos("1440857781"))
-            assertNotNull("atmos fill must be stored under the :atmos cache key", cached)
+            val playKey = AudioCache.keyFor(Service.APPLE, "1440857781", Quality.HIRES) + ":atmos-play"
+            val cached = cache.get(playKey)
+            assertNotNull("playback fill must be stored under the :atmos-play cache key", cached)
             assertEquals("eac3", cached!!.codec)
-            assertEquals("audio/eac3", cached.mime)
+            assertEquals("audio/mp4", cached.mime)
             assertEquals("Dolby Atmos · E-AC-3 JOC", cached.label)
-            assertEquals("eac3", cached.filename.substringAfterLast('.'))
-            assertEquals(eac3Payload.size.toLong(), cached.sizeBytes)
+            assertEquals(eac3Mp4.size.toLong(), cached.sizeBytes)
 
-            // Second request is served from the cache: no second Hiro download.
-            val again = TestHttp.request(port, "GET", audioPath)
+            // Second playback request (explicit stream intent) is served from the same cache.
+            val again = TestHttp.request(port, "GET", audioPath, streamHeaders)
             assertEquals(200, again.status)
-            assertArrayEquals(eac3Payload, again.body)
+            assertArrayEquals(eac3Mp4, again.body)
             assertEquals(1, engine.downloadCalls.size)
 
-            // A stereo request on the same track uses the plain key and never asks for Atmos.
+            // ---- explicit download intent -> native raw `.eac3` ----
+            val nativeStream = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires&atmos=auto", downloadHeaders)
+            assertEquals(200, nativeStream.status)
+            val nj = QtideJson.parseToJsonElement(nativeStream.text()).jsonObject
+            val nativePath = nj["url"]!!.jsonPrimitive.content.substringAfter("127.0.0.1:$port")
+            assertEquals("eac3", nj["container"]!!.jsonPrimitive.content)
+            assertEquals("audio/eac3", nj["mimeType"]!!.jsonPrimitive.content)
+            assertTrue("Native download URL should carry the .eac3 suffix: $nativePath", nativePath.endsWith(".eac3"))
+
+            val nativeAudio = TestHttp.request(port, "GET", nativePath)
+            assertEquals(200, nativeAudio.status)
+            // The MP4/fMP4 envelope is stripped: raw E-AC-3 syncframes (JOC preserved) are served.
+            assertEquals("audio/eac3", nativeAudio.header("content-type"))
+            assertEquals("attachment; filename=\"qtide-1440857781.eac3\"", nativeAudio.header("content-disposition"))
+            assertArrayEquals(eac3Payload, nativeAudio.body)
+            assertEquals(2, engine.downloadCalls.size)
+            val nativeCached = cache.get(AudioClientKey.atmos("1440857781"))
+            assertNotNull("native fill must be stored under the :atmos cache key", nativeCached)
+            assertEquals("eac3", nativeCached!!.codec)
+            assertEquals("audio/eac3", nativeCached.mime)
+            assertEquals("Dolby Atmos · E-AC-3 JOC", nativeCached.label)
+            assertEquals(eac3Payload.size.toLong(), nativeCached.sizeBytes)
+
+            val nativeAgain = TestHttp.request(port, "GET", nativePath)
+            assertEquals(200, nativeAgain.status)
+            assertArrayEquals(eac3Payload, nativeAgain.body)
+            assertEquals(2, engine.downloadCalls.size)
+
+            // ---- stereo ALAC: playback `.m4a`, download `.alac` (same MP4 bytes) ----
             val alacBytes = mp4Bytes("alac", ByteArray(8) { 0x5A }, alacDepth = 24, alacRate = 96000)
             engine.writeBytes = alacBytes
             engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 96000, bitDepth = 24, durationMs = 224693, bytes = alacBytes.size.toLong())
@@ -540,15 +632,30 @@ class AppleClientTest {
             assertEquals(200, stereo.status)
             val stereoJson = QtideJson.parseToJsonElement(stereo.text()).jsonObject
             assertEquals("alac", stereoJson["codec"]!!.jsonPrimitive.content)
+            assertEquals("mp4", stereoJson["container"]!!.jsonPrimitive.content)
             assertEquals("false", stereoJson["atmos"]!!.jsonPrimitive.content)
             val stereoPath = stereoJson["url"]!!.jsonPrimitive.content.substringAfter("127.0.0.1:$port")
-            assertTrue("ALAC media URLs should carry the .alac suffix: $stereoPath", stereoPath.endsWith(".alac"))
+            assertTrue("Playback ALAC URLs should stay .m4a: $stereoPath", stereoPath.endsWith(".m4a"))
             val stereoAudio = TestHttp.request(port, "GET", stereoPath)
             assertEquals(200, stereoAudio.status)
             assertEquals("audio/mp4", stereoAudio.header("content-type"))
-            assertEquals("attachment; filename=\"qtide-1440857781.alac\"", stereoAudio.header("content-disposition"))
+            assertEquals("attachment; filename=\"qtide-1440857781.m4a\"", stereoAudio.header("content-disposition"))
             assertArrayEquals(alacBytes, stereoAudio.body)
-            assertEquals(Triple("1440857781", Quality.HIRES, false), engine.downloadCalls.last())
+            val stereoPlayCached = cache.get(AudioCache.keyFor(Service.APPLE, "1440857781", Quality.HIRES) + ":play")
+            assertEquals("alac", stereoPlayCached!!.codec)
+            assertEquals("audio/mp4", stereoPlayCached.mime)
+            assertEquals(24, stereoPlayCached.bitDepth)
+            assertEquals(96000, stereoPlayCached.sampleRate)
+
+            val alacStream = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires", downloadHeaders)
+            val alacJson = QtideJson.parseToJsonElement(alacStream.text()).jsonObject
+            val alacPath = alacJson["url"]!!.jsonPrimitive.content.substringAfter("127.0.0.1:$port")
+            assertTrue("Native ALAC URLs should carry the .alac suffix: $alacPath", alacPath.endsWith(".alac"))
+            val alacAudio = TestHttp.request(port, "GET", alacPath)
+            assertEquals(200, alacAudio.status)
+            assertEquals("audio/mp4", alacAudio.header("content-type"))
+            assertEquals("attachment; filename=\"qtide-1440857781.alac\"", alacAudio.header("content-disposition"))
+            assertArrayEquals(alacBytes, alacAudio.body)
             val stereoCached = cache.get(AudioClientKey.stereo("1440857781"))
             assertEquals("alac", stereoCached!!.codec)
             assertEquals("alac", stereoCached.filename.substringAfterLast('.'))

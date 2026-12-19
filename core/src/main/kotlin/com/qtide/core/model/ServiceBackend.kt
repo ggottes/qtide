@@ -31,6 +31,20 @@ interface ServiceBackend {
     fun resolveStream(trackId: String, quality: Quality, atmosWanted: Boolean): ResolvedStream? =
         resolveStream(trackId, quality)
 
+    /**
+     * As [resolveStream] with the caller's delivery intent. [nativeFile] is true only when
+     * the client explicitly asked for a downloadable native single file (LastWave
+     * `X-LW-Intent: download`); false is a playback/stream request. Backends that serve the
+     * same bytes either way ignore it. Apple uses it to fall back to the playable MP4/fMP4
+     * wrapper for playback while keeping native `.alac`/`.eac3` for downloads.
+     */
+    fun resolveStream(
+        trackId: String,
+        quality: Quality,
+        atmosWanted: Boolean,
+        nativeFile: Boolean,
+    ): ResolvedStream? = resolveStream(trackId, quality, atmosWanted)
+
     /** Bytes for [ResolvedStream.Cached] when the cache entry is missing (dummy/test backends). */
     fun cachedBytes(trackId: String, quality: Quality): ByteArray? = null
 
@@ -56,6 +70,18 @@ interface ServiceBackend {
         target: java.io.File,
         atmosWanted: Boolean = false,
     ): CachedAudioMeta? = null
+
+    /**
+     * As [cachedAudioFile] with the grant's delivery intent: [nativeFile] true asks for the
+     * native single file (`.alac`/`.eac3`), false asks for the playback wrapper (MP4/fMP4).
+     */
+    fun cachedAudioFile(
+        trackId: String,
+        quality: Quality,
+        target: java.io.File,
+        atmosWanted: Boolean,
+        nativeFile: Boolean,
+    ): CachedAudioMeta? = cachedAudioFile(trackId, quality, target, atmosWanted)
 }
 
 /** Format metadata for a cache file written by [ServiceBackend.cachedAudioFile]. */

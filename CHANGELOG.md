@@ -3,6 +3,28 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.4 - 20.12.2026
+
+Version `1.4.4` / `versionCode 14` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Apple Music playback regression fix (seek/scrub):** 1.4.1 had switched every Apple stream
+  to the native file wrapper (`.eac3` raw elementary stream for Atmos, `.alac` for ALAC).
+  LastWave/BitChord play raw E-AC-3 through Media3's `Ac3Extractor`, which cannot seek, and
+  LastWave maps `.alac`/`.eac3` to the wrong MIME. Playback requests (no download intent) now
+  fall back to the 1.4.0 MP4/fMP4 wrapper (`.m4a`, `audio/mp4`, E-AC-3 stays inside MP4, ALAC
+  MP4 untouched) with a separate `:play` / `:atmos-play` cache entry, so seeking works again.
+- **Apple Music download regression fix:** LastWave's Atmos download uses stream intent, so it
+  now receives the real MP4/fMP4 `.m4a` it expects (previously the raw `.eac3` was saved as a
+  broken `.m4a`); BitChord/Mochy downloads likewise get the MP4 wrapper their downloaders can
+  probe. Explicit LastWave downloads (`X-LW-Intent: download` / `LastWave-Downloader` UA) keep
+  the native single-file formats: `.eac3` (`audio/eac3`, `Content-Disposition` `.eac3`) for
+  Atmos and `.alac` (`audio/mp4`, `.alac`) for ALAC, with `Content-Type` and filename suffix
+  matching the actual bytes.
+- **Tests:** playback vs native intent for Apple `resolveStream`/`cachedAudioFile` and the
+  server round-trip (Atmos MP4 playback bytes, native E-AC-3 extraction, ALAC `.m4a` playback
+  vs `.alac` download, headers/cache keys, cache reuse).
+
 ## 1.4.3 - 20.12.2026
 
 Version `1.4.3` / `versionCode 13` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

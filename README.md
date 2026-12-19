@@ -267,7 +267,10 @@ LastWave  ──┘        (this phone only)              server   ├──► 
   Tidal DASH manifest converted to a single native file (`.flac` or `.eac3`); large files are
   written to `AudioCache` as `.part` (with `.part.ready` for growing playback) and renamed
   atomically. Apple Music downloads run through Hiro straight into `AudioCache` (`.eac3` for
-  Dolby Atmos, `.alac` for ALAC, `.m4a` for AAC; separate cache entries for Atmos). BitChord
+  Dolby Atmos, `.alac` for ALAC, `.m4a` for AAC; separate cache entries for Atmos). Apple
+  playback requests use the playable MP4/fMP4 wrapper (`.m4a` / `audio/mp4`, separate `:play`
+  cache entry) so players can seek and scrub; only explicit download requests
+  (`X-LW-Intent: download`) get the native `.eac3`/`.alac` files. BitChord
   addon authentication verifies Ed25519 JWT + P-256 proof headers.
 - **Build** — Kotlin, Jetpack Compose and Material 3 Expressive, Gradle wrapper included;
   Apple Music adds Chaquopy 17.2.0 with Python 3.13 and only 64-bit ABIs (`arm64-v8a`,
