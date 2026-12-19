@@ -1,5 +1,6 @@
 package com.qtide.core.server
 
+import com.qtide.core.util.LocalHosts
 import com.qtide.core.util.UrlCodec
 import com.qtide.core.util.jsonError
 import com.qtide.core.util.toJsonString
@@ -21,7 +22,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Dependency-free HTTP/1.1 server bound to 127.0.0.1 only.
+ * Dependency-free HTTP/1.1 server. With `host = 127.0.0.1` (default) it is loopback-only;
+ * with `host = 0.0.0.0` (LAN sharing) it accepts the device's own LAN IP literals in the
+ * `Host` header as well (`127.0.0.1`, `localhost`, `[::1]`, interface addresses, plus
+ * [extraAllowedHosts]) and still rejects arbitrary / DNS-rebound hostnames.
  * One request per connection (`Connection: close`), GET/HEAD only, strict host/path checks.
  */
 class LoopbackHttpServer(
@@ -35,6 +39,8 @@ class LoopbackHttpServer(
     private val maxRequestLine: Int = 8 * 1024,
     private val maxHeaderBytes: Int = 16 * 1024,
     private val maxHeaders: Int = 64,
+    /** Extra host literals (no port) accepted in `Host` in addition to the loopback names. */
+    private val extraAllowedHosts: Set<String> = emptySet(),
 ) {
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
@@ -49,6 +55,41 @@ class LoopbackHttpServer(
         private set
 
     val isRunning: Boolean get() = running
+
+    @Volatile
+    private var lanHostsCache: Pair<Long, Set<String>>? = null
+
+    private val wildcardBind: Boolean
+        get() = host.trim().let { it == "0.0.0.0" || it == "::" || it == "0:0:0:0:0:0:0:0" }
+
+    /** Own interface literals (cached for a few seconds so Wi-Fi changes are picked up). */
+    private fun interfaceHosts(nowMs: Long): Set<String> {
+        val cached = lanHostsCache
+        if (cached != null && nowMs - cached.first < LAN_HOSTS_TTL_MS) return cached.second
+        val fresh = runCatching { LocalHosts.interfaceHosts() }.getOrDefault(emptySet())
+        lanHostsCache = nowMs to fresh
+        return fresh
+    }
+
+    private fun acceptedHosts(localPort: Int): Set<String> {
+        val ok = HashSet<String>()
+        ok += "127.0.0.1:$localPort"
+        ok += "localhost:$localPort"
+        ok += "[::1]:$localPort"
+        if (wildcardBind) {
+            for (h in interfaceHosts(System.currentTimeMillis())) ok += "${LocalHosts.hostLiteral(h)}:$localPort"
+        } else {
+            val bound = host.trim().lowercase()
+            if (bound.isNotEmpty() && bound != "127.0.0.1" && bound != "localhost" && bound != "::1") {
+                ok += "${LocalHosts.hostLiteral(bound)}:$localPort"
+            }
+        }
+        for (h in extraAllowedHosts) {
+            val literal = LocalHosts.hostLiteral(h)
+            if (literal.isNotEmpty()) ok += "$literal:$localPort"
+        }
+        return ok
+    }
 
     /** Binds and starts accepting. Throws [java.net.BindException] if the port is taken. */
     @Synchronized
@@ -235,10 +276,12 @@ class LoopbackHttpServer(
             headers[name] = line.substring(colon + 1).trim()
         }
 
-        // Host check (DNS rebinding defence).
+        // Host check (DNS rebinding defence): only loopback names, the bound address or, while
+        // LAN sharing is on, this device's own interface IP literals with the listening port.
         val hostHeader = headers["host"]?.lowercase()
-        val okHosts = setOf("127.0.0.1:${socket.localPort}", "localhost:${socket.localPort}")
-        if (hostHeader == null || hostHeader !in okHosts) return ParseResult.Failure(400, "bad_host")
+        if (hostHeader == null || hostHeader !in acceptedHosts(socket.localPort)) {
+            return ParseResult.Failure(400, "bad_host")
+        }
 
         if (!target.startsWith('/')) return ParseResult.Failure(400, "bad_request")
         val qIdx = target.indexOf('?')
@@ -381,4 +424,8 @@ class LoopbackHttpServer(
 
     @Suppress("unused")
     private fun errorBytes(code: String): ByteArray = jsonError(code).toJsonString().toByteArray(Charsets.UTF_8)
+
+    private companion object {
+        const val LAN_HOSTS_TTL_MS: Long = 10_000L
+    }
 }

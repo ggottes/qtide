@@ -9,7 +9,8 @@
 
 Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal** and
 **Apple Music** accounts on your phone and serves them to **Mochy**, **BitChord** and
-**LastWave** through a local server running only on `127.0.0.1:8765`.
+**LastWave** through a local server on `127.0.0.1:8765` — loopback only by default, with
+optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
 
 [![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-0A0A0A?style=for-the-badge&labelColor=3D3D3D)](https://ggottes.github.io/qtide/)
 [![License](https://img.shields.io/badge/license-AGPLv3-0A0A0A?style=for-the-badge&labelColor=0A0A0A)](LICENSE)
@@ -65,7 +66,19 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal
 
 #### Local bridge
 - **Runs on your phone** — a foreground service serves a loopback-only HTTP server at
-  `127.0.0.1:8765`; nothing is exposed to the internet or other devices.
+  `127.0.0.1:8765`; nothing is exposed to the internet or other devices unless you turn on
+  **Settings → Server → LAN sharing**.
+- **LAN sharing (optional, off by default)** — when enabled the server binds `0.0.0.0`,
+  accepts only `127.0.0.1`, `localhost` and this device's current LAN IPv4 address in the
+  `Host` header (DNS rebinding protection stays on), and every link and media URL uses the
+  LAN address shown on Home (e.g. `192.168.1.20:8765`). Desktop BitChord/LastWave on the same
+  network can search, play and download. Links contain your `pathKey`: anyone on that network
+  who has the link can stream through this phone, so only enable it on networks you trust.
+- **Idle auto-stop** — while LAN sharing is on, the server and its notification stop after
+  **30 minutes** without requests. **Settings → Server → Stop server when idle** offers
+  5 / 10 / 15 / 30 / 60 minutes or **Never**. Active requests, transfers, downloads and the
+  wake lock keep it running, and any new request resets the timer. With LAN sharing off the
+  server behaves as before (stays up until you stop it).
 - **One link per service, per app** — Mochy, BitChord and LastWave each get the link format
   they expect, with the same accounts and quality ladder behind them.
 - **Private path key** — endpoints live under a random 32-character `pathKey` generated on
@@ -84,6 +97,11 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal
   Apple Music Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3).
 - **Search, stream and seek** — HTTP Range support for seeking, cached audio to replay without
   re-downloading, and downloads for every service (with on-the-fly Deezer decryption).
+- **Explicit / clean editions** — search results keep both editions; **Settings → General →
+  Explicit / clean versions** chooses **Explicit first** (default), **Clean first** or
+  **No preference**, and explicit/clean query hints still win. Explicit-clean twins (same
+  normalized title, main artist and duration ±2 s, or a shared ISRC) are kept apart, never
+  merged into one row.
 - **Apple device slots** — when Apple's 10-device limit blocks playback or downloads (3058),
   list the linked devices under **Services → Apple Music → Apple devices** and remove an old
   one after confirming. Device identifiers are never shown.
@@ -117,6 +135,12 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal
   both languages.
 - **Diagnostics built in** — per-service search, stream, Range and auth tests, live server
   statistics, recent errors and a secret-masked support report.
+- **Home update card** — Home watches the update state and shows a card when a release is
+  available, downloading (with progress), ready to install or failed, with **Download**,
+  **Cancel**, **Install** (opens the install-permission screen when needed), **Details** and
+  **Later**. **Later** remembers the dismissed version in `settings.updateDismissedVersion`:
+  the card stays hidden for that version and returns for a newer one; a finished download
+  always keeps **Install** visible.
 - **Guided onboarding** — seven steps: language, welcome, target apps, services, sign-in,
   optional permissions and a summary that starts the server.
 - **Support the project** — the Donate page lists verified BTC, ETH, USDT, SOL and LTC
@@ -138,6 +162,9 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal
 <a href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk">
   <img src="https://img.shields.io/badge/Download-ARM64%20APK-0A0A0A?style=for-the-badge&labelColor=3D3D3D&logo=android&logoColor=white" alt="Download the ARM64 APK">
 </a>
+<a href="https://github.com/ggottes/qtide/releases/latest/download/qtide_x86_64.apk">
+  <img src="https://img.shields.io/badge/Download-x86__64%20APK-0A0A0A?style=for-the-badge&labelColor=3D3D3D&logo=android&logoColor=white" alt="Download the x86_64 APK">
+</a>
 
 [**Download page**](https://ggottes.github.io/qtide/#download) · [**All releases**](https://github.com/ggottes/qtide/releases)
 
@@ -145,8 +172,10 @@ Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal
 
 Grab the latest signed APK from the [Releases](https://github.com/ggottes/qtide/releases) page
 (or the [download page](https://ggottes.github.io/qtide/#download)): `qtide_universal.apk` works
-on every device, `qtide_arm64-v8a.apk` is the smaller arm64-only build. Sideloading requires
-enabling **Install unknown apps** for the app you use to open the APK.
+on every device and bundles every ABI, `qtide_arm64-v8a.apk` is the smaller arm64-only build and
+`qtide_x86_64.apk` is the x86_64 build (emulators and x86_64 devices). All three release APKs
+are under 50 MB. Sideloading requires enabling **Install unknown apps** for the app you use to
+open the APK.
 
 1. **Install Qtide** and open it.
 2. Follow the onboarding wizard: choose your language, pick your target apps, select your
@@ -169,6 +198,8 @@ Full step-by-step instructions, including sign-in help for each service:
 - At least one account on Deezer, Qobuz, Tidal or Apple Music
 - **Mochy:** Settings → Security & privacy → **Allow HTTP** enabled
 - **BitChord** or **LastWave** installed if you want to connect them (any combination works)
+- **Optional LAN sharing:** another device on the same Wi-Fi/Ethernet network running desktop
+  BitChord or LastWave, with **Settings → Server → LAN sharing** turned on in Qtide
 
 ---
 
@@ -186,6 +217,10 @@ Full step-by-step instructions, including sign-in help for each service:
 
 `<service>` is `deezer`, `qobuz`, `tidal` or `apple`; `<K>` is your local `pathKey`.
 The `/health` endpoint needs no key and only reports that the server is running.
+With **LAN sharing** on, replace `127.0.0.1:8765` with the LAN address shown on Home (for
+example `192.168.1.20:8765`): the path, `/bc/` and `/lw/` prefixes and the service slug stay
+the same, so Mochy `/`, BitChord `/bc/` and LastWave `/lw/` links work from desktop BitChord
+or LastWave on the same network.
 
 ### Supported services
 
@@ -195,6 +230,48 @@ The `/health` endpoint needs no key and only reports that the server is running.
 | **Qobuz** | In-app browser sign-in (qobuz.com); under **Other methods** user token or app id:secret | FLAC 16/44.1, up to 24-bit on Studio accounts |
 | **Tidal** | Device code (link.tidal.com); under **Other methods** refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
 | **Apple Music** | In-app Apple ID sign-in (e-mail + password + 6-digit 2FA code) | Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3) on the Hi-Res tier, AAC fallback |
+
+### Quality options and served formats
+
+The quality is chosen by the app that requests the track (quality chip in Mochy, quality option
+in BitChord, tier in LastWave); there is no separate quality setting in Qtide. The server uses
+the best step the account and track allow and falls back honestly — a lower format than
+requested is reported with its real label, MIME type, extension and metadata, never as a fake
+FLAC.
+
+| Service | Mochy / BitChord options | LastWave tiers | Served format (single file) |
+| --- | --- | --- | --- |
+| **Deezer** | Lossless (`lossless`), High (`high`), Data saver (`low`) | `lossless`, `high`, `low` | `lossless`: FLAC (`fLaC`, `.flac`) on a HiFi plan, otherwise the licence's real grant (MP3 320 / 128, `.mp3`) with the bytes sniffed and re-labelled if they disagree; `high`: MP3 320; `low`: MP3 128 |
+| **Qobuz** | Hi-Res (`hires`), Lossless (`lossless`) | `hi_res`, `lossless` | FLAC 16/44.1 or Hi-Res 24-bit (`.flac`, header verified); other tiers fall back to lossless |
+| **Tidal** | Hi-Res (`hires`), Lossless (`lossless`), High (`high`), Data saver (`low`) | `atmos`, `hi_res`, `lossless`, `high` | Hi-Res DASH FLAC remuxed to native `.flac` (`fLaC` + STREAMINFO + frames); Dolby Atmos `hi_res` + Atmos request as native `.eac3`; CD FLAC as `.flac`; High AAC 320 / Data saver AAC 96 |
+| **Apple Music** | Hi-Res (`hires`), Lossless (`lossless`), High (`high`) | `atmos`, `hi_res`, `lossless`, `high` | Playback: playable MP4/fMP4 `.m4a` (`audio/mp4`, ALAC or E-AC-3 inside MP4, separate `:play` / `:atmos-play` cache entry) so players can seek; Lossless ALAC 16-bit, High AAC 256; Atmos only on Hi-Res when the track has it |
+
+### Native downloads
+
+Every cached response carries a real file extension and `Content-Type` plus
+`Content-Disposition: attachment; filename="qtide-<trackId>.<ext>"`, so a download is always one
+file with the right suffix.
+
+- **Deezer, Qobuz, Tidal:** downloads and streams serve the same native single file — `.flac`
+  for FLAC/Hi-Res (Tidal DASH segments are converted on the phone while streaming through the
+  growing-file responder), `.eac3` for Tidal Dolby Atmos, `.m4a` for AAC, `.mp3` for MP3.
+- **Apple Music:** BitChord and Mochy (and LastWave playback) receive the MP4/fMP4 wrapper
+  (`.m4a`, `audio/mp4`) their players can seek and probe. An explicit LastWave download
+  (`X-LW-Intent: download` header or `LastWave-Downloader` user agent) receives the native
+  single-file formats: `.eac3` (`audio/eac3`) for Dolby Atmos and `.alac` (`audio/mp4`) for
+  ALAC. Downloads never use a 30-second preview: a preview URL or preview-only response fails
+  the job with `preview`.
+- **Explicit / clean versions:** both editions are returned by search; the preferred one is
+  listed first per **Settings → General → Explicit / clean versions** and both stay available
+  for playback and download.
+
+### Home update card and Discord
+
+- **Update card:** when a new release is published, Home shows it with **Download**, **Cancel**,
+  **Install**, **Details** and **Later**; **Later** hides that version until a newer one is
+  available, and a downloaded update keeps **Install** visible.
+- **Discord:** [discord.gg/5W4s4s4f8m](https://discord.gg/5W4s4s4f8m) — the Home row and the
+  site/docs footers open or copy the invite.
 
 ---
 
@@ -206,10 +283,17 @@ The `/health` endpoint needs no key and only reports that the server is running.
 
 - **On-device only.** All account data and session keys stay on the phone: Deezer, Qobuz and
   Tidal secrets in encrypted storage, the Apple Music session in app-private storage. The server
-  binds to `127.0.0.1` and rejects any other `Host` header.
+  binds to `127.0.0.1` and rejects any other `Host` header unless **LAN sharing** is enabled; in
+  that mode it binds `0.0.0.0` and accepts only loopback names and this device's own LAN IPv4
+  address (DNS rebinding protection stays on), and Home shows a warning that links include the
+  `pathKey`.
+- **Idle auto-stop.** With LAN sharing on, the server stops and the notification is removed
+  after 30 minutes without requests (5 / 10 / 15 / 30 / 60 minutes or Never in Settings); active
+  requests, transfers, downloads and the wake lock keep it running.
 - **No cloud, no tracking.** No account creation, analytics, ads or third-party SDKs.
-- **Strict transport.** Cleartext HTTP is allowed only for loopback (`127.0.0.1` / `localhost`);
-  all outbound traffic uses HTTPS.
+- **Strict transport.** Qtide's own outbound traffic uses HTTPS; cleartext HTTP is used only for
+  loopback (`127.0.0.1` / `localhost`). When LAN sharing is on, the local server answers cleartext
+  HTTP on the phone's LAN address just like the loopback link does.
 - **Safe sign-in.** Sign-in screens block screenshots and recordings; Deezer and Qobuz sign-in
   open the services' own login pages in a locked-down in-app browser (only `deezer.com` /
   `qobuz.com` over HTTPS; file access is off and cookies are cleared when you leave). Apple
@@ -233,6 +317,7 @@ Read the full [Privacy and Security Note](https://ggottes.github.io/qtide/privac
 - [Privacy and Security](https://ggottes.github.io/qtide/privacy.html) — what is stored, where,
   and how it is protected
 - [Website](https://ggottes.github.io/qtide/) — downloads, features and documentation
+- [Discord community](https://discord.gg/5W4s4s4f8m) — news, help and release talk
 - [Contributing](CONTRIBUTING.md) — development setup, coding and localization guidelines
 - [Changelog](CHANGELOG.md) — version history
 
@@ -247,17 +332,20 @@ Read the full [Privacy and Security Note](https://ggottes.github.io/qtide/privac
 ```
 Mochy     ──┐
 BitChord  ──┼──► http://127.0.0.1:8765/<K>/...  ──► :core  ──┬──► Deezer API / CDN
-LastWave  ──┘        (this phone only)              server   ├──► Qobuz API
-                                                    sources  ├──► Tidal API / CDN
-                                                             ├──► Apple Music API (embedded Hiro)
-                                                             └──► BitChord JWKS
+LastWave  ──┘   (loopback; LAN sharing: <lan-ip>:8765)  server   ├──► Qobuz API
+                                                      sources  ├──► Tidal API / CDN
+                                                               ├──► Apple Music API (embedded Hiro)
+                                                               └──► BitChord JWKS
 ```
 
 - **`:core`** — pure Kotlin/JVM: loopback HTTP server and routing (`server/`), protocol and JSON
   builders (`protocol/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`,
   `sources/apple`), BitChord signature verification (`auth/`) and shared utilities (`util/`,
-  `net/`). The Apple client talks to the app through the `AppleEngine` interface so `:core`
-  stays free of Android and Python dependencies.
+  `net/`). The local server validates the `Host` header (loopback names always, plus the LAN
+  interface addresses only while LAN sharing binds `0.0.0.0`) and builds every absolute media
+  URL from the validated `Host` of the request, so LAN clients get reachable URLs. The Apple
+  client talks to the app through the `AppleEngine` interface so `:core` stays free of Android
+  and Python dependencies.
 - **`:app`** — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
   (`service/`), encrypted secret store (`data/`), in-app browser sign-in for Deezer and Qobuz
   (`web/`), in-app Apple ID sign-in (`ui/signin/SignInApple*`), the Chaquopy Hiro bridge
@@ -294,8 +382,8 @@ LastWave  ──┘        (this phone only)              server   ├──► 
 # Debug APK → app\build\outputs\apk\debug\app-universal-debug.apk
 .\gradlew.bat :app:assembleDebug
 
-# Release APKs → app\build\outputs\apk\release\app-universal-release.apk and
-# app-arm64-v8a-release.apk (requires keystore.properties)
+# Release APKs → app\build\outputs\apk\release\app-universal-release.apk,
+# app-arm64-v8a-release.apk and app-x86_64-release.apk (requires keystore.properties)
 .\gradlew.bat :app:assembleRelease
 
 # Lint
@@ -314,6 +402,10 @@ LastWave  ──┘        (this phone only)              server   ├──► 
   signing files, `local.properties` or build outputs.
 - **Versioning:** bump `app/build.gradle.kts` `versionName`/`versionCode` together with
   `core/.../util/Version.kt` `QtideVersion.MANIFEST` and `HttpClient.USER_AGENT`.
+- **Release builds:** R8 minification and resource shrinking are on (`proguard-rules.pro` keeps
+  kotlinx.serialization, Chaquopy reflection and Compose entry points), `.pyc` sources are not
+  bundled and native libraries are packaged compressed, so all three release APKs stay well
+  under 50 MB.
 - **Localization:** default strings are English in `app/src/main/res/values/strings.xml`;
   Turkish translations live in `app/src/main/res/values-tr/strings.xml` with identical keys and
   placeholders.

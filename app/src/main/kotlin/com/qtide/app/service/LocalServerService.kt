@@ -7,7 +7,9 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.qtide.app.AppContainer
@@ -19,6 +21,7 @@ import com.qtide.app.server.ServiceRegistry
 import com.qtide.app.util.AppLocale
 import com.qtide.core.search.ExplicitPolicy
 import com.qtide.core.server.AudioCache
+import com.qtide.core.server.IdleAutoStop
 import com.qtide.core.server.RequestLogMasker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,10 +37,13 @@ sealed interface ServerState {
 }
 
 /**
- * Foreground service hosting the loopback HTTP server. Started/stopped via
- * [ServerController] (ACTION_START / ACTION_STOP); keeps the process alive while
- * Mochy or BitChord streams from 127.0.0.1:8765. Holds a 10-minute-timeout partial
- * wake lock while requests are in flight.
+ * Foreground service hosting the local HTTP server (loopback-only by default; `0.0.0.0`
+ * while LAN sharing is on). Started/stopped via [ServerController] (ACTION_START /
+ * ACTION_STOP); keeps the process alive while Mochy/BitChord/LastWave stream from
+ * 127.0.0.1:8765 or from the device's LAN address. Holds a 10-minute-timeout partial wake
+ * lock while requests are in flight. While LAN sharing is enabled the service also stops
+ * itself after the configured idle period (default 30 min, never while a request,
+ * download job or wake lock is active), removing the notification.
  */
 class LocalServerService : Service() {
 
@@ -50,6 +56,9 @@ class LocalServerService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
 
     private val activeRequests = AtomicInteger(0)
+    private val idleAutoStop = IdleAutoStop()
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val idleCheck = Runnable { checkIdle() }
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLocale.wrap(base))
@@ -82,15 +91,19 @@ class LocalServerService : Service() {
     }
 
     private fun startServer() {
+        mainHandler.removeCallbacks(idleCheck)
         val existing = protocol
         if (existing != null && existing.isRunning) {
+            idleAutoStop.noteActivity()
             updateNotification()
+            scheduleIdleCheck()
             return
         }
         _state.value = ServerState.Starting
         updateNotification()
         val port = container.settings.port
         val pathKey = container.settings.pathKey()
+        val lanSharing = container.settings.lanSharingEnabled
         val cache = AudioCache(
             dir = java.io.File(applicationContext.cacheDir, "audio"),
             maxBytes = container.settings.cacheMaxMb.toLong() * 1024L * 1024L,
@@ -116,11 +129,19 @@ class LocalServerService : Service() {
                 )
                 container.log.info("http", line)
             },
-            onRequestStarted = { acquireWakeLock() },
-            onRequestFinished = { releaseWakeLock() },
+            onRequestStarted = {
+                idleAutoStop.noteActivity()
+                acquireWakeLock()
+            },
+            onRequestFinished = {
+                releaseWakeLock()
+                idleAutoStop.noteActivity()
+            },
             bitchordAuthEnabled = { container.settings.bitchordAuthEnabled },
             explicitPolicy = { ExplicitPolicy.fromKey(container.settings.explicitPolicy) },
             stats = container.serverStats,
+            bindHost = if (lanSharing) LAN_BIND_HOST else LOOPBACK_BIND_HOST,
+            fillLogger = { line -> container.log.info("fill", line) },
         )
         try {
             container.serverStats.onServerStarted()
@@ -128,6 +149,8 @@ class LocalServerService : Service() {
             protocol = p
             activeCache = cache
             _state.value = ServerState.Running(port)
+            idleAutoStop.noteActivity()
+            scheduleIdleCheck()
             updateNotification()
         } catch (e: BindException) {
             // Keep the foreground service alive with a "port busy" notification so the
@@ -145,6 +168,7 @@ class LocalServerService : Service() {
     }
 
     private fun stopServer() {
+        mainHandler.removeCallbacks(idleCheck)
         protocol?.stop()
         protocol = null
         activeCache = null
@@ -153,7 +177,44 @@ class LocalServerService : Service() {
         _state.value = ServerState.Stopped
     }
 
+    // ---- idle auto-stop (LAN sharing) ---------------------------------------
+
+    private fun scheduleIdleCheck() {
+        mainHandler.removeCallbacks(idleCheck)
+        mainHandler.postDelayed(idleCheck, IDLE_CHECK_INTERVAL_MS)
+    }
+
+    private fun checkIdle() {
+        mainHandler.removeCallbacks(idleCheck)
+        val p = protocol
+        if (p == null || !p.isRunning) return
+        val settings = container.settings
+        val timeoutMinutes = settings.idleAutoStopMinutes
+        val active = activeRequests.get()
+        val downloads = p.hasActiveDownloads()
+        val lockHeld = wakeLock?.isHeld == true
+        // A long transfer / download / wake lock keeps the server alive and restarts the
+        // idle window when it ends.
+        if (active > 0 || downloads || lockHeld) idleAutoStop.noteActivity()
+        val stop = idleAutoStop.shouldStop(
+            lanSharingEnabled = settings.lanSharingEnabled,
+            timeoutMinutes = timeoutMinutes,
+            activeRequests = active,
+            activeDownloads = downloads,
+            wakeLockHeld = lockHeld,
+        )
+        if (stop) {
+            container.log.info("service", "idle auto-stop after $timeoutMinutes min without requests")
+            stopServer()
+            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+            stopSelf()
+            return
+        }
+        mainHandler.postDelayed(idleCheck, IDLE_CHECK_INTERVAL_MS)
+    }
+
     override fun onDestroy() {
+        mainHandler.removeCallbacks(idleCheck)
         protocol?.stop()
         protocol = null
         activeCache = null
@@ -215,11 +276,22 @@ class LocalServerService : Service() {
     }
 
     private fun buildNotification(state: ServerState): Notification {
+        val runningPort = when (state) {
+            is ServerState.Running -> state.port
+            is ServerState.PortBusy -> state.port
+            ServerState.Starting -> container.settings.port
+            else -> null
+        }
+        val lanHost = if (container.settings.lanSharingEnabled) {
+            com.qtide.core.util.LocalHosts.lanIpv4()
+        } else {
+            null
+        }
         val text = when (state) {
-            is ServerState.Running -> getString(R.string.notification_text_running, state.port)
+            is ServerState.Running, ServerState.Starting ->
+                getString(R.string.notification_text_running, lanHost ?: LOOPBACK_BIND_HOST, runningPort ?: container.settings.port)
             is ServerState.PortBusy -> getString(R.string.notification_text_port_busy, state.port)
             ServerState.Stopped -> getString(R.string.notification_text_stopped)
-            ServerState.Starting -> getString(R.string.notification_text_running, container.settings.port)
             is ServerState.Error -> getString(R.string.notification_text_stopped)
         }
         val title = if (state is ServerState.Stopped) {
@@ -266,6 +338,9 @@ class LocalServerService : Service() {
         private const val NOTIFICATION_ID = 1001
         private const val WAKE_LOCK_TAG = "qtide:server"
         private const val WAKE_LOCK_TIMEOUT_MS = 10L * 60L * 1000L
+        const val LOOPBACK_BIND_HOST = "127.0.0.1"
+        const val LAN_BIND_HOST = "0.0.0.0"
+        private const val IDLE_CHECK_INTERVAL_MS = 15_000L
 
         private val _state = MutableStateFlow<ServerState>(ServerState.Stopped)
 

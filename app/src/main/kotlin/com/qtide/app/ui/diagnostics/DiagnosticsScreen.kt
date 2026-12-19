@@ -183,7 +183,17 @@ private fun fetch(
     }
 }
 
-private fun isLocalUrl(url: String): Boolean = url.startsWith("http://127.0.0.1:")
+private fun isLocalUrl(url: String): Boolean {
+    if (!url.startsWith("http://")) return false
+    val authority = url.removePrefix("http://").substringBefore('/').lowercase()
+    val host = if (authority.startsWith("[")) {
+        authority.substringBefore(']') + "]"
+    } else {
+        authority.substringBefore(':')
+    }
+    if (host == "127.0.0.1" || host == "localhost" || host == "[::1]") return true
+    return host in com.qtide.core.util.LocalHosts.interfaceHosts().map { it.lowercase() }
+}
 
 private fun errorLine(context: Context, prefix: String, e: Exception): String =
     context.getString(

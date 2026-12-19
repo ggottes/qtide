@@ -192,6 +192,27 @@ class TrackMatcherTest {
         assertEquals(listOf("1", "3"), merged.map { it.id })
     }
 
+    @Test
+    fun mergeKeepsExplicitAndCleanTwinsThatShareAnIsrc() {
+        val clean = track("Song (Clean)", id = "clean", explicit = false).copy(isrc = "USRC17607839")
+        val explicit = track("Song (Explicit)", id = "explicit", explicit = true).copy(isrc = "USRC17607839")
+        val explicitRepeat = track("Song", id = "explicit-again", explicit = true).copy(isrc = "USRC17607839")
+        val unknown = track("Song", id = "unknown").copy(isrc = "USRC17607839")
+        val merged = TrackMatcher.merge(listOf(clean, explicit, explicitRepeat, unknown))
+        assertEquals(listOf("clean", "explicit"), merged.map { it.id })
+    }
+
+    @Test
+    fun editionMarkersAreNotPartOfTheParsedTitle() {
+        val parsed = TrackMatcher.parseTitle("Song (Explicit Version)")
+        assertEquals("song", parsed.baseNormalized)
+        assertEquals("song", parsed.fullNormalized)
+        assertTrue(parsed.unknownExtras.isEmpty())
+        val dashed = TrackMatcher.parseTitle("Song - Clean Version")
+        assertEquals("song", dashed.baseNormalized)
+        assertEquals("song", dashed.fullNormalized)
+    }
+
     // ---- matching matrix ----------------------------------------------------
 
     @Test

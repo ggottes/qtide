@@ -147,6 +147,19 @@ class SettingsStore(context: Context) {
         get() = ExplicitPolicy.fromKey(prefs.getString(KEY_EXPLICIT_POLICY, null)).key
         set(value) = edited { it.putString(KEY_EXPLICIT_POLICY, ExplicitPolicy.fromKey(value).key) }
 
+    /**
+     * LAN sharing (plan 1.4.3, default off): when on, the server binds `0.0.0.0` and accepts
+     * the device's LAN IP in the Host header; toggling restarts the server service.
+     */
+    var lanSharingEnabled: Boolean
+        get() = prefs.getBoolean(KEY_LAN_SHARING, false)
+        set(value) = edited { it.putBoolean(KEY_LAN_SHARING, value) }
+
+    /** Idle auto-stop while LAN sharing is on, minutes; 0 = Never (default 30). */
+    var idleAutoStopMinutes: Int
+        get() = normalizeIdleAutoStopMinutes(prefs.getInt(KEY_IDLE_AUTO_STOP_MINUTES, DEFAULT_IDLE_AUTO_STOP_MINUTES))
+        set(value) = edited { it.putInt(KEY_IDLE_AUTO_STOP_MINUTES, normalizeIdleAutoStopMinutes(value)) }
+
     fun storedAccount(service: Service): StoredAccount? {
         val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
         return StoredAccount(
@@ -250,6 +263,13 @@ class SettingsStore(context: Context) {
         const val DEFAULT_CACHE_FILES: Int = 10
         const val MIN_CACHE_FILES: Int = 5
         const val MAX_CACHE_FILES: Int = 50
+        const val DEFAULT_IDLE_AUTO_STOP_MINUTES: Int = 30
+        /** Selectable idle auto-stop values in minutes; 0 means Never. */
+        val IDLE_AUTO_STOP_OPTIONS: List<Int> = listOf(5, 10, 15, 30, 60, 0)
+        const val IDLE_AUTO_STOP_NEVER: Int = 0
+
+        fun normalizeIdleAutoStopMinutes(value: Int): Int =
+            if (value in IDLE_AUTO_STOP_OPTIONS) value else DEFAULT_IDLE_AUTO_STOP_MINUTES
 
         private const val PREFS = "qtide_settings"
         private const val KEY_PATH = "path_key"
@@ -272,6 +292,8 @@ class SettingsStore(context: Context) {
         private const val KEY_UPDATE_LAST_CHECK = "update_last_check"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed_version"
         private const val KEY_EXPLICIT_POLICY = "explicit_policy"
+        private const val KEY_LAN_SHARING = "lan_sharing_enabled"
+        private const val KEY_IDLE_AUTO_STOP_MINUTES = "idle_auto_stop_minutes"
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"

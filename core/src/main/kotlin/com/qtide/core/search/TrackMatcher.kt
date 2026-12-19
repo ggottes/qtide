@@ -161,6 +161,9 @@ object TrackMatcher {
                 return true
             }
             var known = false
+            // Edition markers ("Explicit Version", "Clean", "Parental Advisory", "Edited")
+            // identify the edition, not part of the song title.
+            if (ExplicitEditions.isEditionTag(t)) known = true
             if (REMASTER.containsMatchIn(t)) {
                 remaster = true
                 known = true
@@ -355,6 +358,7 @@ object TrackMatcher {
     private fun isTagOnlySuffix(suffix: String): Boolean {
         val t = suffix.trim()
         if (t.isEmpty()) return false
+        if (ExplicitEditions.isEditionTag(t)) return true
         if (FEAT.find(t) != null) return true
         val stripped = t
             .replace(REMASTER, " ")
@@ -550,16 +554,32 @@ object TrackMatcher {
         return if (good.isEmpty()) tracks else good
     }
 
-    /** Dedupes merged upstream results by id, then by ISRC (when known), keeping the first row. */
+    /**
+     * Dedupes merged upstream results by id, then by ISRC (when known), keeping the first row.
+     * An explicit and a clean edition that share an ISRC are different recordings for the
+     * user, so they are both kept; only repeats of the same edition are dropped.
+     */
     fun merge(candidates: List<TrackCandidate>): List<TrackCandidate> {
         val seenIds = HashSet<String>()
-        val seenIsrc = HashSet<String>()
+        val seenIsrc = HashMap<String, MutableSet<ExplicitEditions.Edition>>()
         val out = ArrayList<TrackCandidate>()
         for (candidate in candidates) {
             val id = candidate.id.trim().lowercase()
             if (id.isEmpty() || !seenIds.add(id)) continue
             val isrc = candidate.isrc?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-            if (isrc != null && !seenIsrc.add(isrc)) continue
+            if (isrc != null) {
+                val edition = ExplicitEditions.editionOf(candidate)
+                val seen = seenIsrc[isrc]
+                if (seen == null) {
+                    seenIsrc[isrc] = hashSetOf(edition)
+                } else {
+                    val duplicate = edition == ExplicitEditions.Edition.UNKNOWN ||
+                        ExplicitEditions.Edition.UNKNOWN in seen ||
+                        edition in seen
+                    if (duplicate) continue
+                    seen += edition
+                }
+            }
             out += candidate
         }
         return out

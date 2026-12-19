@@ -84,6 +84,40 @@ class LoopbackHttpServerTest {
     }
 
     @Test
+    fun lanHostAcceptedOnlyWhenBoundToWildcard() {
+        val lan = LoopbackHttpServer(
+            host = "0.0.0.0",
+            port = 0,
+            handler = { HttpResponse.empty(200) },
+            extraAllowedHosts = setOf("192.168.7.42"),
+        )
+        lan.start()
+        try {
+            val port = lan.actualPort
+            assertEquals(200, TestHttp.request(port, "GET", "/x", host = "127.0.0.1:$port").status)
+            assertEquals(200, TestHttp.request(port, "GET", "/x", host = "localhost:$port").status)
+            assertEquals(200, TestHttp.request(port, "GET", "/x", host = "192.168.7.42:$port").status)
+            // Arbitrary hostnames and other IPs are still rejected (DNS rebinding defence).
+            assertEquals(400, TestHttp.request(port, "GET", "/x", host = "evil.example:$port").status)
+            assertEquals(400, TestHttp.request(port, "GET", "/x", host = "192.168.7.99:$port").status)
+            assertEquals(400, TestHttp.request(port, "GET", "/x", host = "192.168.7.42:1").status)
+        } finally {
+            lan.stop()
+        }
+
+        val loopback = LoopbackHttpServer(port = 0, handler = { HttpResponse.empty(200) })
+        loopback.start()
+        try {
+            val port = loopback.actualPort
+            assertEquals(200, TestHttp.request(port, "GET", "/x", host = "127.0.0.1:$port").status)
+            assertEquals(400, TestHttp.request(port, "GET", "/x", host = "192.168.7.42:$port").status)
+            assertEquals(400, TestHttp.request(port, "GET", "/x", host = "evil.example:$port").status)
+        } finally {
+            loopback.stop()
+        }
+    }
+
+    @Test
     fun pathTraversalIsRejected() = withServer { server ->
         val port = server.actualPort
         val a = TestHttp.request(port, "GET", "/$key/%2e%2e/etc/passwd")

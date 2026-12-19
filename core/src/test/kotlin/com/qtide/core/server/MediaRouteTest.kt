@@ -2,6 +2,7 @@ package com.qtide.core.server
 
 import com.qtide.core.dummy.DummyAssets
 import com.qtide.core.dummy.DummyBackend
+import com.qtide.core.model.CachedAudioMeta
 import com.qtide.core.model.Quality
 import com.qtide.core.model.ResolvedStream
 import com.qtide.core.model.Service
@@ -36,6 +37,7 @@ class MediaRouteTest {
     private inner class Harness(
         backends: Map<Service, ServiceBackend>,
         jobAwaitMs: Long = 5000,
+        fillLogger: ((String) -> Unit)? = null,
     ) {
         val dir: File = Files.createTempDirectory("qtide-media-test").toFile()
         val cache = AudioCache(dir, maxBytes = 50L * 1024 * 1024, maxFiles = 10, protectRecentMs = 0, clock = { now.get() })
@@ -43,13 +45,14 @@ class MediaRouteTest {
         val jobs = DownloadJobs()
         private val server: LoopbackHttpServer
         val port: Int
+        lateinit var router: Router
+            private set
 
         init {
-            lateinit var routerRef: Router
-            server = LoopbackHttpServer(port = 0, handler = { req -> routerRef.handle(req) })
+            server = LoopbackHttpServer(port = 0, handler = { req -> router.handle(req) })
             server.start()
             port = server.actualPort
-            routerRef = Router(
+            router = Router(
                 pathKey = pathKey,
                 port = port,
                 backends = { backends[it] },
@@ -58,6 +61,7 @@ class MediaRouteTest {
                 jobs = jobs,
                 jobAwaitMs = jobAwaitMs,
                 version = "0.1.0",
+                fillLogger = fillLogger,
             )
         }
 
@@ -638,6 +642,144 @@ class MediaRouteTest {
         } finally {
             h.close()
             upstream.stop()
+        }
+    }
+
+    // ---- LAN sharing: absolute URLs follow the validated request Host -------
+
+    @Test
+    fun streamUrlsFollowTheRequestsValidatedHostHeader() {
+        val h = dummyHarness()
+        try {
+            val lanAuthority = "192.168.1.50:${h.port}"
+            val lanRes = h.router.handle(
+                HttpRequest.of(
+                    "GET",
+                    "/$pathKey/deezer/stream/dummy-1",
+                    mapOf("quality" to "lossless"),
+                    mapOf("Host" to lanAuthority),
+                ),
+            )
+            assertEquals(200, lanRes.status)
+            val lanBody = (lanRes.body as HttpResponse.Body.Bytes).bytes.decodeToString()
+            val lanUrl = QtideJson.parseToJsonElement(lanBody).jsonObject["url"]!!.jsonPrimitive.content
+            assertTrue("stream URL must use the LAN Host: $lanUrl", lanUrl.startsWith("http://$lanAuthority/$pathKey/audio/"))
+
+            // No Host header (direct handler calls/tests) and malformed Host fall back to loopback.
+            val fallbackRes = h.router.handle(
+                HttpRequest.of("GET", "/$pathKey/deezer/stream/dummy-1", mapOf("quality" to "lossless")),
+            )
+            val fallbackUrl = QtideJson.parseToJsonElement(
+                (fallbackRes.body as HttpResponse.Body.Bytes).bytes.decodeToString(),
+            ).jsonObject["url"]!!.jsonPrimitive.content
+            assertTrue(fallbackUrl.startsWith("http://127.0.0.1:${h.port}/$pathKey/audio/"))
+
+            val malformed = h.router.handle(
+                HttpRequest.of(
+                    "GET",
+                    "/$pathKey/deezer/stream/dummy-1",
+                    mapOf("quality" to "lossless"),
+                    mapOf("Host" to "evil.example/path"),
+                ),
+            )
+            val malformedUrl = QtideJson.parseToJsonElement(
+                (malformed.body as HttpResponse.Body.Bytes).bytes.decodeToString(),
+            ).jsonObject["url"]!!.jsonPrimitive.content
+            assertTrue(malformedUrl.startsWith("http://127.0.0.1:${h.port}/$pathKey/audio/"))
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun dashManifestUrlsUseTheRequestsValidatedHostHeader() {
+        val backend = DashProxyBackend { dashTemplate(1, "") }
+        val h = Harness(mapOf(Service.TIDAL to backend))
+        try {
+            val lanAuthority = "10.0.0.23:${h.port}"
+            val res = h.router.handle(
+                HttpRequest.of(
+                    "GET",
+                    "/$pathKey/tidal/stream/dash1",
+                    mapOf("quality" to "hires"),
+                    mapOf("Host" to lanAuthority),
+                ),
+            )
+            assertEquals(200, res.status)
+            val body = (res.body as HttpResponse.Body.Bytes).bytes.decodeToString()
+            val mpdUrl = QtideJson.parseToJsonElement(body).jsonObject["url"]!!.jsonPrimitive.content
+            assertTrue("mpd URL must use the LAN Host: $mpdUrl", mpdUrl.startsWith("http://$lanAuthority/$pathKey/audio/"))
+            val token = Regex("/audio/([A-Za-z0-9_-]{22,43})\\.mpd").find(mpdUrl)!!.groupValues[1]
+            val mpd = h.router.handle(
+                HttpRequest.of(
+                    "GET",
+                    "/$pathKey/audio/$token.mpd",
+                    headers = mapOf("Host" to lanAuthority),
+                ),
+            )
+            assertEquals(200, mpd.status)
+            val xml = (mpd.body as HttpResponse.Body.Bytes).bytes.decodeToString()
+            val local = "http://$lanAuthority/$pathKey/audio/$token"
+            assertTrue(xml.contains("$local/d/0"))
+            assertTrue(xml.contains("$local/d/1"))
+            assertTrue(xml.contains("$local/d/2"))
+            assertFalse(xml.contains("127.0.0.1"))
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun lanHostIsRejectedWhileLanSharingIsOff() {
+        val h = dummyHarness()
+        try {
+            val r = TestHttp.request(h.port, "GET", "/$pathKey/health", host = "192.168.1.50:${h.port}")
+            assertEquals(400, r.status)
+            assertTrue(r.text().contains("bad_host"))
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun cacheFillsAreLoggedWithServedFormatAndBackendNote() {
+        val lines = java.util.Collections.synchronizedList(ArrayList<String>())
+        val base = DummyBackend(Service.DEEZER)
+        val backend = object : ServiceBackend by base {
+            override fun cachedAudioFile(
+                trackId: String,
+                quality: Quality,
+                target: File,
+                atmosWanted: Boolean,
+                nativeFile: Boolean,
+            ): CachedAudioMeta? {
+                target.writeBytes(tone)
+                return CachedAudioMeta(
+                    mime = "audio/flac",
+                    codec = "flac",
+                    sampleRate = 44100,
+                    bitDepth = 16,
+                    label = "CD · FLAC",
+                )
+            }
+
+            override fun fillNote(): String = "the licence granted FLAC (test note)"
+        }
+        val h = Harness(mapOf(Service.DEEZER to backend), fillLogger = { lines += it })
+        try {
+            val url = json(h.get("/$pathKey/deezer/stream/dummy-1?quality=lossless"))["url"]!!.jsonPrimitive.content
+            val first = h.get(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(200, first.status)
+            val line = lines.single { it.startsWith("cache deezer track=dummy-1") }
+            assertTrue(line, line.contains("quality=lossless file codec=flac mime=audio/flac label=CD · FLAC bytes=${tone.size}"))
+            assertTrue(line, line.contains("— the licence granted FLAC (test note)"))
+
+            // Served from the finished cache the second time: no second fill line.
+            val second = h.get(url.removePrefix("http://127.0.0.1:${h.port}"))
+            assertEquals(200, second.status)
+            assertEquals(1, lines.count { it.startsWith("cache deezer track=dummy-1") })
+        } finally {
+            h.close()
         }
     }
 }

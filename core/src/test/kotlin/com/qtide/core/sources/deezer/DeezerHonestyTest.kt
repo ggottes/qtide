@@ -106,6 +106,9 @@ class DeezerHonestyTest {
             assertArrayEquals(mp3, target.readBytes())
             assertTrue(c.lastTiming.contains("licence granted FLAC"))
             assertTrue(c.lastTiming.contains("MP3 320"))
+            // The same note reaches the app's diagnostic log through the backend hook.
+            assertTrue(c.fillNote()!!.contains("licence granted FLAC"))
+            assertTrue(c.fillNote()!!.contains("MP3 320"))
         } finally {
             dir.deleteRecursively()
         }

@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -241,7 +238,7 @@ fun StepperRow(
             },
             enabled = current > min,
         ) {
-            Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease))
+            Icon(painterResource(R.drawable.ic_symbol_remove), contentDescription = stringResource(R.string.decrease))
         }
         Text(
             text = current.toString(),
@@ -257,7 +254,7 @@ fun StepperRow(
             },
             enabled = current < max,
         ) {
-            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase))
+            Icon(painterResource(R.drawable.ic_symbol_add), contentDescription = stringResource(R.string.increase))
         }
     }
 }

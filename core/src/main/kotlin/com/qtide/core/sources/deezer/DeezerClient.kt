@@ -58,6 +58,16 @@ class DeezerClient(
     private var session: DeezerSession? = null
     private var sessionArl: String? = null
 
+    /**
+     * Diagnostics for the app log: what the last fill asked for and what Deezer actually
+     * granted/returned (e.g. "the licence granted FLAC but the file is MP3 320"), or the
+     * reason the quality ladder failed. Non-secret by construction, null when empty.
+     */
+    override fun fillNote(): String? = noteOf(lastTiming, lastReason)
+
+    private fun noteOf(vararg parts: String): String? =
+        parts.filter { it.isNotBlank() }.joinToString("; ").ifEmpty { null }
+
     override fun verify(secret: SecretSource): AccountInfo? = DeezerAuth.verify(secret, http)
 
     override fun search(query: String, quality: Quality): List<TrackCandidate> {

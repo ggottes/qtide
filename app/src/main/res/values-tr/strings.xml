@@ -7,7 +7,7 @@
     <string name="notification_channel_desc">Yerel medya sunucusu çalışırken görünür</string>
     <string name="notification_title">Qtide çalışıyor</string>
     <string name="notification_title_stopped">Qtide durduruldu</string>
-    <string name="notification_text_running">127.0.0.1:%1$d · Uygulamalarına hizmet veriyor</string>
+    <string name="notification_text_running">%1$s:%2$d · Uygulamalarına hizmet veriyor</string>
     <string name="notification_text_stopped">Sunucu kapalı</string>
     <string name="notification_text_port_busy">Port %1$d dolu</string>
     <string name="notification_restart">Yeniden başlat</string>
@@ -91,6 +91,8 @@
     <string name="home_update_details">Ayrıntılar</string>
     <string name="home_update_later">Sonra</string>
     <string name="home_copy_address">Adresi kopyala</string>
+    <string name="home_lan_warning">LAN paylaşımı açık: linkler bu cihazın ağ adresini kullanır. Aynı ağdaki linki (pathKey dahil) bilen herkes bu cihaz üzerinden yayın yapabilir.</string>
+    <string name="home_lan_no_network">LAN paylaşımı açık, ancak Wi‑Fi/Ethernet adresi bulunamadı.</string>
     <string name="home_diagnostics_button">Tanılama</string>
     <string name="home_remove_account">Hesabı kaldır</string>
     <string name="account_signed_in">Bağlı</string>
@@ -246,6 +248,12 @@
     <string name="settings_cache_cleared">Önbellek temizlendi (%1$d dosya)</string>
     <string name="settings_log_file">Log dosyasına yaz</string>
     <string name="settings_advanced_section">Gelişmiş</string>
+    <string name="settings_lan_sharing">LAN paylaşımı</string>
+    <string name="settings_lan_sharing_note">Varsayılan kapalıdır. Açıldığında sunucu 0.0.0.0 adresine bağlanır ve bu cihazın LAN IP\'sini kabul eder; linkler Wi‑Fi/Ethernet adresini kullanır. Aynı ağdaki linki (pathKey dahil) bilen herkes bu cihaz üzerinden yayın yapabilir.</string>
+    <string name="settings_idle_auto_stop">Boşta kalınca sunucuyu durdur</string>
+    <string name="settings_idle_auto_stop_note">Yalnızca LAN paylaşımı açıkken uygulanır. Bu süre boyunca istek gelmezse sunucuyu durdurur ve bildirimi kaldırır; aktif istek, aktarım ve indirmeler sunucuyu çalışır tutar.</string>
+    <string name="settings_idle_minutes">%1$d dakika</string>
+    <string name="settings_idle_never">Asla</string>
     <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>
     <string name="settings_bitchord_auth_note">Varsayılan kapalıdır. Açıldığında BitChord arama/stream istekleri imza doğrulaması ister; Mochy etkilenmez.</string>
     <string name="settings_onboarding_again">Kurulum sihirbazını yeniden göster</string>

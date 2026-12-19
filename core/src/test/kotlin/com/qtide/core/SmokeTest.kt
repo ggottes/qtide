@@ -7,7 +7,7 @@ import org.junit.Test
 class SmokeTest {
     @Test
     fun manifestVersionIsNotBlank() {
-        assertEquals("1.4.4", QtideVersion.MANIFEST)
-        assertEquals("Qtide/1.4.4 (Android)", com.qtide.core.net.HttpClient.USER_AGENT)
+        assertEquals("1.4.5", QtideVersion.MANIFEST)
+        assertEquals("Qtide/1.4.5 (Android)", com.qtide.core.net.HttpClient.USER_AGENT)
     }
 }

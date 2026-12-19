@@ -82,6 +82,12 @@ interface ServiceBackend {
         atmosWanted: Boolean,
         nativeFile: Boolean,
     ): CachedAudioMeta? = cachedAudioFile(trackId, quality, target, atmosWanted)
+
+    /**
+     * Optional one-line note about the last cache fill (granted format, fallback reason or
+     * timing) for the app's diagnostic log. Never contains secrets; null when nothing is known.
+     */
+    fun fillNote(): String? = null
 }
 
 /** Format metadata for a cache file written by [ServiceBackend.cachedAudioFile]. */

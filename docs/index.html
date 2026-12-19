@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Qtide — Your music, bridged to the apps you already use</title>
-  <meta name="description" content="Qtide keeps your Deezer, Qobuz, Tidal and Apple Music accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server that only listens on 127.0.0.1:8765.">
+  <meta name="description" content="Qtide keeps your Deezer, Qobuz, Tidal and Apple Music accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server on 127.0.0.1:8765 — loopback by default, optional LAN sharing.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="Qtide — Your music, bridged to the apps you already use">
@@ -70,7 +70,7 @@
         <div class="hero__meta micro">
           <span>Android app — local music bridge</span>
           <span>127.0.0.1:8765</span>
-          <span><span data-latest-version>v1.4.2</span> · AGPLv3</span>
+          <span><span data-latest-version>v1.4.5</span> · AGPLv3</span>
         </div>
 
         <div class="hero__title-wrap">
@@ -94,15 +94,15 @@
 
         <div class="hero__grid">
           <div class="hero__copy">
-            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong>, <strong>Tidal</strong> and <strong>Apple Music</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server that only listens on <code>127.0.0.1:8765</code>. Nothing leaves the device.</p>
+            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong>, <strong>Tidal</strong> and <strong>Apple Music</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server on <code>127.0.0.1:8765</code> — loopback-only by default, with optional Host-validated LAN sharing for desktop BitChord/LastWave. Nothing reaches the cloud.</p>
             <div class="hero__actions">
               <a class="btn btn--solid" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk"><span class="material-symbols-rounded" aria-hidden="true">download</span>Universal APK</a>
               <a class="btn btn--line" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk"><span class="material-symbols-rounded" aria-hidden="true">download</span>ARM64 APK</a>
               <a class="btn btn--bare" href="setup.html">Read the manual <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
             </div>
             <ul class="hero__facts micro">
-              <li><span class="material-symbols-rounded" aria-hidden="true">new_releases</span><span data-latest-version>v1.4.2</span></li>
-              <li><span class="material-symbols-rounded" aria-hidden="true">download</span><span data-release-size="universal">17.2 MB</span>&nbsp;universal · <span data-release-size="arm64">17.2 MB</span>&nbsp;ARM64</li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">new_releases</span><span data-latest-version>v1.4.5</span></li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">download</span><span data-release-size="universal">25.7 MB</span>&nbsp;universal · <span data-release-size="arm64">21.2 MB</span>&nbsp;ARM64 · <span data-release-size="x86_64">21.4 MB</span>&nbsp;x86_64</li>
               <li><span class="material-symbols-rounded" aria-hidden="true">phone_alt</span>Android 8.0+ · 64-bit</li>
               <li><span class="material-symbols-rounded" aria-hidden="true">lock</span>On-device only</li>
               <li><span class="material-symbols-rounded" aria-hidden="true">verified</span>Signed · AGPLv3</li>
@@ -112,7 +112,7 @@
           <aside class="console" aria-label="Example of Qtide's local server at work">
             <div class="console__bar micro">
               <span class="console__dot" aria-hidden="true"></span>
-              <span>127.0.0.1:8765</span>
+              <span>Server address</span>
               <span class="console__bar-r">Live example</span>
             </div>
             <div class="console__body" data-console aria-hidden="true"></div>
@@ -225,7 +225,7 @@
             </div>
             <div class="bcap" data-bcap="1">
               <span class="bcap__num" aria-hidden="true">02</span>
-              <p><em>One private bridge.</em><span>Qtide serves them on 127.0.0.1:8765 under a random 32-character path key; unknown paths get a 404.</span></p>
+              <p><em>One private bridge.</em><span>Qtide serves them on 127.0.0.1:8765 under a random 32-character path key; unknown paths get a 404. LAN sharing is off by default.</span></p>
             </div>
             <div class="bcap" data-bcap="2">
               <span class="bcap__num" aria-hidden="true">03</span>
@@ -247,7 +247,7 @@
         <div class="section__lead">
           <p class="micro kicker kicker--rule"><span class="kicker__num">02</span><span>What it does</span></p>
           <h2 class="display" id="features-title">Everything stays <em>on your phone.</em></h2>
-          <p class="section__copy">No cloud relay, no analytics, no accounts beyond the ones you already own. Just a loopback server, your own sessions and the apps you already use.</p>
+          <p class="section__copy">No cloud relay, no analytics, no accounts beyond the ones you already own. Just a loopback server (with optional LAN sharing), your own sessions and the apps you already use.</p>
         </div>
 
         <ol class="index">
@@ -255,14 +255,14 @@
             <span class="index__num" aria-hidden="true">01</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Runs on your phone</h3><span class="index__tag" aria-hidden="true">Local</span></div>
-              <p class="index__desc">A foreground service serves a loopback-only HTTP server at <code>127.0.0.1:8765</code>. Nothing is exposed to the internet or other devices.</p>
+              <p class="index__desc">A foreground service serves a loopback-only HTTP server at <code>127.0.0.1:8765</code>. Nothing is exposed to the internet; only the optional <strong>LAN sharing</strong> switch binds <code>0.0.0.0</code>, and even then only loopback names and this device's own LAN IP are accepted as <code>Host</code>.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
             <span class="index__num" aria-hidden="true">02</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">One link per service, per app</h3><span class="index__tag" aria-hidden="true">Links</span></div>
-              <p class="index__desc">Mochy, BitChord and LastWave each get the link format they expect, with the same accounts and quality ladder behind them.</p>
+              <p class="index__desc">Mochy, BitChord and LastWave each get the link format they expect, with the same accounts and quality ladder behind them. With LAN sharing on, the same <code>/</code>, <code>/bc/</code> and <code>/lw/</code> links work from desktop BitChord and LastWave using the LAN address shown on Home.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -283,7 +283,14 @@
             <span class="index__num" aria-hidden="true">05</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Search, stream and seek</h3><span class="index__tag" aria-hidden="true">Stream</span></div>
-              <p class="index__desc">HTTP Range seeking, cached audio to replay without re-downloading, and BitChord downloads with on-the-fly Deezer decryption. Previews are never played.</p>
+              <p class="index__desc">HTTP Range seeking, cached audio to replay without re-downloading, and single-file downloads in real formats for every service (on-the-fly Deezer decryption; Tidal DASH remuxed to native FLAC/E-AC-3). Previews are never played. Explicit and clean editions both stay in the results; <strong>Explicit first</strong> (default), <strong>Clean first</strong> or <strong>No preference</strong> is set in Settings.</p>
+            </div>
+          </li>
+          <li class="index__row" data-reveal>
+            <span class="index__num" aria-hidden="true">06</span>
+            <div class="index__main">
+              <div class="index__title-row"><h3 class="index__title">LAN sharing and idle auto-stop</h3><span class="index__tag" aria-hidden="true">LAN</span></div>
+              <p class="index__desc">Off by default. When on, links show the LAN address (e.g. <code>192.168.1.20:8765</code>) and every URL is built from the validated <code>Host</code>. The server stops itself after 30 minutes without requests (5 / 10 / 15 / 30 / 60 minutes or Never); active requests, transfers, downloads and the wake lock keep it running.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -303,8 +310,8 @@
           <li class="index__row" data-reveal>
             <span class="index__num" aria-hidden="true">08</span>
             <div class="index__main">
-              <div class="index__title-row"><h3 class="index__title">Diagnostics built in</h3><span class="index__tag" aria-hidden="true">Debug</span></div>
-              <p class="index__desc">Per-service search, stream, Range and auth tests, live server statistics, recent errors and a secret-masked support report.</p>
+              <div class="index__title-row"><h3 class="index__title">Update card, diagnostics and Discord</h3><span class="index__tag" aria-hidden="true">Debug</span></div>
+              <p class="index__desc">Home shows a release card with Download, Cancel, Install, Details and Later. Diagnostics runs per-service search, stream, Range and auth tests with live statistics, recent errors and a secret-masked support report. The <strong>Discord community</strong> row opens the invite.</p>
             </div>
           </li>
         </ol>
@@ -428,7 +435,7 @@
           <li class="step">
             <span class="step__num" aria-hidden="true">01</span>
             <h3 class="step__title">Install Qtide</h3>
-            <p class="step__desc">Grab the signed universal or ARM64 APK and sideload it. Android 8.0 or newer on a 64-bit phone is required.</p>
+            <p class="step__desc">Grab the signed universal, ARM64 or x86_64 APK (each under 50 MB) and sideload it. Android 8.0 or newer on a 64-bit phone is required.</p>
           </li>
           <li class="step">
             <span class="step__num" aria-hidden="true">02</span>
@@ -485,9 +492,9 @@
             <span class="dl-row__icon"><span class="material-symbols-rounded" aria-hidden="true">download</span></span>
             <span class="dl-row__main">
               <span class="dl-row__title">Universal APK</span>
-              <span class="dl-row__note">Works on every device</span>
+              <span class="dl-row__note">Works on every device · all ABIs</span>
             </span>
-            <span class="dl-row__size"><span data-release-size="universal">17.2 MB</span></span>
+            <span class="dl-row__size"><span data-release-size="universal">25.7 MB</span></span>
             <span class="material-symbols-rounded dl-row__arrow" aria-hidden="true">arrow_forward</span>
           </a>
           <a class="dl-row" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk">
@@ -496,7 +503,16 @@
               <span class="dl-row__title">ARM64 APK</span>
               <span class="dl-row__note">Smaller arm64-only build</span>
             </span>
-            <span class="dl-row__size"><span data-release-size="arm64">17.2 MB</span></span>
+            <span class="dl-row__size"><span data-release-size="arm64">21.2 MB</span></span>
+            <span class="material-symbols-rounded dl-row__arrow" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a class="dl-row" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_x86_64.apk">
+            <span class="dl-row__icon"><span class="material-symbols-rounded" aria-hidden="true">download</span></span>
+            <span class="dl-row__main">
+              <span class="dl-row__title">x86_64 APK</span>
+              <span class="dl-row__note">Emulators and x86_64 devices</span>
+            </span>
+            <span class="dl-row__size"><span data-release-size="x86_64">21.4 MB</span></span>
             <span class="material-symbols-rounded dl-row__arrow" aria-hidden="true">arrow_forward</span>
           </a>
         </div>
@@ -508,7 +524,7 @@
             <li><a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">All releases</a></li>
             <li><a href="setup.html">Setup guide</a></li>
           </ul>
-          <p class="download__version micro">Latest release <span data-latest-version>v1.4.2</span> · Android 8.0+ · 64-bit · AGPLv3</p>
+          <p class="download__version micro">Latest release <span data-latest-version>v1.4.5</span> · Android 8.0+ · 64-bit · AGPLv3</p>
         </div>
       </div>
     </section>
@@ -538,7 +554,7 @@
             <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="497" height="160">
           </a>
           <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, AGPLv3.</p>
-          <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>
+          <p class="site-footer__addr micro">127.0.0.1:8765 — loopback by default · LAN sharing optional</p>
         </div>
         <div class="site-footer__cols">
           <div class="site-footer__col">

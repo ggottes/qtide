@@ -31,6 +31,8 @@ class Router(
     private val bitchordAuthEnabledLive: (() -> Boolean)? = null,
     /** Live explicit/clean ordering policy from the app (SettingsStore). */
     private val explicitPolicy: (() -> ExplicitPolicy)? = null,
+    /** Optional diagnostic sink for cache-fill results (served format/codec/bytes, failures). */
+    private val fillLogger: ((String) -> Unit)? = null,
     handlers: Handlers? = null,
 ) {
     private val prefix = "/$pathKey/"
@@ -47,6 +49,7 @@ class Router(
         jobAwaitMs = jobAwaitMs,
         version = version,
         explicitPolicy = explicitPolicy ?: { ExplicitPolicy.DEFAULT },
+        fillLogger = fillLogger,
     )
 
     fun handle(req: HttpRequest): HttpResponse {

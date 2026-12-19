@@ -40,6 +40,11 @@ object ServerController {
         start(context)
     }
 
+    /** Restarts only when the server is not stopped (bind-affecting settings such as LAN sharing). */
+    fun restartIfActive(context: Context) {
+        if (state.value !is ServerState.Stopped) restart(context)
+    }
+
     /**
      * Starts the server when the UI opens, only if the autostart setting is on (default)
      * and onboarding has been completed. No-op while already running/starting.

@@ -5,11 +5,12 @@ the links for Mochy, BitChord and LastWave.
 
 ## 1. Installing the Qtide app
 
-1. Download `qtide_universal.apk` (works on every 64-bit phone) or the smaller
-   `qtide_arm64-v8a.apk` (64-bit ARM phones) from the
+1. Download `qtide_universal.apk` (works on every 64-bit phone and bundles every ABI),
+   `qtide_arm64-v8a.apk` (smaller arm64-only build for 64-bit ARM phones) or
+   `qtide_x86_64.apk` (x86_64 build for emulators and x86_64 devices) from the
    [Releases](https://github.com/ggottes/qtide/releases) page or copy it to your phone (USB,
-   cloud drive, e-mail, etc.). Builds with Apple Music support are 64-bit only
-   (`arm64-v8a` / `x86_64`); 32-bit devices are no longer supported.
+   cloud drive, e-mail, etc.). All three release APKs are under 50 MB. Builds with Apple Music
+   support are 64-bit only (`arm64-v8a` / `x86_64`); 32-bit devices are no longer supported.
 2. Tap the APK in the Files app. If this is your first sideload, allow **Install unknown apps**
    for the app you are opening it with.
 3. **Install** → **Open**.
@@ -28,7 +29,7 @@ step as well. You can finish without signing in to any account.
 
 1. **Language**: choose **Türkçe** or **English** → **Continue**.
 2. **Welcome**: read the short summary (your accounts and sessions stay on the phone, the server
-   only listens on `127.0.0.1:8765`) → **Get started**.
+   only listens on `127.0.0.1:8765` unless you later turn on LAN sharing) → **Get started**.
 3. **Apps**: installed **Mochy**, **BitChord** and **LastWave** appear with their icons under
    "Installed" and are preselected; you can pick only the ones you use. Apps that are not
    installed appear under "Not installed" and can still be selected. Tap **Scan again** after
@@ -56,13 +57,22 @@ After finishing:
 
 - Home shows the server status card with **Running · 127.0.0.1:8765**. The notification is
   titled "Qtide is running" with the static line "127.0.0.1:8765 · Serving your apps" and only
-  **Restart** and **Stop** actions.
+  **Restart** and **Stop** actions. With LAN sharing on, both show this device's LAN address
+  instead (e.g. `192.168.1.20:8765`) and Home shows a copyable address plus the pathKey security
+  warning.
 - If the server is off, start it with **Start server** on Home; while running, the server
   actions are available.
 - **Settings** is a short grouped list whose categories open their own pages:
-  **General** (theme, dynamic color, language, updates), **Server** (start switches, diagnostics
-  and logs, log file, experimental BitChord authentication), **Data** (cache, backup, privacy
-  note) and **About** (help, donate, GitHub, setup wizard, version).
+  **General** (theme, dynamic color, language, updates, explicit/clean versions), **Server**
+  (start switches, LAN sharing, idle auto-stop, diagnostics and logs, log file, experimental
+  BitChord authentication), **Data** (cache, backup, privacy note) and **About** (help, donate,
+  GitHub, setup wizard, version).
+- **Home update card:** when a newer Qtide release is available, Home shows it with **Download**,
+  **Cancel**, **Install** (when the download finished; opens the install-permission screen if
+  needed), **Details** and **Later**. **Later** hides that version until a newer one appears;
+  a finished download keeps **Install** visible instead.
+- **Discord:** Home has a **Discord community** row that opens
+  [discord.gg/5W4s4s4f8m](https://discord.gg/5W4s4s4f8m) and copies the invite.
 - **Settings → About → Show setup wizard again** reopens onboarding. Existing choices are
   pre-filled; finishing does not restart a running server and never deletes accounts.
 
@@ -134,8 +144,9 @@ it. Sign-in screens are blocked from screenshots and screen recording with `FLAG
 1. Mochy → **Settings → Security & privacy → Allow HTTP** → turn it on.
 2. Open the **Add-ons** tab in Qtide, expand **Deezer** and copy the **Mochy link** box
    (`http://127.0.0.1:8765/<K>/deezer`; the other services are `.../qobuz`, `.../tidal` and
-   `.../apple`). A link box is shown for each target app selected under **Target apps** (tap
-   **Change** to pick targets).
+   `.../apple`; with LAN sharing on use the LAN address shown on Home instead of
+   `127.0.0.1:8765`, see [LAN sharing](#74-lan-sharing-and-idle-auto-stop)). A link box is shown
+   for each target app selected under **Target apps** (tap **Change** to pick targets).
 3. Mochy → **Settings → Modules → Add a module** → paste the link. Mochy fetches
    `manifest.json` itself; the module is added as **Qtide Deezer**, **Qtide Qobuz**,
    **Qtide Tidal** or **Qtide Apple Music**.
@@ -149,7 +160,7 @@ it. Sign-in screens are blocked from screenshots and screen recording with `FLAG
 1. Make sure **BitChord** is selected in **Add-ons → Target apps**. Expand the service you use
    and copy the **BitChord link** (`http://127.0.0.1:8765/<K>/bc/deezer`; also `.../bc/qobuz`,
    `.../bc/tidal`, `.../bc/apple`) or open the **BitChord share code** strip and copy the share
-   code.
+   code. With LAN sharing on, use the LAN address shown on Home instead of `127.0.0.1:8765`.
 2. BitChord → **Settings → Sources → Add an addon** → paste the link/code you copied.
 3. BitChord runs a health check on the source; a `Qtide Deezer` (or Qobuz/Tidal/Apple Music)
    row appears.
@@ -174,9 +185,11 @@ request returns 401/200.
 
 1. Make sure **LastWave** is selected in **Add-ons → Target apps**. Expand the service and copy
    the **LastWave link** (`http://127.0.0.1:8765/<K>/lw/deezer`; also `.../lw/qobuz`,
-   `.../lw/tidal`, `.../lw/apple`).
-2. LastWave does not need any special network permission: its security config already allows
-   cleartext loopback (`127.0.0.1` / `localhost`).
+   `.../lw/tidal`, `.../lw/apple`). With LAN sharing on, use the LAN address shown on Home
+   (e.g. `http://192.168.1.20:8765/<K>/lw/deezer`) for desktop LastWave.
+2. LastWave does not need any special network permission on Android: its security config allows
+   cleartext loopback (`127.0.0.1` / `localhost`); on a desktop the link uses the phone's LAN
+   address.
 3. **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → add the link.
    **Desktop:** LastWave → **Settings → Sources → Add addon** → paste the link.
 4. LastWave requests `manifest.json`, `search` and `stream` from Qtide; quality values map to
@@ -184,9 +197,70 @@ request returns 401/200.
 5. Search → play. Repeat the steps for Qobuz, Tidal and Apple Music (`.../lw/qobuz`,
    `.../lw/tidal`, `.../lw/apple`).
 
-## 7. Post-install checklist
+## 7. Quality options, downloads, explicit policy and LAN sharing
 
-- [ ] Qtide is open, Home shows **Server running** for `127.0.0.1:8765`
+### 7.1 Quality options
+
+The quality is picked by the app that requests the track (quality chip in Mochy, addon quality
+option in BitChord, tier in LastWave); Qtide has no separate quality setting. The server uses
+the best step your account and the track allow and reports the real format if it falls back.
+
+| Service | Mochy / BitChord options | LastWave tiers | Served format |
+| --- | --- | --- | --- |
+| Deezer | `Lossless`, `High`, `Data saver` | `lossless`, `high`, `low` | FLAC (`.flac`) on a HiFi plan; otherwise MP3 320 / 128 (`.mp3`) exactly as granted and sniffed |
+| Qobuz | `Hi-Res`, `Lossless` | `hi_res`, `lossless` | FLAC 16/44.1 or Hi-Res 24-bit (`.flac`) |
+| Tidal | `Hi-Res`, `Lossless`, `High`, `Data saver` | `atmos`, `hi_res`, `lossless`, `high` | Hi-Res DASH FLAC remuxed to native `.flac`; Dolby Atmos as native `.eac3`; CD FLAC `.flac`; AAC 320 / 96 |
+| Apple Music | `Hi-Res`, `Lossless`, `High` | `atmos`, `hi_res`, `lossless`, `high` | Playback `.m4a` MP4/fMP4 wrapper; Lossless ALAC 16-bit, High AAC 256; Atmos E-AC-3 only on Hi-Res when the track has it |
+
+### 7.2 Native downloads
+
+Every cached response carries the real extension, `Content-Type` and
+`Content-Disposition: attachment; filename="qtide-<trackId>.<ext>"`, so every app saves one file
+with the correct suffix.
+
+- **Deezer / Qobuz / Tidal:** downloads and streams are the same native file: `.flac` for FLAC
+  and Hi-Res (Tidal DASH is converted on the phone while streaming), `.eac3` for Tidal Dolby
+  Atmos, `.m4a` for AAC, `.mp3` for MP3.
+- **Apple Music:** BitChord and Mochy downloads and all playback get the seekable MP4/fMP4
+  wrapper (`.m4a`, `audio/mp4`); an explicit LastWave download (`X-LW-Intent: download` or
+  `LastWave-Downloader` user agent) gets `.eac3` (`audio/eac3`) for Atmos or `.alac`
+  (`audio/mp4`) for ALAC.
+- 30-second previews are never played or saved; a preview response fails the job with
+  `preview`.
+
+### 7.3 Explicit / clean versions
+
+Search keeps both explicit and clean editions of a track. **Settings → General → Explicit /
+clean versions** sets which one is listed first: **Explicit first** (default), **Clean first**
+or **No preference**. Typing a hint in the query (`explicit`, `clean`, `sansürsüz`, `sansürlü`,
+`uncensored`) wins over the setting. Markers such as `(Explicit)`, `[Explicit]`, `(Clean)`,
+`(Edited)`, `(Censored)`, `(Radio Edit)` and `- Explicit` / `- Clean Version` are recognised,
+and twins (same title, main artist and duration ±2 s, or the same ISRC) are kept as separate
+rows.
+
+### 7.4 LAN sharing and idle auto-stop
+
+- **Settings → Server → LAN sharing** is **off by default**. Turning it on restarts the server
+  on `0.0.0.0`; turning it off returns it to `127.0.0.1`. The `Host` header must be a loopback
+  name (`127.0.0.1`, `localhost`) or this device's own LAN IPv4 address; anything else gets
+  `400 bad_host`.
+- With LAN sharing on, Home shows the LAN address (e.g. `192.168.1.20:8765`) and a copy button.
+  Replace `127.0.0.1:8765` in the Mochy, BitChord and LastWave links with that address; the
+  path, `/bc/`, `/lw/` prefixes and service slug are unchanged. Desktop BitChord and LastWave
+  on the same network can search, play and download.
+- **Security warning:** LAN links include your `pathKey`. Anyone on the same network who has
+  the link can stream through this phone. Enable LAN sharing only on networks you trust; keep
+  it off on public Wi-Fi.
+- **Stop server when idle:** while LAN sharing is on, the server stops itself and removes the
+  notification after **30 minutes** without requests. Choose 5 / 10 / 15 / 30 / 60 minutes or
+  **Never** under **Settings → Server → Stop server when idle**. Active requests, transfers,
+  downloads and the wake lock keep it running, and each new request resets the timer. When LAN
+  sharing is off this setting does nothing and the server stays up until you stop it.
+
+## 8. Post-install checklist
+
+- [ ] Qtide is open, Home shows **Server running** for `127.0.0.1:8765` (or the LAN address
+      when LAN sharing is on)
 - [ ] The notification shows "Qtide is running"
 - [ ] Deezer / Qobuz / Tidal / Apple Music accounts show as connected
 - [ ] **Allow HTTP** is on in Mochy
@@ -194,6 +268,10 @@ request returns 401/200.
       **Qtide Apple Music**)
 - [ ] Addons are added in BitChord and LastWave
 - [ ] Search + play + seeking work on every service
-- [ ] Download works in BitChord
+- [ ] Download works in BitChord (and from LastWave
+      [with a download intent](#72-native-downloads))
+- [ ] Explicit / clean ordering matches **Settings → General → Explicit / clean versions**
+- [ ] If LAN sharing is on: links use the LAN address, desktop BitChord/LastWave work, and
+      **Stop server when idle** is set as you want
 - [ ] Diagnostics → **Copy report** (copy icon in the Results header) can produce a report for
       support when needed

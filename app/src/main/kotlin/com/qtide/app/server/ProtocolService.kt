@@ -39,6 +39,10 @@ class ProtocolService(
     private val explicitPolicy: () -> ExplicitPolicy = { ExplicitPolicy.DEFAULT },
     /** Session-scoped counters shown on Home and Diagnostics; updated from the request hooks. */
     private val stats: ServerStats? = null,
+    /** Bind address: `127.0.0.1` normally, `0.0.0.0` while LAN sharing is enabled (Host still validated). */
+    private val bindHost: String = "127.0.0.1",
+    /** Diagnostic lines for cache fills (served codec/label/bytes or failure), goes to the app log. */
+    private val fillLogger: ((String) -> Unit)? = null,
 ) {
     private val addonAuth = BitChordAddonAuth(httpClient)
 
@@ -53,6 +57,7 @@ class ProtocolService(
         bitChordAuthVerifier = { req -> addonAuth.verify(req) },
         bitchordAuthEnabledLive = bitchordAuthEnabled,
         explicitPolicy = explicitPolicy,
+        fillLogger = fillLogger,
     )
 
     @Volatile
@@ -60,7 +65,10 @@ class ProtocolService(
 
     val isRunning: Boolean get() = server?.isRunning == true
 
-    /** Binds 127.0.0.1:[port] and starts accepting; throws BindException when the port is taken. */
+    /** True while a cache download/decrypt job is still running (idle auto-stop must wait for it). */
+    fun hasActiveDownloads(): Boolean = jobs.hasActiveJobs()
+
+    /** Binds [bindHost]:[port] and starts accepting; throws BindException when the port is taken. */
     @Throws(IOException::class)
     @Synchronized
     fun start() {
@@ -86,7 +94,7 @@ class ProtocolService(
             }
         }
         val s = LoopbackHttpServer(
-            host = "127.0.0.1",
+            host = bindHost,
             port = port,
             handler = { req ->
                 onRequestStarted()

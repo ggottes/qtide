@@ -97,7 +97,8 @@
         var asset = assets[a];
         if (!asset || typeof asset.name !== 'string') continue;
         var key = asset.name.indexOf('universal') >= 0 ? 'universal'
-          : asset.name.indexOf('arm64') >= 0 ? 'arm64' : '';
+          : asset.name.indexOf('arm64') >= 0 ? 'arm64'
+          : asset.name.indexOf('x86_64') >= 0 ? 'x86_64' : '';
         if (!key) continue;
         var size = formatBytes(asset.size);
         if (!size) continue;

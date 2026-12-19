@@ -104,6 +104,7 @@ import com.qtide.app.util.CommunityLinks
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import com.qtide.core.server.ServerStatsSnapshot
+import com.qtide.core.util.LocalHosts
 
 private const val DASH = "\u2014"
 
@@ -180,7 +181,15 @@ fun HomeScreen(
     }
 
     val server = state.server
-    val address = "127.0.0.1:${(server as? ServerState.Running)?.port ?: LinkFactory.DEFAULT_PORT}"
+    val lanEnabled = remember(settingsRevision) { viewModel.settings.lanSharingEnabled }
+    val lanIp = remember(settingsRevision, lanEnabled) { if (lanEnabled) LocalHosts.lanIpv4() else null }
+    val port = (server as? ServerState.Running)?.port ?: LinkFactory.DEFAULT_PORT
+    val address = if (lanIp != null) "$lanIp:$port" else "127.0.0.1:$port"
+    val lanNotice = when {
+        !lanEnabled -> null
+        lanIp == null -> stringResource(R.string.home_lan_no_network)
+        else -> stringResource(R.string.home_lan_warning)
+    }
     val selectedTargets = TargetApp.entries.filter { it in state.selectedTargets }
     val connected = ServiceUiOrder.filter {
         val account = state.accounts[it]
@@ -232,6 +241,7 @@ fun HomeScreen(
                 ServerHero(
                     server = server,
                     address = address,
+                    lanNotice = lanNotice,
                     selectedTargets = selectedTargets,
                     stats = stats,
                     onCopyAddress = { copyAction.copy(address, address) },
@@ -301,6 +311,7 @@ fun HomeScreen(
 private fun ServerHero(
     server: ServerState,
     address: String,
+    lanNotice: String?,
     selectedTargets: List<TargetApp>,
     stats: ServerStatsSnapshot,
     onCopyAddress: () -> Unit,
@@ -346,6 +357,15 @@ private fun ServerHero(
         }
 
         IpChip(address = address, running = running, onClick = onCopyAddress)
+
+        if (lanNotice != null) {
+            Text(
+                text = lanNotice,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
 
         if (selectedTargets.isNotEmpty()) {
             TargetTiles(targets = selectedTargets, running = running)

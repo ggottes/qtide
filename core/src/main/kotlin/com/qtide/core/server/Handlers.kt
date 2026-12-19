@@ -48,8 +48,23 @@ class Handlers(
     private val proxy: UpstreamProxy = UpstreamProxy(httpClient),
     /** Live explicit/clean ordering policy from the app (Settings → General). */
     private val explicitPolicy: () -> ExplicitPolicy = { ExplicitPolicy.DEFAULT },
+    /** Receives one diagnostic line per cache fill (served format/codec/bytes, failures). */
+    private val fillLogger: ((String) -> Unit)? = null,
 ) {
     private val prefix = "/$pathKey/"
+
+    /**
+     * Authority used for absolute media URLs: the request's validated `Host` header (loopback
+     * when LAN sharing is off, the LAN IP:port the client used when it is on), falling back to
+     * loopback for direct handler calls in tests. Never trusts a malformed Host value.
+     */
+    private fun requestBase(req: HttpRequest): String {
+        val raw = req.header("Host")?.trim()?.lowercase().orEmpty()
+        val safe = raw.isNotEmpty() && raw.length <= 80 &&
+            raw.none { it.isWhitespace() || it == '/' || it == '\\' || it == '@' || it == '?' || it == '#' }
+        val authority = if (safe) raw else "127.0.0.1:$port"
+        return "http://$authority"
+    }
 
     fun health(): HttpResponse = json(200, CombinedJson.healthResponse(version))
 
@@ -143,6 +158,7 @@ class Handlers(
         if (trackId.isEmpty() || trackId.length > MAX_TRACK_ID || trackId.contains('/')) {
             return HttpResponse.error(400, "bad_request")
         }
+        val base = requestBase(req)
         val qualityRaw = req.queryParam("quality")
         val quality = Quality.parse(service, qualityRaw)
         val atmosWanted = if (lastWave) {
@@ -178,7 +194,7 @@ class Handlers(
                     meta = resolved.meta,
                     nativeFile = nativeFile,
                 )
-                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}." +
+                url = "$base${prefix}audio/${grant.token}." +
                     mediaExtension(resolved.meta)
             }
             is ResolvedStream.Proxy -> {
@@ -195,7 +211,7 @@ class Handlers(
                     meta = resolved.meta,
                     nativeFile = nativeFile,
                 )
-                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}." +
+                url = "$base${prefix}audio/${grant.token}." +
                     mediaExtension(resolved.meta)
             }
             is ResolvedStream.Dash -> {
@@ -213,7 +229,7 @@ class Handlers(
                 // (`/audio/<token>/d/<index>`) instead of the upstream CDN; client add-ons
                 // block unknown/signed CDN hosts on adaptive streams. If a manifest cannot be
                 // rewritten, keep serving it unchanged (previous behaviour).
-                val localBase = "http://127.0.0.1:$port${prefix}audio/${issued.token}"
+                val localBase = "$base${prefix}audio/${issued.token}"
                 val rewritten = try {
                     DashProxy.rewrite(resolved.xml, localBase)
                 } catch (_: Exception) {
@@ -224,7 +240,7 @@ class Handlers(
                 } else {
                     issued
                 }
-                url = "http://127.0.0.1:$port${prefix}audio/${issued.token}.mpd"
+                url = "$base${prefix}audio/${issued.token}.mpd"
             }
         }
         return json(200, CombinedJson.streamResponse(url, meta), NO_STORE)
@@ -290,7 +306,7 @@ class Handlers(
                 null
             }
             val dash = fresh as? ResolvedStream.Dash
-            val localBase = "http://127.0.0.1:$port${prefix}audio/${grant.token}"
+            val localBase = "${requestBase(req)}${prefix}audio/${grant.token}"
             val rewritten = if (dash == null) null else try {
                 DashProxy.rewrite(dash.xml, localBase)
             } catch (_: Exception) {
@@ -316,6 +332,7 @@ class Handlers(
             val metaSpec = grant.meta
             val readyFile = File(cache.dir, "$key.part.ready")
             val outcome = jobs.ensure(key) {
+                val fillStartedAt = System.currentTimeMillis()
                 try {
                     // Prefer the streaming fill (Deezer/Apple): the file is written + decrypted
                     // straight into the cache `.part` file, so big files never sit in the heap.
@@ -327,6 +344,7 @@ class Handlers(
                         nativeFile = grant.nativeFile,
                     )
                     if (streamed != null) {
+                        val partBytes = runCatching { cache.partFile(key).length() }.getOrDefault(0L)
                         cache.storeFromPart(
                             key = key,
                             service = grant.service,
@@ -338,6 +356,11 @@ class Handlers(
                             bitDepth = streamed.bitDepth ?: metaSpec?.bitDepth,
                             bitrate = streamed.bitrate ?: metaSpec?.bitrate,
                             label = streamed.label ?: metaSpec?.quality,
+                        )
+                        logFill(
+                            backend, grant, fillStartedAt,
+                            "file codec=${streamed.codec ?: "?"} mime=${streamed.mime} " +
+                                "label=${streamed.label ?: metaSpec?.quality ?: "?"} bytes=$partBytes",
                         )
                         return@ensure
                     }
@@ -356,6 +379,11 @@ class Handlers(
                             bitrate = detailed.bitrate ?: metaSpec?.bitrate,
                             label = detailed.label ?: metaSpec?.quality,
                         )
+                        logFill(
+                            backend, grant, fillStartedAt,
+                            "blob codec=${detailed.codec ?: "?"} mime=${detailed.mime} " +
+                                "label=${detailed.label ?: "?"} bytes=${detailed.bytes.size}",
+                        )
                     } else {
                         val bytes = backend.cachedBytes(grant.trackId, grant.quality)
                             ?: throw IOException("no cached bytes for ${grant.service.slug}")
@@ -372,7 +400,17 @@ class Handlers(
                             bitrate = metaSpec?.bitrate,
                             label = metaSpec?.quality,
                         )
+                        logFill(
+                            backend, grant, fillStartedAt,
+                            "bytes label=${metaSpec?.quality ?: "?"} bytes=${bytes.size}",
+                        )
                     }
+                } catch (e: Exception) {
+                    logFill(
+                        backend, grant, fillStartedAt,
+                        "failed ${e.javaClass.simpleName}: ${e.message ?: ""}".trim(),
+                    )
+                    throw e
                 } finally {
                     runCatching { readyFile.delete() }
                     runCatching { File(readyFile.path + ".tmp").delete() }
@@ -428,6 +466,16 @@ class Handlers(
         }
         val contentType = meta.mime.ifBlank { grant.contentType ?: "application/octet-stream" }
         return RangeResponder.respond(req, file, meta.sizeBytes, contentType, audioHeaders(grant, meta.codec, contentType))
+    }
+
+    /** One non-secret diagnostic line per cache fill, tagged with the backend's own note. */
+    private fun logFill(backend: ServiceBackend, grant: MediaGrant, startedAt: Long, result: String) {
+        val log = fillLogger ?: return
+        val ms = System.currentTimeMillis() - startedAt
+        val note = runCatching { backend.fillNote() }.getOrNull()?.takeIf { it.isNotBlank() }
+        val line = "cache ${grant.service.slug} track=${grant.trackId} quality=${grant.quality.name.lowercase()} " +
+            "$result ${ms}ms" + if (note != null) " — $note" else ""
+        runCatching { log(line) }
     }
 
     private fun awaitReadyTotal(readyFile: File, job: DownloadJobs.Job, timeoutMs: Long): Long? {

@@ -172,6 +172,9 @@ class DownloadJobs(
 
     fun activeCount(): Int = executor.activeCount
 
+    /** True while any download/decrypt job is queued or running (idle auto-stop keeps the server alive). */
+    fun hasActiveJobs(): Boolean = jobs.isNotEmpty() || executor.activeCount > 0
+
     fun queueSize(): Int = executor.queue.size
 
     fun isShutdown(): Boolean = executor.isShutdown

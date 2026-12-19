@@ -398,6 +398,9 @@ fun SettingsServerPage(
     val serverBoot = remember(revision) { settings.serverBoot }
     val logToFile = remember(revision) { settings.logToFile }
     val bitchordAuth = remember(revision) { settings.bitchordAuthEnabled }
+    val lanSharing = remember(revision) { settings.lanSharingEnabled }
+    val idleMinutes = remember(revision) { settings.idleAutoStopMinutes }
+    var idleOpen by rememberSaveable { mutableStateOf(false) }
 
     SettingsSubPage(title = stringResource(R.string.settings_server_section), onBack = onBack) {
         SectionHeader(title = stringResource(R.string.settings_server_section))
@@ -436,13 +439,66 @@ fun SettingsServerPage(
 
         SectionHeader(title = stringResource(R.string.settings_advanced_section))
         SwitchRow(
+            title = stringResource(R.string.settings_lan_sharing),
+            supporting = stringResource(R.string.settings_lan_sharing_note),
+            checked = lanSharing,
+            onCheckedChange = { enabled ->
+                settings.lanSharingEnabled = enabled
+                // Bind host and accepted Host names change with this switch: rebind now.
+                ServerController.restartIfActive(context)
+            },
+        )
+        QtideDivider()
+        SettingRow(
+            title = stringResource(R.string.settings_idle_auto_stop),
+            supporting = stringResource(R.string.settings_idle_auto_stop_note),
+            trailingText = idleAutoStopLabel(idleMinutes),
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = { idleOpen = true },
+        )
+        QtideDivider()
+        SwitchRow(
             title = stringResource(R.string.settings_bitchord_auth),
             supporting = stringResource(R.string.settings_bitchord_auth_note),
             checked = bitchordAuth,
             onCheckedChange = { settings.bitchordAuthEnabled = it },
         )
     }
+
+    if (idleOpen) {
+        AlertDialog(
+            onDismissRequest = { idleOpen = false },
+            title = { Text(stringResource(R.string.settings_idle_auto_stop)) },
+            text = {
+                Column(modifier = Modifier.selectableGroup()) {
+                    SettingsStore.IDLE_AUTO_STOP_OPTIONS.forEach { minutes ->
+                        LanguageOption(
+                            label = idleAutoStopLabel(minutes),
+                            selected = idleMinutes == minutes,
+                            onClick = {
+                                settings.idleAutoStopMinutes = minutes
+                                idleOpen = false
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { idleOpen = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
+
+@Composable
+private fun idleAutoStopLabel(minutes: Int): String =
+    if (minutes <= 0) {
+        stringResource(R.string.settings_idle_never)
+    } else {
+        stringResource(R.string.settings_idle_minutes, minutes)
+    }
 
 /** "Data" page: cache usage and limits, clear cache, backup, privacy note. */
 @OptIn(ExperimentalMaterial3Api::class)

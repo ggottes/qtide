@@ -10,6 +10,11 @@
 ### Server off / "Server stopped"
 - Tap **Start server** on the server card on Home. The notification should show "Qtide is
   running".
+- With **LAN sharing** on, the server stops by itself after the **Stop server when idle** timeout
+  (default 30 minutes) and the notification disappears: just start it again or open the track
+  (active requests, transfers, downloads and the wake lock keep it running, and each new
+  request resets the timer). Set it to **Never** under **Settings → Server → Stop server when
+  idle** if you want it always on; the setting only applies while LAN sharing is on.
 - Make sure **Settings → Server → Start when the app opens** is on. If the server does not
   start by itself after a phone restart (experimental feature), opening Qtide once is enough.
 - If battery optimization restricts Qtide: **Settings → About → Show setup wizard again** →
@@ -21,13 +26,31 @@
 - If the connection drops during long background playback: open Qtide and check that the server
   is **Running**; restart the track.
 
+### LAN sharing: desktop BitChord / LastWave cannot connect
+- Turn on **Settings → Server → LAN sharing**. The server restarts, binds `0.0.0.0` and Home
+  shows the LAN address (e.g. `192.168.1.20:8765`); links built while it is off use
+  `127.0.0.1:8765`, which only works on the phone itself. Copy the links again with LAN sharing
+  already on, or replace `127.0.0.1:8765` with the address shown on Home (the `/<K>/`, `/bc/`
+  and `/lw/` parts stay the same).
+- The other device must be on the same Wi‑Fi/Ethernet network (guest Wi‑Fi and AP/client
+  isolation block device-to-device traffic), and the phone's IP must match the address shown on
+  Home — after reconnecting to Wi‑Fi re-copy the link.
+- A request with another `Host` header (a different hostname, IP or port) is rejected with
+  `400 bad_host`; requests carrying a wrong or old `<K>` get `404`.
+- The address disappears or the server stopped: the idle auto-stop (30 minutes by default) may
+  have stopped the server. Start it again from Home; active playback/downloads keep it alive.
+- Home shows a warning when LAN sharing is on: links include the `pathKey`, so anyone on the
+  same network who has the link can stream through this phone. Keep LAN sharing off on public
+  networks and turn it off when you no longer need it.
+
 ### Mochy module does not open / "could not connect"
 1. Is Qtide open and the server **Running**?
 2. Is Mochy → **Settings → Security & privacy → Allow HTTP** on? (If off, Mochy cannot connect
    to `http://127.0.0.1:8765/...`.)
 3. Is the link correct? It must look like `http://127.0.0.1:8765/<K>/deezer` and end with
-   `/deezer`, `/qobuz`, `/tidal` or `/apple`. Open Qtide's **Add-ons** tab, expand the service
-   and copy the **Mochy link** box.
+   `/deezer`, `/qobuz`, `/tidal` or `/apple` (with LAN sharing on, `http://<lan-ip>:8765/<K>/deezer`;
+   Mochy on the same phone keeps working with the LAN address too). Open Qtide's **Add-ons**
+   tab, expand the service and copy the **Mochy link** box.
 4. Check Diagnostics → the relevant service tests (search/stream/Range) and the **Recent
    errors** list.
 
@@ -36,7 +59,8 @@
   `tidal` and `apple`). The Mochy link (`.../<K>/deezer`) and the BitChord link
   (`.../<K>/bc/deezer`) are different and will not work in LastWave.
 - On Android use **Provider Modules → Addon URL → Test connection**; on desktop use
-  **Settings → Sources → Add addon**.
+  **Settings → Sources → Add addon**. Desktop LastWave needs LAN sharing on and the LAN address
+  in the link (see [LAN sharing](#lan-sharing-desktop-bitchord--lastwave-cannot-connect)).
 - LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is
   **Running** and copy the link again (see [Unknown pathKey / 404](#unknown-pathkey--404)).
 
@@ -164,15 +188,58 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 
 ### BitChord search finds nothing / does not play
 - Is the BitChord link in the form `.../<K>/bc/deezer`? (The Mochy link is `.../<K>/deezer`;
-  the BitChord addon does not work without `/bc`.)
+  the BitChord addon does not work without `/bc`.) With LAN sharing on and BitChord on a
+  desktop, the link must use the phone's LAN address instead of `127.0.0.1:8765` (see
+  [LAN sharing](#lan-sharing-desktop-bitchord--lastwave-cannot-connect)).
 - Is the server **Running**? An old `.../bc/...` link stops working when `pathKey` changes; add
   it again from the **Add-ons** tab.
+
+### Quality stays low / "Upgrading quality" disappears without an upgrade
+- Qtide serves the real format the service grants. Open **Logs** and find the fill line
+  `cache <service> track=<id> quality=…` (written once per cache fill):
+  - `file codec=flac mime=audio/flac label=CD · FLAC bytes=…` means Qtide delivered FLAC.
+    If BitChord still does not upgrade, the client's audition rejected it (length, decoder MIME
+    or buffer coverage); the BitChord log line `upgrade dropped before it was heard:` or
+    `upgrade timeout for … waitingFor=…` says which check failed.
+  - `file codec=mp3 … label=MP3 320`, `blob …` or a note like `the licence granted FLAC but
+    the file is MP3 320`: the service itself granted a lower format or served different bytes.
+    Qtide labels the result honestly (label, MIME, extension) instead of faking FLAC; there is
+    nothing to upgrade to for that account, region or track.
+  - `failed ServiceException: stream_unavailable` / `upstream_error` and a note like
+    `Deezer refused a full file: …`: the licence call refused every step (plan, region or
+    rights); the note carries the non-secret reason.
+- A track shorter than about 12 seconds cannot fill the client's 12-second upgrade prebuffer,
+  and a very slow connection can miss BitChord's 25-second audition window.
+- The replacement's duration must be within BitChord's length tolerance of the track being
+  played; a different master or cut is rejected by the client on purpose.
+
+### Explicit or clean version is listed first (or missing)
+- Search keeps both editions and orders them by **Settings → General → Explicit / clean
+  versions**: **Explicit first** (default), **Clean first** or **No preference**.
+- Typing `explicit`, `clean`, `sansürsüz`, `sansürlü` or `uncensored` in the search query
+  overrides the setting for that search. Markers like `(Explicit)`, `(Clean)`, `(Edited)`,
+  `(Censored)`, `(Radio Edit)`, `- Explicit` and `- Clean Version` are stripped from the
+  upstream query and from the title comparison.
+- Explicit and clean twins are matched by title, main artist and duration ±2 s (or a shared
+  ISRC); if a service returns an edition with a different title or no edition marker, only
+  that edition exists in the results.
 
 ### Download fails
 - Check the internet connection; the operation is retried automatically once. If disk space is
   low, free some up; **Settings → Data → Clear cache** makes room.
 - Deezer downloads keep memory usage low even for big FLAC files; if the operation cannot finish
   in 120 seconds it returns "busy" (503) and can be retried afterwards.
+
+### Downloaded file has the wrong extension or format
+- Every cached file is served with the real extension and `Content-Type`:
+  `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH is assembled into one native FLAC),
+  `.eac3` for Tidal and LastWave-download Apple Dolby Atmos, `.alac` for LastWave-download Apple
+  ALAC, `.m4a` for AAC / Apple playback, `.mp3` for MP3.
+- Apple Music playback (and BitChord/Mochy downloads) use the seekable MP4/fMP4 `.m4a`
+  wrapper; only an explicit LastWave download (`X-LW-Intent: download` or
+  `LastWave-Downloader` user agent) receives native `.eac3` / `.alac`.
+- A FLAC request that arrives as MP3 bytes is reported and saved as MP3 (`.mp3`), never as a
+  broken `.flac`; the `cache …` line in **Logs** shows what was delivered.
 
 ## Playback and performance
 
@@ -222,9 +289,17 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
   round buttons above the list open the selected target apps, and the target choice is
   persistent.
 - Other settings live on their own pages: **Settings → General** (theme, dynamic color,
-  language, updates), **Settings → Server** (start switches, Diagnostics, Logs, log file,
-  BitChord authentication), **Settings → Data** (cache, backup, privacy note) and
-  **Settings → About** (help, donate, GitHub, setup wizard, version).
+  language, updates, explicit/clean versions), **Settings → Server** (start switches, LAN
+  sharing, stop server when idle, Diagnostics, Logs, log file, BitChord authentication),
+  **Settings → Data** (cache, backup, privacy note) and **Settings → About** (help, donate,
+  GitHub, setup wizard, version).
+- **Home update card:** when a new version is available it shows **Download**, **Cancel**,
+  **Install**, **Details** and **Later**. **Later** hides that version until a newer release
+  appears; a finished download keeps **Install** visible. If **Install** asks for permission,
+  allow installing unknown apps for Qtide and return to the card.
+- **Discord:** the **Discord community** row on Home opens
+  [discord.gg/5W4s4s4f8m](https://discord.gg/5W4s4s4f8m); the site and docs footers link it
+  too.
 
 ## General
 

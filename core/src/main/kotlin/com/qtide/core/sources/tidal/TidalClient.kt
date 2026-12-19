@@ -448,6 +448,8 @@ class TidalClient(
         val picked = resolveFound(trackId, quality, atmosWanted) ?: return null
         val xml = picked.xml ?: return null
         val meta = streamMetaFor(picked)
+        // Only `representations` is used below (its init/media URLs are the upstream ones), so
+        // the local base passed to rewrite never reaches a client or a request.
         val rewritten = DashProxy.rewrite(xml, "http://127.0.0.1") ?: throw ServiceException("upstream_error", 502)
         val rep = pickDashRepresentation(rewritten.representations, meta.codec)
             ?: throw ServiceException("upstream_error", 502)

@@ -16,8 +16,8 @@ android {
         applicationId = "com.qtide.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 14
-        versionName = "1.4.4"
+        versionCode = 15
+        versionName = "1.4.5"
 
         // Embedded Python (Chaquopy) for the Apple Music backend. Python 3.12+ ships
         // 64-bit native libraries only, so the app no longer builds for armeabi-v7a/x86.
@@ -57,10 +57,24 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 code shrinking + resource shrinking keep the three release APKs under 50 MB.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             if (keystoreProps.getProperty("storeFile") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+    }
+
+    packaging {
+        // Compress bundled native libs (Python, crypto, okhttp) inside the APK; Android extracts
+        // them on install. Cuts the download size by roughly a third.
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 
@@ -103,6 +117,10 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         buildPython(buildPythonPath)
+        // Ship .py source instead of bytecode for app Python: smaller APK and no src pyc duplication.
+        pyc {
+            src = false
+        }
         pip {
             install("cryptography>=41.0")
             install("httpx[http2]>=0.27")
@@ -123,7 +141,6 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.browser)
 

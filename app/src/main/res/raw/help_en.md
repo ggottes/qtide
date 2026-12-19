@@ -7,8 +7,14 @@
 ### Server keeps stopping
 - Tap **Start server** on Home. The notification should show "Qtide is running".
 - Make sure **Settings → Server → Start when the app opens** is on.
+- With **LAN sharing** on, the server stops itself after the **Stop server when idle** timeout (default 30 minutes) and the notification is removed; start it again from Home or let a new request arrive. Set it to **Never** if you want it always on. Active requests, transfers, downloads and the wake lock keep it running.
 - If battery optimization restricts Qtide: **Settings → About → Show setup wizard again** → repeat **Open battery settings** on the Permissions step, or System Settings → Battery → Qtide → Unrestricted.
 - If the connection drops during long background playback, open Qtide and check that the server is **Running**; restart the track.
+
+### LAN sharing: desktop BitChord / LastWave cannot connect
+- Turn on **Settings → Server → LAN sharing**. The server restarts on `0.0.0.0` and Home shows this device's LAN address (e.g. `192.168.1.20:8765`). Links copied while it was off use `127.0.0.1:8765`, which only works on the phone itself.
+- Copy the links again with LAN sharing on, or replace `127.0.0.1:8765` with the address on Home; the `/<K>/`, `/bc/` and `/lw/` parts stay the same. Both devices must be on the same Wi‑Fi/Ethernet network; re-copy after the phone reconnects.
+- Requests with another `Host` header get `400 bad_host`. LAN links contain your `pathKey`: anyone on the same network who has the link can stream through this phone. Keep LAN sharing off on public Wi‑Fi.
 
 ### Unknown path key / 404
 - The path key in the link may have changed while copying, or app data may have been cleared (`pathKey` is regenerated after a reinstall).
@@ -45,7 +51,7 @@
 
 ### Mochy does not connect
 - Mochy → **Settings → Security & privacy → Allow HTTP** must be on.
-- In Qtide's **Add-ons** tab select **Mochy** and copy the link: `http://127.0.0.1:8765/<K>/deezer` (also `/qobuz` and `/tidal`).
+- In Qtide's **Add-ons** tab select **Mochy** and copy the link: `http://127.0.0.1:8765/<K>/deezer` (also `/qobuz`, `/tidal` and `/apple`). With LAN sharing on, the LAN address shown on Home works the same way.
 - Add it in Mochy → **Settings → Modules → Add a module**.
 
 ### BitChord does not connect
@@ -53,11 +59,25 @@
 - Add it in BitChord → **Settings → Sources → Add an addon**. The link does not work without `/bc`.
 
 ### LastWave does not connect
-- LastWave uses the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz` and `tidal`). Mochy and BitChord links will not work in LastWave.
+- LastWave uses the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`, `tidal` and `apple`). Mochy and BitChord links will not work in LastWave.
 - In the **Add-ons** tab select **LastWave** and copy the service link.
 - **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → paste the link.
-- **Desktop:** LastWave → **Settings → Sources → Add addon** → paste the link.
+- **Desktop:** LastWave → **Settings → Sources → Add addon** → paste the link; turn on LAN sharing first and use the LAN address shown on Home.
 - LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is **Running** and copy the link again.
+
+### Downloaded file has the wrong extension or format
+- Every cached file is served with its real extension and `Content-Type`: `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH becomes one native FLAC), `.eac3` for Tidal and LastWave-download Apple Dolby Atmos, `.alac` for LastWave-download Apple ALAC, `.m4a` for AAC / Apple playback, `.mp3` for MP3.
+- Apple Music playback and BitChord/Mochy downloads get the seekable MP4/fMP4 `.m4a` wrapper; only an explicit LastWave download (`X-LW-Intent: download` or `LastWave-Downloader` user agent) gets native `.eac3` / `.alac`.
+- If Deezer grants MP3 instead of FLAC, the file is labelled and saved as `.mp3`, never as a broken `.flac`.
+
+### Quality stays low / "Upgrading quality" disappears without an upgrade
+- Open **Logs** and find the `cache <service> track=<id> quality=…` fill line: `file codec=flac … label=CD · FLAC bytes=…` means Qtide delivered FLAC; a `mp3` line or a note like `the licence granted FLAC but the file is MP3 320` means the service itself granted a lower format (plan, region or rights) and Qtide labelled it honestly.
+- If the fill line says FLAC but BitChord still does not upgrade, BitChord's own log (`upgrade dropped before it was heard` / `upgrade timeout`) shows which audition check failed (duration tolerance, decoder MIME or buffer coverage).
+- A track shorter than about 12 seconds cannot fill the 12-second upgrade prebuffer.
+
+### Explicit or clean version is listed first (or missing)
+- **Settings → General → Explicit / clean versions** sets the order: **Explicit first** (default), **Clean first** or **No preference**. Both editions stay in the results.
+- Typing `explicit`, `clean`, `sansürsüz`, `sansürlü` or `uncensored` in the query overrides the setting for that search. Markers like `(Explicit)`, `(Clean)`, `(Edited)`, `(Censored)`, `(Radio Edit)`, `- Explicit` and `- Clean Version` are recognised.
 
 ### An app shows as "Not installed"
 - Tap **Scan again**; the list also rescans when you return from the system settings. Qtide only checks the Mochy, BitChord and LastWave package names.

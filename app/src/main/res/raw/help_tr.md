@@ -7,8 +7,14 @@
 ### Sunucu sürekli duruyor
 - Ana Sayfa'da **Sunucuyu başlat**'a dokun. Bildirimde "Qtide çalışıyor" yazmalı.
 - **Ayarlar → Sunucu → Uygulama açılınca başlat** seçeneğinin açık olduğundan emin ol.
+- **LAN paylaşımı** açıkken sunucu **Boşta kalınca sunucuyu durdur** süresi dolunca (varsayılan 30 dakika) kendini durdurur ve bildirim kaldırılır; Ana Sayfa'dan yeniden başlat ya da yeni bir istek gelmesini bekle. Hep açık kalmasını istiyorsan süreyi **Asla** yap. Aktif istekler, aktarımlar, indirmeler ve wake lock sunucuyu çalışır tutar.
 - Pil optimizasyonu Qtide'ı kısıtlıyorsa: **Ayarlar → Hakkında → Kurulum sihirbazını yeniden göster** → İzinler adımında **Pil ayarlarını aç** adımını yinele ya da Sistem Ayarları → Pil → Qtide → Kısıtlanmamış seç.
 - Uzun arka plan oynatımında bağlantı kopuyorsa Qtide'ı açıp sunucunun **Çalışıyor** olduğunu kontrol et ve parçayı yeniden başlat.
+
+### LAN paylaşımı: masaüstü BitChord / LastWave bağlanamıyor
+- **Ayarlar → Sunucu → LAN paylaşımı** seçeneğini aç. Sunucu `0.0.0.0` üzerinde yeniden başlar ve Ana Sayfa bu cihazın LAN adresini gösterir (ör. `192.168.1.20:8765`). Kapalıyken kopyalanan linkler `127.0.0.1:8765` kullanır ve yalnızca telefonda çalışır.
+- LAN paylaşımı açıkken linkleri yeniden kopyala ya da `127.0.0.1:8765` yerine Ana Sayfa'daki adresi yaz; `/<K>/`, `/bc/` ve `/lw/` kısımları değişmez. İki cihaz da aynı Wi‑Fi/Ethernet ağında olmalı; telefon ağa yeniden bağlanınca linki yeniden kopyala.
+- Başka bir `Host` başlığıyla gelen istekler `400 bad_host` alır. LAN linkleri `pathKey` içerir: aynı ağdaki linki bilen herkes bu cihaz üzerinden yayın yapabilir. Herkese açık Wi‑Fi'da LAN paylaşımını kapalı tut.
 
 ### Bilinmeyen path key / 404
 - Bağlantıyı kopyalarken path key değişmiş olabilir ya da uygulama verileri silinmiş olabilir (`pathKey`, yeniden yüklemeden sonra yeniden üretilir).
@@ -45,7 +51,7 @@
 
 ### Mochy bağlanmıyor
 - Mochy → **Settings → Security & privacy → Allow HTTP** açık olmalı.
-- Qtide'ın **Eklentiler** sekmesinde **Mochy**'yi seç ve bağlantıyı kopyala: `http://127.0.0.1:8765/<K>/deezer` (`/qobuz` ve `/tidal` için de aynı).
+- Qtide'ın **Eklentiler** sekmesinde **Mochy**'yi seç ve bağlantıyı kopyala: `http://127.0.0.1:8765/<K>/deezer` (`/qobuz`, `/tidal` ve `/apple` için de aynı). LAN paylaşımı açıkken Ana Sayfa'da gösterilen LAN adresi de aynı şekilde çalışır.
 - Mochy → **Settings → Modules → Add a module** bölümüne ekle.
 
 ### BitChord bağlanmıyor
@@ -53,11 +59,25 @@
 - BitChord → **Settings → Sources → Add an addon** bölümüne ekle. Bağlantı `/bc` olmadan çalışmaz.
 
 ### LastWave bağlanmıyor
-- LastWave `/lw/` önekini kullanır: `http://127.0.0.1:8765/<K>/lw/deezer` (`qobuz` ve `tidal` için de aynı). Mochy ve BitChord bağlantıları LastWave'de çalışmaz.
+- LastWave `/lw/` önekini kullanır: `http://127.0.0.1:8765/<K>/lw/deezer` (`qobuz`, `tidal` ve `apple` için de aynı). Mochy ve BitChord bağlantıları LastWave'de çalışmaz.
 - **Eklentiler** sekmesinde **LastWave**'i seç ve servis bağlantısını kopyala.
 - **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → bağlantıyı yapıştır.
-- **Masaüstü:** LastWave → **Settings → Sources → Add addon** → bağlantıyı yapıştır.
+- **Masaüstü:** LastWave → **Settings → Sources → Add addon** → bağlantıyı yapıştır; önce LAN paylaşımını aç ve Ana Sayfa'da gösterilen LAN adresini kullan.
 - LastWave loopback HTTP kabul eder; bağlantı yine de olmuyorsa Qtide sunucusunun **Çalışıyor** olduğunu kontrol et ve bağlantıyı yeniden kopyala.
+
+### İndirilen dosyanın uzantısı ya da biçimi yanlış
+- Önbellekteki her dosya gerçek uzantısı ve `Content-Type` değeriyle sunulur: Deezer/Qobuz/Tidal FLAC ve Hi-Res için `.flac` (Tidal DASH tek native FLAC olur), Tidal ve LastWave indirmelerindeki Apple Dolby Atmos için `.eac3`, LastWave indirmelerindeki Apple ALAC için `.alac`, AAC / Apple oynatma için `.m4a`, MP3 için `.mp3`.
+- Apple Music oynatma ve BitChord/Mochy indirmeleri aranabilir MP4/fMP4 `.m4a` zarfını alır; yalnızca açık LastWave indirmesi (`X-LW-Intent: download` veya `LastWave-Downloader` user agent) native `.eac3` / `.alac` alır.
+- Deezer FLAC yerine MP3 verirse dosya `.mp3` olarak etiketlenir ve kaydedilir, bozuk `.flac` olarak asla.
+
+### Kalite düşük kalıyor / "Kalite yükseltiliyor" yükseltmeden kayboluyor
+- **Loglar**'ı aç ve `cache <service> track=<id> quality=…` dolum satırını bul: `file codec=flac … label=CD · FLAC bytes=…` Qtide'ın FLAC verdiği anlamına gelir; `mp3` satırı ya da `the licence granted FLAC but the file is MP3 320` gibi bir not, servisin kendisinin daha düşük biçim verdiğini gösterir (plan, bölge ya da haklar); Qtide sonucu dürüstçe etiketler.
+- Dolum satırı FLAC diyorsa ama BitChord yine yükseltmiyorsa, BitChord'ın kendi logu (`upgrade dropped before it was heard` / `upgrade timeout`) hangi denetimin takıldığını söyler (süre toleransı, decoder MIME ya da tampon kapsaması).
+- Yaklaşık 12 saniyeden kısa parçalar 12 saniyelik yükseltme ön tamponunu dolduramaz.
+
+### Explicit ya da clean sürüm önce listeleniyor (ya da eksik)
+- **Ayarlar → Genel → Explicit / clean sürümler** sırayı belirler: **Explicit önce** (varsayılan), **Clean önce** ya da **Fark etmez**. İki sürüm de sonuçlarda kalır.
+- Arama sorgusuna `explicit`, `clean`, `sansürsüz`, `sansürlü` ya da `uncensored` yazmak o arama için ayarı geçersiz kılar. `(Explicit)`, `(Clean)`, `(Edited)`, `(Censored)`, `(Radio Edit)`, `- Explicit` ve `- Clean Version` gibi işaretler tanınır.
 
 ### Bir uygulama "Yüklü değil" görünüyor
 - **Yeniden tara**'ya dokun; sistem ayarlarından dönünce liste kendiliğinden de taranır. Qtide yalnızca Mochy, BitChord ve LastWave paket adlarını kontrol eder.

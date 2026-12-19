@@ -80,6 +80,19 @@ class LinkFactoryTest {
         assertEquals("http://127.0.0.1:9000/$key/lw/tidal", LinkFactory.lastwaveLink(key, Service.TIDAL, 9000))
     }
 
+    @Test
+    fun lanHostIsUsedWhenProvided() {
+        val lan = "192.168.1.50"
+        assertEquals("http://$lan:8765/$key/deezer", LinkFactory.mochyLink(key, Service.DEEZER, host = lan))
+        val links = LinkFactory.serviceLinks(key, Service.QOBUZ, host = lan)
+        assertEquals("http://$lan:8765/$key/qobuz", links.mochy)
+        assertEquals("http://$lan:8765/$key/bc/qobuz", links.bitchord)
+        assertEquals("http://$lan:8765/$key/lw/qobuz", links.lastwave)
+        assertEquals(links.bitchord, decodeAddonCode(links.shareCode))
+        // The default stays loopback (LAN sharing off).
+        assertEquals("http://127.0.0.1:8765/$key/qobuz", LinkFactory.mochyLink(key, Service.QOBUZ))
+    }
+
     private fun decodeAddonCode(raw: String): String {
         val trimmed = raw.trim()
         val blob = when {

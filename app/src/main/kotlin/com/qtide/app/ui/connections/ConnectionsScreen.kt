@@ -89,6 +89,7 @@ import com.qtide.app.ui.navigation.FloatingNavBar
 import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
+import com.qtide.core.util.LocalHosts
 
 /**
  * The Add-ons root tab (Mockup 1, phone 4): the selected target apps as round open buttons,
@@ -109,6 +110,11 @@ fun ConnectionsScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val settingsRevision by viewModel.settings.revision.collectAsStateWithLifecycle()
+    val lanEnabled = remember(settingsRevision) { viewModel.settings.lanSharingEnabled }
+    val lanHost = remember(settingsRevision, lanEnabled) {
+        if (lanEnabled) LocalHosts.lanIpv4() ?: LinkFactory.HOST else LinkFactory.HOST
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
     val topBarState = rememberTopAppBarState()
@@ -219,6 +225,7 @@ fun ConnectionsScreen(
                         targets = selectedTargets,
                         account = state.accounts[service] ?: AccountUiState.SignedOut,
                         pathKey = state.pathKey,
+                        host = lanHost,
                         serverRunning = serverRunning,
                         expanded = slug in openServices,
                         onToggle = {
@@ -310,6 +317,7 @@ private fun ServiceAccordion(
     targets: List<TargetApp>,
     account: AccountUiState,
     pathKey: String,
+    host: String,
     serverRunning: Boolean,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -328,7 +336,7 @@ private fun ServiceAccordion(
     val expandedState = stringResource(R.string.expandable_state_expanded)
     val collapsedState = stringResource(R.string.expandable_state_collapsed)
     val connected = account is AccountUiState.SignedIn || account is AccountUiState.Checking
-    val links = remember(pathKey, service) { LinkFactory.serviceLinks(pathKey, service) }
+    val links = remember(pathKey, service, host) { LinkFactory.serviceLinks(pathKey, service, host = host) }
     val linkCopiedMsg = stringResource(R.string.connections_link_copied, service.brandName)
     val shareCopiedMsg = stringResource(R.string.connections_share_code_copied, service.brandName)
     val shareLabel = stringResource(R.string.connections_bit_chord_code)

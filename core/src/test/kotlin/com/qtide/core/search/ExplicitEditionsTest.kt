@@ -28,6 +28,22 @@ class ExplicitEditionsTest {
         assertEquals(ExplicitEditions.Edition.CLEAN, ExplicitEditions.editionMarker("Song (Radio Edit)"))
         assertNull(ExplicitEditions.editionMarker("Song (Live)"))
         assertNull(ExplicitEditions.editionMarker("Song"))
+        // Real catalogue spellings beyond the bare word.
+        assertEquals(ExplicitEditions.Edition.EXPLICIT, ExplicitEditions.editionMarker("Song (Explicit Version)"))
+        assertEquals(ExplicitEditions.Edition.EXPLICIT, ExplicitEditions.editionMarker("Song [Explicit Content]"))
+        assertEquals(ExplicitEditions.Edition.EXPLICIT, ExplicitEditions.editionMarker("Song (Parental Advisory Explicit Content)"))
+        assertEquals(ExplicitEditions.Edition.EXPLICIT, ExplicitEditions.editionMarker("Song (Dirty Version)"))
+        assertEquals(ExplicitEditions.Edition.EXPLICIT, ExplicitEditions.editionMarker("Song - Explicit"))
+        assertEquals(ExplicitEditions.Edition.CLEAN, ExplicitEditions.editionMarker("Song (Clean Version)"))
+        assertEquals(ExplicitEditions.Edition.CLEAN, ExplicitEditions.editionMarker("Song [Clean Edit]"))
+        assertEquals(ExplicitEditions.Edition.CLEAN, ExplicitEditions.editionMarker("Song (Edited Version)"))
+        assertEquals(ExplicitEditions.Edition.CLEAN, ExplicitEditions.editionMarker("Song - Clean"))
+        assertEquals(ExplicitEditions.Edition.CLEAN, ExplicitEditions.editionMarker("Song - Clean Version"))
+        // Markers are stripped from the normalized twin title.
+        assertEquals("song", ExplicitEditions.normalizeTitle("Song (Explicit Version)"))
+        assertEquals("song", ExplicitEditions.normalizeTitle("Song - Clean Version"))
+        assertEquals("song", ExplicitEditions.normalizeTitle("Song [Parental Advisory]"))
+        assertEquals("song part 2", ExplicitEditions.normalizeTitle("Song - Part 2"))
 
         // A title marker wins over the row flag.
         assertEquals(ExplicitEditions.Edition.EXPLICIT, ExplicitEditions.editionOf(track("1", "Song [EXPLICIT]", explicit = false)))
@@ -52,6 +68,19 @@ class ExplicitEditionsTest {
         assertNull(ExplicitEditions.parseQuery("Song").prefer)
         // Hint-only query falls back to the original instead of becoming blank.
         assertEquals("explicit", ExplicitEditions.cleanQuery("explicit"))
+        // Bracketed / dash markers are whole units: no stray "Version)" token leaks upstream.
+        val bracketed = ExplicitEditions.parseQuery("Song (Explicit Version)")
+        assertEquals("Song", bracketed.cleaned)
+        assertEquals(ExplicitEditions.Edition.EXPLICIT, bracketed.prefer)
+        val cleanBracketed = ExplicitEditions.parseQuery("Song [Clean Version]")
+        assertEquals("Song", cleanBracketed.cleaned)
+        assertEquals(ExplicitEditions.Edition.CLEAN, cleanBracketed.prefer)
+        val dashedTitle = ExplicitEditions.parseQuery("Song - Clean Version")
+        assertEquals("Song", dashedTitle.cleaned)
+        assertEquals(ExplicitEditions.Edition.CLEAN, dashedTitle.prefer)
+        assertEquals("Song", ExplicitEditions.cleanQuery("Song explicit version"))
+        assertEquals("Song", ExplicitEditions.cleanQuery("Song (Parental Advisory Explicit Content)"))
+        assertEquals("Clean Bandit Solo", ExplicitEditions.cleanQuery("Clean Bandit Solo (Clean Version)"))
     }
 
     @Test
@@ -93,6 +122,35 @@ class ExplicitEditionsTest {
             ),
         )
         assertEquals(listOf("explicitFlag", "unknown", "cleanFlag"), byFlag.map { it.id })
+    }
+
+    @Test
+    fun twinSwapOnlyTouchesTheTwinsOwnPositions() {
+        // Regression: the explicit/clean twin pair sits in the middle of the result list
+        // (the normal case when a catalogue returns several matches). The swap must rewrite
+        // the pair's own slots and leave the rows before and after them untouched.
+        val tracks = listOf(
+            track("a", "Alpha", duration = 100.0, explicit = false),
+            track("b", "Bravo", duration = 120.0, explicit = true),
+            track("clean", "Song (Clean Version)", duration = 180.0, explicit = false),
+            track("c", "Charlie", duration = 140.0, explicit = false),
+            track("explicit", "Song (Explicit Version)", duration = 181.0, explicit = true),
+            track("d", "Delta", duration = 160.0, explicit = false),
+        )
+        val ranked = ExplicitEditions.rank(tracks)
+        assertEquals(listOf("a", "b", "explicit", "c", "clean", "d"), ranked.map { it.id })
+        assertEquals(6, ranked.map { it.id }.toSet().size)
+        val cleanFirst = ExplicitEditions.rank(tracks, ExplicitEditions.Edition.CLEAN)
+        assertEquals(listOf("a", "b", "clean", "c", "explicit", "d"), cleanFirst.map { it.id })
+    }
+
+    @Test
+    fun twinsSharingAnIsrcGroupEvenWhenDurationsDiffer() {
+        val tracks = listOf(
+            track("clean", "Song", duration = 206.0, explicit = false).copy(isrc = "USRC17607839"),
+            track("explicit", "Song", duration = 201.0, explicit = true).copy(isrc = " usrc17607839 "),
+        )
+        assertEquals(listOf("explicit", "clean"), ExplicitEditions.rank(tracks).map { it.id })
     }
 
     @Test

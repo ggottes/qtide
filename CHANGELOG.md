@@ -3,6 +3,48 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.5 - 20.12.2026
+
+Version `1.4.5` / `versionCode 15` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **LAN sharing (optional, off by default):** **Settings → Server → LAN sharing** binds the
+  local server to `0.0.0.0` (default stays `127.0.0.1`) and restarts it on change. The `Host`
+  check keeps DNS-rebinding protection: loopback names are always accepted, and while bound to
+  the wildcard the device's own current LAN IPv4 addresses are accepted too (cached 10 s);
+  anything else gets `400 bad_host`. Every absolute URL in manifests, stream/DASH/segment
+  responses is built from the validated `Host`, so Mochy `/`, BitChord `/bc/` and LastWave
+  `/lw/` links work from desktop BitChord/LastWave on the same network. Home shows the LAN
+  address with a copy button, a pathKey security warning and a no-network notice.
+- **Idle auto-stop (LAN sharing only):** the server stops itself, removes its foreground
+  notification and stops the service after **30 minutes** without requests (default). **Settings
+  → Server → Stop server when idle** offers 5 / 10 / 15 / 30 / 60 minutes or Never. Active
+  requests, transfers, downloads and the wake lock keep it running; a new request resets the
+  timer. With LAN sharing off the server behaves as before.
+- **APK size:** R8 minification + resource shrinking (`app/proguard-rules.pro`), no bundled
+  `.pyc` sources, compressed native libraries and no Material Icons Extended dependency bring
+  all three release APKs under 50 MB: universal **25.7 MB** (26,958,050 B), arm64-v8a
+  **21.2 MB** (22,261,232 B), x86_64 **21.4 MB** (22,457,418 B), compared with 59.8 / 47.3 /
+  47.4 MB before.
+- **Explicit / clean editions:** fixed the ranking that wrote editions to the wrong list
+  positions, widened the recognised markers (`Explicit`/`Dirty`/`Parental Advisory`/
+  `Clean`/`Edited`/`Censored`/`Radio Edit`, bracket and dash forms), and made twin handling
+  keep explicit/clean pairs (same title + main artist + duration ±2 s, or a shared ISRC)
+  separate in search and merge while stripping edition markers from queries and titles.
+- **Deezer quality diagnostics:** each cache fill logs one line in **Logs** (`cache <service>
+  track=<id> quality=… file codec=… mime=… label=… bytes=… ms — <note>`), so it is visible
+  whether the service granted the requested format or a lower one; Deezer `fillNote()` reports
+  licence/served-format mismatches. Docs also explain BitChord's upgrade audition checks.
+- **Docs parity:** README, Setup Guide, Troubleshooting, Privacy note, the generated HTML
+  pages, the site index, Help (EN/TR) and the English/Turkish strings cover link formats,
+  quality tables, native downloads, explicit policy, LAN sharing + idle auto-stop, the Home
+  update card and Discord.
+- **Tests:** `LocalHosts`/Host accept-reject and LAN URL generation, loopback URLs when LAN
+  sharing is off, idle auto-stop policy (short timeout, activity reset, no stop during
+  transfers or with the wake lock held, Never), idle setting choices, Deezer fill-note
+  honesty and cache-fill logging. On-device checks (stop + notification removal, desktop
+  smoke, R8 release smoke) are listed in the release notes.
+
 ## 1.4.4 - 20.12.2026
 
 Version `1.4.4` / `versionCode 14` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
@@ -135,8 +177,8 @@ Version `1.4.0` / `versionCode 10` (`app/build.gradle.kts`, `QtideVersion.MANIFE
 - **Sign-out:** clears only the Apple session and token files; the local device identity is
   kept so the next sign-in reuses the same device slot.
 - **64-bit builds:** Chaquopy Python 3.13 ships only 64-bit native libraries, so Qtide now
-  targets 64-bit devices (`arm64-v8a`, `x86_64`); release artifacts are `qtide_universal.apk`
-  and `qtide_arm64-v8a.apk`.
+  targets 64-bit devices (`arm64-v8a`, `x86_64`); release artifacts are `qtide_universal.apk`,
+  `qtide_arm64-v8a.apk` and `qtide_x86_64.apk`.
 - **Licensing:** the project is now licensed under the GNU Affero General Public License v3.0
   (`LICENSE`), with `THIRD_PARTY_NOTICES.md` covering the bundled AGPL-3.0 Hiro/Kotone
   components.
@@ -195,9 +237,9 @@ Version `1.3.2` / `versionCode 9` (`app/build.gradle.kts`, `QtideVersion.MANIFES
   and refreshed README logos, all reproducible with `tools/make-art.py`.
 - **Docs and cleanup:** README, Setup Guide, Troubleshooting, Privacy note and Contributing
   updated for Add-ons, browser sign-in and the Settings sub-pages; unused drawables removed.
-- **Release:** the repository is public and ships GitHub Releases with two signed APKs:
-  `qtide_universal.apk` (every bundled ABI) and `qtide_arm64-v8a.apk` (arm64-v8a split). The
-  in-app updater prefers the universal asset.
+- **Release:** the repository is public and ships GitHub Releases with three signed APKs:
+  `qtide_universal.apk` (every bundled ABI), `qtide_arm64-v8a.apk` (arm64-v8a split) and
+  `qtide_x86_64.apk` (x86_64 split). The in-app updater prefers the universal asset.
 
 ## 1.3.1 - 18.12.2026
 
