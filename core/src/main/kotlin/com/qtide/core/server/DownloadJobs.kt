@@ -189,6 +189,6 @@ class DownloadJobs(
         const val DEFAULT_THREADS: Int = 2
         const val DEFAULT_QUEUE: Int = 32
         const val DEFAULT_RETRIES: Int = 1
-        const val DEFAULT_JOB_TIMEOUT_MS: Long = 120_000L
+        const val DEFAULT_JOB_TIMEOUT_MS: Long = 600_000L
     }
 }

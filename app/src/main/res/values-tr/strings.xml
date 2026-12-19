@@ -139,7 +139,7 @@
     <string name="onboarding_step_language_title">Dil</string>
     <string name="onboarding_continue">Devam et</string>
     <string name="onboarding_welcome_title">Hesapların, telefonun</string>
-    <string name="onboarding_welcome_body">Qtide, Deezer, Qobuz ve Tidal hesaplarını bu telefonda tutar ve yerel bir sunucu üzerinden Mochy, BitChord ve LastWave\'a sunar.</string>
+    <string name="onboarding_welcome_body">Qtide, Deezer, Qobuz, Tidal ve Apple Music hesaplarını bu telefonda tutar ve yerel bir sunucu üzerinden Mochy, BitChord ve LastWave\'a sunar.</string>
     <string name="onboarding_welcome_point_control">Hesaplar ve oturumlar burada kalır</string>
     <string name="onboarding_welcome_point_apps">Seçtiğin uygulamalarla çalışır</string>
     <string name="onboarding_welcome_point_local">Yalnızca 127.0.0.1:8765 adresini dinler</string>
@@ -164,6 +164,7 @@
     <string name="onboarding_service_deezer_desc">FLAC/MP3 · HiFi</string>
     <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
     <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
+    <string name="onboarding_service_apple_desc">Hi-Res ALAC · Kayıpsız · Atmos</string>
     <string name="onboarding_signin_title">Servislerine giriş yap</string>
     <string name="onboarding_signin_body">Qtide her hesabı girişten sonra doğrular.</string>
     <string name="onboarding_signin_go">Giriş yap · %1$s</string>
@@ -206,6 +207,7 @@
     <string name="service_short_deezer">Deezer</string>
     <string name="service_short_qobuz">Qobuz</string>
     <string name="service_short_tidal">Tidal</string>
+    <string name="service_short_apple">Apple Music</string>
     <string name="signin_skip_for_now">Şimdilik atla</string>
     <string name="signin_eyebrow">Giriş %1$d/%2$d · %3$s</string>
 
@@ -224,7 +226,7 @@
     <string name="settings_cache_clear_confirm">Önbellekteki tüm ses dosyaları silinsin mi?</string>
     <string name="settings_privacy_open">Gizlilik notu</string>
     <string name="settings_privacy_title">Gizlilik</string>
-    <string name="settings_privacy_body">Hesap oturumları yalnızca bu cihazda şifreli saklanır. Anahtarlar Qtide sunucularına gönderilmez; yalnızca ilgili müzik servisinin API\'sine ve bu telefondaki 127.0.0.1 sunucusuna gider. Loglar ve tanılama raporları sırları maskeler.</string>
+    <string name="settings_privacy_body">Hesap oturumları yalnızca bu cihazda saklanır; Deezer, Qobuz ve Tidal anahtarları şifreli tutulur. Anahtarlar Qtide sunucularına gönderilmez; yalnızca ilgili müzik servisinin API\'sine ve bu telefondaki 127.0.0.1 sunucusuna gider. Loglar ve tanılama raporları sırları maskeler.</string>
     <string name="settings_server_section">Sunucu</string>
     <string name="settings_autostart">Uygulama açılınca başlat</string>
     <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
@@ -448,6 +450,61 @@
     <string name="signin_tidal_save">Kaydet</string>
     <string name="signin_tidal_privacy_note">Refresh token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
 
+    <!-- Apple Music girişi -->
+    <string name="signin_apple_title">Apple Music girişi</string>
+    <string name="signin_apple_head_title">Apple ID hesabınla giriş yap</string>
+    <string name="signin_apple_head_subtitle">Apple ID e-postanı ve şifreni kullan. İki adımlı doğrulama açıksa Qtide sonraki adımda 6 haneli kodu ister.</string>
+    <string name="signin_apple_email_label">Apple ID</string>
+    <string name="signin_apple_email_placeholder">ad@ornek.com</string>
+    <string name="signin_apple_password_label">Şifre</string>
+    <string name="signin_apple_password_placeholder">••••••••••</string>
+    <string name="signin_apple_code_label">Doğrulama kodu</string>
+    <string name="signin_apple_code_placeholder">6 hane</string>
+    <string name="signin_apple_code_hint">Güvendiğin Apple cihazında gösterilen 6 haneli kodu gir.</string>
+    <string name="signin_apple_sign_in">Giriş yap</string>
+    <string name="signin_apple_verify">Kodu doğrula</string>
+    <string name="signin_apple_working">Apple Music\'e giriş yapılıyor…</string>
+    <string name="signin_apple_verifying_code">Kod doğrulanıyor…</string>
+    <string name="signin_apple_privacy_note">Apple ID şifren ve doğrulama kodu hiçbir zaman saklanmaz ve loglanmaz. Oturum yalnızca bu cihazda, uygulamaya özel alanda tutulur ve sadece Apple Music ile konuşmak için kullanılır.</string>
+    <string name="signin_apple_error_credentials_required">Apple ID ve şifre gerekli.</string>
+    <string name="signin_apple_error_rejected">Apple bu Apple ID veya şifreyi kabul etmedi. İkisini kontrol edip tekrar dene.</string>
+    <string name="signin_apple_error_bad_code">Apple doğrulama kodunu kabul etmedi. Tekrar dene.</string>
+    <string name="signin_apple_error_code_invalid">6 haneli doğrulama kodunu gir.</string>
+    <string name="signin_apple_error_device_limit">Bu Apple ID için çok fazla cihaz giriş yapmış. Servisler &gt; Apple Music &gt; Apple cihazları bölümünden eski bir cihazı kaldırıp tekrar dene.</string>
+    <string name="signin_apple_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
+    <string name="signin_apple_error_network">Apple\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+
+    <!-- Apple Music cihaz yuvaları -->
+    <string name="apple_devices_row_title">Apple cihazları</string>
+    <string name="apple_devices_row_supporting">Bu Apple ID\'ye bağlı cihazları yönet</string>
+    <string name="apple_devices_title">Apple cihazları</string>
+    <string name="apple_devices_usage">%2$d cihaz yuvasından %1$d tanesi kullanımda</string>
+    <string name="apple_devices_note">Apple, indirme ve oynatma için en fazla %1$d cihaza izin verir. Bir cihazı kaldırmak yuvasını başka bir cihaz için boşaltır. Bu cihaz buradan kaldırılamaz.</string>
+    <string name="apple_devices_limit_reached">Apple cihaz sınırına ulaşıldı. Oynatma ve indirmeler için yuva açmak üzere artık kullanmadığın bir cihazı kaldır.</string>
+    <string name="apple_devices_section">Bağlı cihazlar</string>
+    <string name="apple_devices_refresh">Yenile</string>
+    <string name="apple_devices_empty">Bu Apple ID\'ye henüz bağlı cihaz yok. Cihazlar ilk oynatma veya indirmeden sonra burada görünür.</string>
+    <string name="apple_devices_unknown">Bilinmeyen cihaz</string>
+    <string name="apple_devices_this_device">Bu cihaz</string>
+    <string name="apple_devices_locked_short">Kilitli</string>
+    <string name="apple_devices_registered">Kayıt: %1$s</string>
+    <string name="apple_devices_locked_until">Kaldırma kilitli - %1$s</string>
+    <string name="apple_devices_locked">Kaldırma geçici olarak kilitli</string>
+    <string name="apple_devices_remove">Kaldır</string>
+    <string name="apple_devices_confirm_title">Cihaz kaldırılsın mı?</string>
+    <string name="apple_devices_confirm_text">&quot;%1$s&quot; bu Apple ID\'den kaldırılsın mı? Bu işlem bir cihaz yuvasını boşaltır. Qtide\'dan geri alınamaz.</string>
+    <string name="apple_devices_confirm_action">Cihazı kaldır</string>
+    <string name="apple_devices_removed">Cihaz bu Apple ID\'den kaldırıldı.</string>
+    <string name="apple_devices_loading">Apple cihazları yükleniyor</string>
+    <string name="apple_devices_sign_in_again">Tekrar giriş yap</string>
+    <string name="apple_devices_error_signed_out">Apple ID\'ne bağlı cihazları görmek için Apple Music\'e giriş yap.</string>
+    <string name="apple_devices_error_reauth">Apple, cihazları yönetmek için taze bir giriş istiyor. Tekrar giriş yapıp hemen yeniden dene.</string>
+    <string name="apple_devices_error_network">Apple\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="apple_devices_error_generic">Apple cihaz listesini döndürmedi. Tekrar dene.</string>
+    <string name="apple_devices_error_locked">Bu cihaz kaldırma bekleme süresinde ve henüz kaldırılamaz. Başka bir cihaz seç.</string>
+    <string name="apple_devices_error_current">Bu cihaz Qtide\'dan kaldırılamaz.</string>
+    <string name="apple_devices_error_remove_generic">Apple cihazı kaldırmadı. Tekrar dene.</string>
+
     <!-- Giriş hataları (Deezer) -->
     <string name="signin_deezer_error_credentials_required">E-posta ve şifre gerekli.</string>
     <string name="signin_deezer_error_unexpected">Deezer girişi tamamlanamadı.</string>
@@ -599,7 +656,7 @@
     <string name="backup_excluded_group">Dahil değil</string>
     <string name="backup_included_settings">Ayarlar</string>
     <string name="backup_included_accounts">Hesaplar</string>
-    <string name="backup_included_sessions">Oturumlar (Deezer/Qobuz/Tidal)</string>
+    <string name="backup_included_sessions">Oturumlar (Deezer/Qobuz/Tidal; Apple Music yeniden giriş ister)</string>
     <string name="backup_included_key">Bağlantı anahtarı</string>
     <string name="backup_excluded_cache">Önbellek</string>
     <string name="backup_excluded_logs">Loglar</string>

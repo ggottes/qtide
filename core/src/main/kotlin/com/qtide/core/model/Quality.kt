@@ -17,6 +17,7 @@ enum class Quality(val value: String) {
             Service.DEEZER -> LOSSLESS
             Service.QOBUZ -> HIRES
             Service.TIDAL -> HIRES
+            Service.APPLE -> HIRES
         }
 
         /** Options offered in the manifest, best first. */
@@ -24,6 +25,7 @@ enum class Quality(val value: String) {
             Service.DEEZER -> listOf(LOSSLESS, HIGH, LOW)
             Service.QOBUZ -> listOf(HIRES, LOSSLESS)
             Service.TIDAL -> listOf(HIRES, LOSSLESS, HIGH, LOW)
+            Service.APPLE -> listOf(HIRES, LOSSLESS, HIGH)
         }
 
         /**
@@ -52,6 +54,14 @@ enum class Quality(val value: String) {
                     "lossless", "cd", "flac" -> LOSSLESS
                     "high", "aac320", "aac_320", "320", "normal", "standard" -> HIGH
                     "low", "aac96", "aac_96", "96", "min", "data-saver", "datasaver", "saver" -> LOW
+                    else -> defaultFor(service)
+                }
+                Service.APPLE -> when (key) {
+                    "hires", "hi-res", "hi_res", "hi_res_lossless", "hireslossless", "hi-res-lossless",
+                    "24", "24bit", "24-bit", "atmos", "alac" -> HIRES
+                    "lossless", "cd", "flac", "16", "16bit", "16-bit" -> LOSSLESS
+                    "high", "aac", "aac256", "aac_256", "256", "normal", "standard" -> HIGH
+                    // No lossy data-saver tier for Apple Music: anything else falls back to the default (Hi-Res).
                     else -> defaultFor(service)
                 }
             }

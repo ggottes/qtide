@@ -7,12 +7,12 @@
 
 ### Your music accounts, bridged to the apps you already use
 
-Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz** and **Tidal** accounts
-on your phone and serves them to **Mochy**, **BitChord** and **LastWave** through a local server
-running only on `127.0.0.1:8765`.
+Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal** and
+**Apple Music** accounts on your phone and serves them to **Mochy**, **BitChord** and
+**LastWave** through a local server running only on `127.0.0.1:8765`.
 
 [![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-0A0A0A?style=for-the-badge&labelColor=3D3D3D)](https://ggottes.github.io/qtide/)
-[![License](https://img.shields.io/badge/license-GPLv3-0A0A0A?style=for-the-badge&labelColor=0A0A0A)](LICENSE)
+[![License](https://img.shields.io/badge/license-AGPLv3-0A0A0A?style=for-the-badge&labelColor=0A0A0A)](LICENSE)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B-0A0A0A?style=for-the-badge&labelColor=0A0A0A&logo=android&logoColor=white)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-0A0A0A?style=for-the-badge&labelColor=0A0A0A&logo=kotlin&logoColor=white)](#architecture)
 
@@ -35,8 +35,10 @@ running only on `127.0.0.1:8765`.
 <img src="docs/assets/services/qobuz.svg" alt="Qobuz" width="48" height="48">
 &nbsp;&nbsp;&nbsp;&nbsp;
 <img src="docs/assets/services/tidal.svg" alt="Tidal" width="48" height="48">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/services/apple.svg" alt="Apple Music" width="48" height="48">
 
-<sub><b>Deezer</b> &nbsp;·&nbsp; <b>Qobuz</b> &nbsp;·&nbsp; <b>Tidal</b></sub>
+<sub><b>Deezer</b> &nbsp;·&nbsp; <b>Qobuz</b> &nbsp;·&nbsp; <b>Tidal</b> &nbsp;·&nbsp; <b>Apple Music</b></sub>
 
 </div>
 
@@ -44,10 +46,10 @@ running only on `127.0.0.1:8765`.
 
 > [!IMPORTANT]
 > Qtide is an independent project and is not affiliated with, endorsed by or supported by Mochy,
-> BitChord, LastWave, Deezer, Qobuz or Tidal. Qtide does not host or provide any content; it only
-> bridges the streams of the services you are signed in to with your own accounts to apps
-> running on your own device. Complying with the terms of service of your accounts is your
-> responsibility.
+> BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music. Qtide does not host or provide any
+> content; it only bridges the streams of the services you are signed in to with your own
+> accounts to apps running on your own device. Complying with the terms of service of your
+> accounts is your responsibility.
 
 ---
 
@@ -75,12 +77,16 @@ running only on `127.0.0.1:8765`.
     <td width="50%" valign="top">
 
 #### Services & playback
-- **Bring your own accounts** — connect any combination of Deezer, Qobuz and Tidal; each
-  service is optional.
+- **Bring your own accounts** — connect any combination of Deezer, Qobuz, Tidal and Apple
+  Music; each service is optional.
 - **Full quality ladder** — FLAC/Hi-Res where your account and the track allow it, AAC/MP3
-  fallbacks otherwise; Tidal Dolby Atmos and Hi-Res, Qobuz up to 24-bit, Deezer HiFi FLAC.
+  fallbacks otherwise; Tidal Dolby Atmos and Hi-Res, Qobuz up to 24-bit, Deezer HiFi FLAC,
+  Apple Music Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3).
 - **Search, stream and seek** — HTTP Range support for seeking, cached audio to replay without
-  re-downloading, and BitChord downloads with on-the-fly Deezer decryption.
+  re-downloading, and downloads for every service (with on-the-fly Deezer decryption).
+- **Apple device slots** — when Apple's 10-device limit blocks playback or downloads (3058),
+  list the linked devices under **Services → Apple Music → Apple devices** and remove an old
+  one after confirming. Device identifiers are never shown.
 - **Never any previews** — 30-second preview responses are treated as errors, not played.
 
     </td>
@@ -90,11 +96,14 @@ running only on `127.0.0.1:8765`.
 
 #### Accounts & security
 - **Encrypted secrets** — ARL, Qobuz user token and Tidal tokens are stored with AES-GCM using
-  a key held by Android Keystore; passwords are never stored.
+  a key held by Android Keystore; passwords are never stored. The Apple Music session (Hiro)
+  lives in the app-private `filesDir/apple_state/` directory, excluded from backups; sign-out
+  clears the session and tokens but keeps the local device identity so the next sign-in reuses
+  the same Apple device slot.
 - **Device-only data** — Android backup and device transfer are disabled; your sessions never
   leave the phone.
-- **Masked logs** — logs and diagnostics hide passwords, tokens, ARL, `pathKey` and media
-  tokens; screenshot protection (`FLAG_SECURE`) on sign-in screens.
+- **Masked logs** — logs and diagnostics hide passwords, two-factor codes, tokens, ARL,
+  `pathKey` and media tokens; screenshot protection (`FLAG_SECURE`) on sign-in screens.
 - **No analytics, ads or tracking** — Qtide talks only to the service APIs you sign in to.
 
     </td>
@@ -155,8 +164,9 @@ Full step-by-step instructions, including sign-in help for each service:
 
 ### Requirements
 
-- Android 8.0 (API 26) or newer
-- At least one account on Deezer, Qobuz or Tidal
+- Android 8.0 (API 26) or newer on a **64-bit device** (`arm64-v8a` or `x86_64`; the embedded
+  Python 3.13 runtime for Apple Music no longer ships 32-bit ABIs)
+- At least one account on Deezer, Qobuz, Tidal or Apple Music
 - **Mochy:** Settings → Security & privacy → **Allow HTTP** enabled
 - **BitChord** or **LastWave** installed if you want to connect them (any combination works)
 
@@ -174,7 +184,7 @@ Full step-by-step instructions, including sign-in help for each service:
 | **BitChord** | `http://127.0.0.1:8765/<K>/bc/<service>` (+ share code) | BitChord → Settings → Sources → Add an addon |
 | **LastWave** | `http://127.0.0.1:8765/<K>/lw/<service>` | Android: Provider Modules → Addon URL → Test connection · Desktop: Settings → Sources → Add addon |
 
-`<service>` is `deezer`, `qobuz` or `tidal`; `<K>` is your local `pathKey`.
+`<service>` is `deezer`, `qobuz`, `tidal` or `apple`; `<K>` is your local `pathKey`.
 The `/health` endpoint needs no key and only reports that the server is running.
 
 ### Supported services
@@ -184,6 +194,7 @@ The `/health` endpoint needs no key and only reports that the server is running.
 | **Deezer** | In-app browser sign-in (deezer.com); under **Other methods** e-mail + password or ARL | FLAC on HiFi accounts, MP3 fallback; in-app decryption for downloads |
 | **Qobuz** | In-app browser sign-in (qobuz.com); under **Other methods** user token or app id:secret | FLAC 16/44.1, up to 24-bit on Studio accounts |
 | **Tidal** | Device code (link.tidal.com); under **Other methods** refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
+| **Apple Music** | In-app Apple ID sign-in (e-mail + password + 6-digit 2FA code) | Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3) on the Hi-Res tier, AAC fallback |
 
 ---
 
@@ -193,15 +204,17 @@ The `/health` endpoint needs no key and only reports that the server is running.
 
 </div>
 
-- **On-device only.** All account data and session keys stay in encrypted storage on the phone;
-  the server binds to `127.0.0.1` and rejects any other `Host` header.
+- **On-device only.** All account data and session keys stay on the phone: Deezer, Qobuz and
+  Tidal secrets in encrypted storage, the Apple Music session in app-private storage. The server
+  binds to `127.0.0.1` and rejects any other `Host` header.
 - **No cloud, no tracking.** No account creation, analytics, ads or third-party SDKs.
 - **Strict transport.** Cleartext HTTP is allowed only for loopback (`127.0.0.1` / `localhost`);
   all outbound traffic uses HTTPS.
 - **Safe sign-in.** Sign-in screens block screenshots and recordings; Deezer and Qobuz sign-in
   open the services' own login pages in a locked-down in-app browser (only `deezer.com` /
-  `qobuz.com` over HTTPS; file access is off and cookies are cleared when you leave). The
-  Deezer password is never stored or logged.
+  `qobuz.com` over HTTPS; file access is off and cookies are cleared when you leave). Apple
+  Music signs in in-app with your Apple ID e-mail, password and (when Apple asks) 6-digit code
+  through the embedded Hiro runtime; the password and code are never stored or logged.
 
 Read the full [Privacy and Security Note](https://ggottes.github.io/qtide/privacy.html).
 
@@ -236,19 +249,28 @@ Mochy     ──┐
 BitChord  ──┼──► http://127.0.0.1:8765/<K>/...  ──► :core  ──┬──► Deezer API / CDN
 LastWave  ──┘        (this phone only)              server   ├──► Qobuz API
                                                     sources  ├──► Tidal API / CDN
+                                                             ├──► Apple Music API (embedded Hiro)
                                                              └──► BitChord JWKS
 ```
 
 - **`:core`** — pure Kotlin/JVM: loopback HTTP server and routing (`server/`), protocol and JSON
-  builders (`protocol/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`),
-  BitChord signature verification (`auth/`) and shared utilities (`util/`, `net/`).
+  builders (`protocol/`), service clients (`sources/deezer`, `sources/qobuz`, `sources/tidal`,
+  `sources/apple`), BitChord signature verification (`auth/`) and shared utilities (`util/`,
+  `net/`). The Apple client talks to the app through the `AppleEngine` interface so `:core`
+  stays free of Android and Python dependencies.
 - **`:app`** — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
   (`service/`), encrypted secret store (`data/`), in-app browser sign-in for Deezer and Qobuz
-  (`web/`), target app detection and link generation (`util/`).
+  (`web/`), in-app Apple ID sign-in (`ui/signin/SignInApple*`), the Chaquopy Hiro bridge
+  (`server/ChaquopyAppleEngine.kt`, `app/src/main/python/qtide_apple.py` with the vendored,
+  unmodified `hiro/` and `kotone/` packages), target app detection and link generation (`util/`).
 - **Streaming** — `/stream/<id>` resolves to a cached file, a proxied upstream URL or a Tidal
   DASH manifest (`.mpd`); large files are written to `AudioCache` as `.part` and renamed
-  atomically. BitChord addon authentication verifies Ed25519 JWT + P-256 proof headers.
-- **Build** — Kotlin, Jetpack Compose and Material 3 Expressive, Gradle wrapper included.
+  atomically. Apple Music downloads run through Hiro straight into `AudioCache` (`.m4a`,
+  with a separate cache entry for Dolby Atmos). BitChord addon authentication verifies Ed25519
+  JWT + P-256 proof headers.
+- **Build** — Kotlin, Jetpack Compose and Material 3 Expressive, Gradle wrapper included;
+  Apple Music adds Chaquopy 17.2.0 with Python 3.13 and only 64-bit ABIs (`arm64-v8a`,
+  `x86_64`).
 
 ---
 
@@ -276,6 +298,13 @@ LastWave  ──┘        (this phone only)              server   ├──► 
 .\gradlew.bat :app:lintDebug
 ```
 
+- **Embedded Python:** Apple Music support embeds Hiro (AGPL-3.0) through Chaquopy with
+  Python 3.13. Point `python.buildPython` in `local.properties` (or `QTIDE_BUILD_PYTHON`) at a
+  64-bit Python 3.13 interpreter; pip packages (`cryptography`, `httpx[http2]`, `loguru`) are
+  resolved during the build, so the first build needs internet access. Only 64-bit ABIs
+  (`arm64-v8a`, `x86_64`) are produced, so 32-bit devices are no longer supported. Do not edit
+  the vendored `hiro/` and `kotone/` trees; Qtide's bridge is
+  `app/src/main/python/qtide_apple.py`.
 - **Signing:** `keystore.properties` is gitignored and holds `storeFile`, `storePassword`,
   `keyAlias` and `keyPassword`; without it the release APK is built unsigned. Never commit
   signing files, `local.properties` or build outputs.
@@ -312,21 +341,22 @@ issues, logs or commits.
 
 - **No affiliation.** Qtide is an independent, community-made project. It is not affiliated
   with, endorsed by, sponsored by or supported by **Mochy**, **BitChord**, **LastWave**,
-  **Deezer**, **Qobuz**, **Tidal** or any of their parent companies or affiliates. Any live
-  build, mirror or fork published by someone else is not associated with this repository.
+  **Deezer**, **Qobuz**, **Tidal**, **Apple Music** or any of their parent companies or
+  affiliates. Any live build, mirror or fork published by someone else is not associated with
+  this repository.
 - **No media hosting.** This repository does not contain, host, upload or distribute any
   copyrighted music, audio files, account credentials or streams. Qtide is not a content
   source: it only talks to the service APIs you are signed in to, using your own account, and
   passes the resulting audio to apps running on your own device.
 - **Your accounts, your responsibility.** You need your own active accounts and subscriptions
-  with Deezer, Qobuz or Tidal; available quality, features and limits depend on your plan and
-  region. You are solely responsible for keeping your credentials private and for using Qtide
-  only with accounts you are entitled to use.
-- **Terms of service and copyright.** Your use of Deezer, Qobuz, Tidal, Mochy, BitChord and
-  LastWave is governed by their own terms of service and privacy policies. Depending on your
-  country, downloading, caching or converting audio may be restricted or illegal. Use Qtide
-  only for content you are legally entitled to access, and respect the rights of artists,
-  authors and rights holders.
+  with Deezer, Qobuz, Tidal or Apple Music; available quality, features and limits depend on
+  your plan and region. You are solely responsible for keeping your credentials private and for
+  using Qtide only with accounts you are entitled to use.
+- **Terms of service and copyright.** Your use of Deezer, Qobuz, Tidal, Apple Music, Mochy,
+  BitChord and LastWave is governed by their own terms of service and privacy policies.
+  Depending on your country, downloading, caching or converting audio may be restricted or
+  illegal. Use Qtide only for content you are legally entitled to access, and respect the
+  rights of artists, authors and rights holders.
 - **Personal use only.** Audio downloaded or cached by Qtide or by BitChord through Qtide is
   stored only on your device and is intended for your private, personal use. Do not share,
   upload, redistribute, sell or make it publicly available. Do not use Qtide to distribute or
@@ -334,11 +364,12 @@ issues, logs or commits.
 - **No DRM bypassing for piracy.** Qtide does not exist to circumvent payments or unlock
   content you have not paid for; it is not a tool for mass downloading or redistribution of
   catalogues. Feature availability follows what your own account can legitimately access.
-- **Third-party trademarks.** Names and logos of Mochy, BitChord, LastWave, Deezer, Qobuz and
-  Tidal are the property of their respective owners and are used only to identify the
-  supported apps and services.
+- **Third-party trademarks and components.** Names and logos of Mochy, BitChord, LastWave,
+  Deezer, Qobuz, Tidal and Apple Music are the property of their respective owners and are used
+  only to identify the supported apps and services. Apple Music support embeds Hiro
+  (AGPL-3.0-only) and Kotone (MIT) unmodified; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **No warranty and limitation of liability.** Qtide is provided **"as is"**, without warranty
-  of any kind, express or implied, to the extent permitted by law (see the GPLv3). The authors
+  of any kind, express or implied, to the extent permitted by law (see the AGPLv3). The authors
   and contributors are not liable for any misuse, data loss, account restrictions, service
   changes, damages or legal consequences arising from the use or inability to use Qtide.
 - **Rights holder notices.** If you are a rights holder and believe that content in this
@@ -351,7 +382,9 @@ issues, logs or commits.
 
 <h2><a id="license"></a>License</h2>
 
-Qtide is free software licensed under the **GNU General Public License v3.0 (GPLv3)**.
-See [LICENSE](LICENSE) for the full text.
+Qtide is free software licensed under the **GNU Affero General Public License v3.0 (AGPLv3)**
+because it embeds Hiro (AGPL-3.0-only). See [LICENSE](LICENSE) for the full text and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled third-party components and their
+licenses.
 
 </div>

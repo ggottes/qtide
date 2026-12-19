@@ -50,6 +50,30 @@ class QualityTest {
     }
 
     @Test
+    fun appleAliases() {
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "hires"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "HI-RES"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "hi_res_lossless"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "hi-res-lossless"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "hireslossless"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "24-bit"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "atmos"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "alac"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, null))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.APPLE, "lossless"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.APPLE, "cd"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.APPLE, "16-bit"))
+        assertEquals(Quality.HIGH, Quality.parse(Service.APPLE, "high"))
+        assertEquals(Quality.HIGH, Quality.parse(Service.APPLE, "aac"))
+        assertEquals(Quality.HIGH, Quality.parse(Service.APPLE, "256"))
+        // No data-saver tier for Apple Music: low falls back to the service default.
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "low"))
+        assertEquals(Quality.HIRES, Quality.parse(Service.APPLE, "unknown"))
+        assertEquals(listOf(Quality.HIRES, Quality.LOSSLESS, Quality.HIGH), Quality.optionsFor(Service.APPLE))
+        assertEquals(Quality.HIRES, Quality.defaultFor(Service.APPLE))
+    }
+
+    @Test
     fun bitChordDownloadTiersMatchOptionValues() {
         // BitChord sends HIGH / LOW for High/Standard and Low/Saver downloads.
         assertEquals("high", Quality.parse(Service.DEEZER, "HIGH").value)

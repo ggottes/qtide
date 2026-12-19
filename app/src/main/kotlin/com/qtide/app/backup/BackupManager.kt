@@ -106,6 +106,9 @@ class BackupManager(
         container.settings.replaceAll(entries)
 
         container.accountHealth.reset()
+        // Hiro's Apple session is not part of the backup payload: always require a fresh
+        // Apple Music sign-in after a restore instead of reusing a stale session.
+        container.clearAppleSession()
         val pathKey = container.settings.pathKey()
         container.log.addLiteralSecret(pathKey)
         restoredSecrets.values.forEach { container.log.addLiteralSecret(it) }

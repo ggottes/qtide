@@ -126,7 +126,8 @@ class DeezerClient(
      * decrypting each 6144-byte stripe, so a big FLAC never lives in the Java heap as a
      * single array. Same licence ladder/metadata as [cachedAudio].
      */
-    override fun cachedAudioFile(trackId: String, quality: Quality, target: File): CachedAudioMeta? {
+    @Suppress("UNUSED_PARAMETER")
+    override fun cachedAudioFile(trackId: String, quality: Quality, target: File, atmosWanted: Boolean): CachedAudioMeta? {
         val picked = try {
             synchronized(lock) { pickRungLocked(trackId, quality) }
         } catch (e: IOException) {

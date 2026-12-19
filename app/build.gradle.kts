@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.chaquopy)
 }
 
 android {
@@ -15,8 +16,14 @@ android {
         applicationId = "com.qtide.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 9
-        versionName = "1.3.2"
+        versionCode = 10
+        versionName = "1.4.0"
+
+        // Embedded Python (Chaquopy) for the Apple Music backend. Python 3.12+ ships
+        // 64-bit native libraries only, so the app no longer builds for armeabi-v7a/x86.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     // Release artifacts: one universal APK with every bundled ABI plus per-ABI splits
@@ -25,7 +32,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            include("arm64-v8a", "x86_64")
             isUniversalApk = true
         }
     }
@@ -75,6 +82,32 @@ android {
     lint {
         abortOnError = false
         checkDependencies = false
+    }
+}
+
+// Local, gitignored settings: Android SDK path and the Python 3.13 interpreter used by Chaquopy.
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+// Apple Music support embeds Hiro (AGPL-3.0) as unmodified Python source under
+// app/src/main/python. The build machine needs the same Python minor version (3.13):
+// point `python.buildPython` in local.properties (or QTIDE_BUILD_PYTHON) at it.
+val buildPythonPath: String =
+    localProps.getProperty("python.buildPython")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("QTIDE_BUILD_PYTHON")?.takeIf { it.isNotBlank() }
+        ?: "python"
+
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        buildPython(buildPythonPath)
+        pip {
+            install("cryptography>=41.0")
+            install("httpx[http2]>=0.27")
+            install("loguru>=0.7")
+        }
     }
 }
 

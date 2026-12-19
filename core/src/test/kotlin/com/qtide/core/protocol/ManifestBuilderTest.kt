@@ -35,6 +35,7 @@ class ManifestBuilderTest {
             Service.DEEZER to ("qtide-deezer" to listOf("lossless", "high", "low")),
             Service.QOBUZ to ("qtide-qobuz" to listOf("hires", "lossless")),
             Service.TIDAL to ("qtide-tidal" to listOf("hires", "lossless", "high", "low")),
+            Service.APPLE to ("qtide-apple" to listOf("hires", "lossless", "high")),
         )
         for ((service, exp) in expected) {
             val m = parse(ManifestBuilder.manifest(service, bitChordPath = false))
@@ -50,7 +51,8 @@ class ManifestBuilderTest {
             assertNull(m["checkValidLossless"])
             assertNull(m["bitchordAuth"])
             // Mochy needs public HTTPS pictures and the cover CDNs declared so artwork loads.
-            assertEquals("${ManifestBuilder.ART_WEB_BASE}/icon-${service.slug}.png", m["icon"]!!.jsonPrimitive.content)
+            val iconBase = if (service == Service.APPLE) ManifestBuilder.APPLE_ICON else "${ManifestBuilder.ART_WEB_BASE}/icon-${service.slug}.png"
+            assertEquals(iconBase, m["icon"]!!.jsonPrimitive.content)
             assertEquals("${ManifestBuilder.ART_WEB_BASE}/banner.png", m["banner"]!!.jsonPrimitive.content)
             assertTrue(m["icon"]!!.jsonPrimitive.content.startsWith("https://"))
             assertTrue(m["banner"]!!.jsonPrimitive.content.startsWith("https://"))
@@ -65,6 +67,17 @@ class ManifestBuilderTest {
         assertEquals(listOf("cdn-images.dzcdn.net", "e-cdns-images.dzcdn.net"), ManifestBuilder.artworkDomains(Service.DEEZER))
         assertEquals(listOf("static.qobuz.com"), ManifestBuilder.artworkDomains(Service.QOBUZ))
         assertEquals(listOf("resources.tidal.com"), ManifestBuilder.artworkDomains(Service.TIDAL))
+        assertEquals(
+            listOf(
+                "is1-ssl.mzstatic.com",
+                "is2-ssl.mzstatic.com",
+                "is3-ssl.mzstatic.com",
+                "is4-ssl.mzstatic.com",
+                "is5-ssl.mzstatic.com",
+            ),
+            ManifestBuilder.artworkDomains(Service.APPLE),
+        )
+        assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-apple.png", ManifestBuilder.APPLE_ICON)
     }
 
     @Test
@@ -122,6 +135,12 @@ class ManifestBuilderTest {
         assertTrue(lossless.containsMatchIn(tidal[1]))
         assertTrue(high.containsMatchIn(tidal[2]))
         assertTrue(low.containsMatchIn(tidal[3]))
+
+        val apple = ManifestBuilder.optionValues(Service.APPLE)
+        assertEquals(listOf("hires", "lossless", "high"), apple)
+        assertTrue(hiRes.containsMatchIn(apple[0]))
+        assertTrue(lossless.containsMatchIn(apple[1]))
+        assertTrue(high.containsMatchIn(apple[2]))
     }
 
     @Test

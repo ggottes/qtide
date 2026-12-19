@@ -26,15 +26,15 @@
 2. Is Mochy → **Settings → Security & privacy → Allow HTTP** on? (If off, Mochy cannot connect
    to `http://127.0.0.1:8765/...`.)
 3. Is the link correct? It must look like `http://127.0.0.1:8765/<K>/deezer` and end with
-   `/deezer`, `/qobuz` or `/tidal`. Open Qtide's **Add-ons** tab, expand the service and copy
-   the **Mochy link** box.
+   `/deezer`, `/qobuz`, `/tidal` or `/apple`. Open Qtide's **Add-ons** tab, expand the service
+   and copy the **Mochy link** box.
 4. Check Diagnostics → the relevant service tests (search/stream/Range) and the **Recent
    errors** list.
 
 ### LastWave addon does not connect
-- The link must use the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`
-  and `tidal`). The Mochy link (`.../<K>/deezer`) and the BitChord link (`.../<K>/bc/deezer`)
-  are different and will not work in LastWave.
+- The link must use the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`,
+  `tidal` and `apple`). The Mochy link (`.../<K>/deezer`) and the BitChord link
+  (`.../<K>/bc/deezer`) are different and will not work in LastWave.
 - On Android use **Provider Modules → Addon URL → Test connection**; on desktop use
   **Settings → Sources → Add addon**.
 - LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is
@@ -93,10 +93,61 @@ The sign-in screen shows what happened on every error and at which stage it stop
   becomes connected.
 - Alternative: open **Other methods → Paste refresh token** and paste a refresh token.
 
+### Apple Music sign-in fails / asks for a code
+Apple Music signs in inside the app (no browser or WebView). Enter your Apple ID e-mail and
+password; when Apple asks, a 6-digit **Verification code** field appears. The password and code
+are sent only to Apple through the embedded Hiro runtime and are never stored or logged.
+
+| Shown on screen | Meaning / what to do |
+| --- | --- |
+| "Apple did not accept this Apple ID or password." | Check the Apple ID and password. If 2FA is on, make sure the app is allowed to prompt for a code. |
+| "Enter the 6-digit verification code." / "Apple did not accept the verification code." | Enter the 6 digits from the trusted Apple device before they expire; tap **Verify code** again to request a new code. |
+| "This Apple ID already has too many devices signed in." | Apple's 10-device limit is reached. Open **Services → Apple Music → Apple devices** and remove an old device, then try again. |
+| "Could not reach Apple." | Check the internet connection; captive portals and private DNS can block Apple's sign-in endpoints. |
+| "Could not save the session on this device." | Free some storage and try again. |
+
+- A successful sign-in stores only the account label, region and plan summary in Qtide
+  settings. Hiro's session stays in the app's private `filesDir/apple_state/` folder and is
+  excluded from `.qtidebak` backups. After restoring a backup, sign in to Apple Music again.
+- **Sign out** on the Apple Music service page clears the saved session files and cached tokens
+  but keeps this phone's local device identity (`device.json`), so signing in again reuses the
+  same Apple device slot instead of using a new one. The next search or stream returns
+  `signed_out` until you sign in again.
+
+### Apple Music playback or download fails: device limit reached (3058)
+- When Apple reports that the account has no free device slot, playback and downloads fail with
+  `device_limit` (HTTP 502; the error body carries only the code) instead of a generic upstream
+  error. Apple allows up to 10 devices per Apple ID for playback and downloads.
+- Open **Services → Apple Music → Apple devices** to see the devices linked to the account.
+  Remove a device you no longer use to free a slot; every removal asks for confirmation. This
+  phone (marked **This device**) and devices still in Apple's removal cooldown (shown with the
+  remaining days) have no Remove action. Qtide never shows device identifiers.
+- If the screen says Apple requires a fresh sign-in, or removal fails with `reauth` / Apple
+  5008: sign out and sign in again, then retry right away.
+- If the device cannot be removed from Qtide, manage the same list in Apple's own apps (Apple
+  Music or Apple TV app on a Mac, or Settings on an iPhone/iPad) as described in Apple Support
+  118412, then retry playback.
+
+### Apple Music search empty / stream fails / quality lower than expected
+- "Sign-in required again" or a 404 `signed_out`: open **Services → Apple Music → Sign in**.
+  Sessions can expire or be invalidated by Apple.
+- Hi-Res falls back to Lossless or AAC when the track or your Apple Music subscription does not
+  offer a higher tier — this is not an error. Lossless always asks for ALAC where available;
+  High returns AAC 256.
+- Dolby Atmos (E-AC-3) is used only on the **Hi-Res** tier, and only for tracks that carry an
+  Atmos variant; **Lossless** and **High** ignore the Atmos hint.
+- Apple Music links use `/apple` (`.../<K>/apple`, `.../<K>/bc/apple`, `.../<K>/lw/apple`).
+  The first play or download of a track can take a few seconds while Hiro resolves it.
+- Apple Music support needs a **64-bit device** (`arm64-v8a` or `x86_64`). Builds with the
+  embedded Python runtime cannot be installed on 32-bit phones.
+- If the server error is `device_limit` (3058), see
+  [Apple Music playback or download fails: device limit reached (3058)](#apple-music-playback-or-download-fails-device-limit-reached-3058).
+
 ### Account is not connected / "Sign-in required again"
 - On the service page choose **Sign in**, or **Sign out** and repeat the sign-in.
 - Run **Verify account** on the service page; check Diagnostics → the relevant service tests
-  and the **Recent errors** list (contains no secrets).
+  and the **Recent errors** list (contains no secrets). Apple Music has no Diagnostics row;
+  use **Verify account** and the service page status instead.
 
 ## BitChord
 
@@ -142,6 +193,11 @@ The sign-in screen shows what happened on every error and at which stage it stop
 ### Tidal "Hi-Res" track drops to CD
 - If your account does not support Hi-Res or the track is not Hi-Res, the server uses the
   highest supported step (CD FLAC or AAC). This is not an error.
+
+### Apple Music track drops to Lossless or AAC
+- See [Apple Music search empty / stream fails / quality lower than expected](#apple-music-search-empty--stream-fails--quality-lower-than-expected):
+  the highest variant comes from the track and your own subscription; Atmos applies only on the
+  Hi-Res tier.
 
 ## App and onboarding
 

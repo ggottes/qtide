@@ -12,7 +12,9 @@ import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.protocol.CombinedJson
 import com.qtide.core.protocol.ManifestBuilder
 import com.qtide.core.util.QtideVersion
+import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.util.concurrent.CancellationException
 import java.util.concurrent.RejectedExecutionException
 
@@ -116,7 +118,8 @@ class Handlers(
                     contentType = resolved.meta.contentType,
                     meta = resolved.meta,
                 )
-                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}"
+                url = "http://127.0.0.1:$port${prefix}audio/${grant.token}" +
+                    if (service == Service.APPLE && resolved.meta.manifest == "none") ".m4a" else ""
             }
             is ResolvedStream.Proxy -> {
                 meta = resolved.meta
@@ -182,7 +185,12 @@ class Handlers(
             return handleDashSegment(req, grant, tail)
         }
         val isMpd = tokenPart.endsWith(".mpd")
-        val token = if (isMpd) tokenPart.removeSuffix(".mpd") else tokenPart
+        val isM4a = tokenPart.endsWith(".m4a")
+        val token = when {
+            isMpd -> tokenPart.removeSuffix(".mpd")
+            isM4a -> tokenPart.removeSuffix(".m4a")
+            else -> tokenPart
+        }
         if (!TokenManager.isValidTokenFormat(token)) return HttpResponse.error(404, "unknown_token")
         val grant = when (val looked = tokens.lookup(token)) {
             is TokenLookup.Found -> looked.grant
@@ -245,61 +253,95 @@ class Handlers(
         if (meta == null) {
             val backend = backends(grant.service) ?: return HttpResponse.error(404, "signed_out")
             val metaSpec = grant.meta
+            val readyFile = File(cache.dir, "$key.part.ready")
             val outcome = jobs.ensure(key) {
-                // Prefer the streaming fill (Deezer): the file is written + decrypted straight
-                // into the cache `.part` file, so big FLACs do not peak in the Java heap.
-                val streamed = backend.cachedAudioFile(grant.trackId, grant.quality, cache.partFile(key))
-                if (streamed != null) {
-                    cache.storeFromPart(
-                        key = key,
-                        service = grant.service,
-                        trackId = grant.trackId,
-                        quality = grant.quality,
-                        mime = streamed.mime,
-                        codec = streamed.codec ?: metaSpec?.codec ?: metaSpec?.format,
-                        sampleRate = streamed.sampleRate ?: metaSpec?.sampleRate,
-                        bitDepth = streamed.bitDepth ?: metaSpec?.bitDepth,
-                        bitrate = streamed.bitrate ?: metaSpec?.bitrate,
-                        label = streamed.label ?: metaSpec?.quality,
+                try {
+                    // Prefer the streaming fill (Deezer/Apple): the file is written + decrypted
+                    // straight into the cache `.part` file, so big files never sit in the heap.
+                    val streamed = backend.cachedAudioFile(
+                        grant.trackId,
+                        grant.quality,
+                        cache.partFile(key),
+                        atmosWanted = grant.meta?.atmos == true,
                     )
-                    return@ensure
-                }
-                val detailed = backend.cachedAudio(grant.trackId, grant.quality)
-                if (detailed != null) {
-                    cache.store(
-                        key = key,
-                        service = grant.service,
-                        trackId = grant.trackId,
-                        quality = grant.quality,
-                        bytes = detailed.bytes,
-                        mime = detailed.mime,
-                        codec = detailed.codec ?: metaSpec?.codec ?: metaSpec?.format,
-                        sampleRate = detailed.sampleRate ?: metaSpec?.sampleRate,
-                        bitDepth = detailed.bitDepth ?: metaSpec?.bitDepth,
-                        bitrate = detailed.bitrate ?: metaSpec?.bitrate,
-                        label = detailed.label ?: metaSpec?.quality,
-                    )
-                } else {
-                    val bytes = backend.cachedBytes(grant.trackId, grant.quality)
-                        ?: throw IOException("no cached bytes for ${grant.service.slug}")
-                    cache.store(
-                        key = key,
-                        service = grant.service,
-                        trackId = grant.trackId,
-                        quality = grant.quality,
-                        bytes = bytes,
-                        mime = metaSpec?.contentType ?: AudioCache.mimeFor(metaSpec?.format ?: metaSpec?.codec),
-                        codec = metaSpec?.codec ?: metaSpec?.format,
-                        sampleRate = metaSpec?.sampleRate,
-                        bitDepth = metaSpec?.bitDepth,
-                        bitrate = metaSpec?.bitrate,
-                        label = metaSpec?.quality,
-                    )
+                    if (streamed != null) {
+                        cache.storeFromPart(
+                            key = key,
+                            service = grant.service,
+                            trackId = grant.trackId,
+                            quality = grant.quality,
+                            mime = streamed.mime,
+                            codec = streamed.codec ?: metaSpec?.codec ?: metaSpec?.format,
+                            sampleRate = streamed.sampleRate ?: metaSpec?.sampleRate,
+                            bitDepth = streamed.bitDepth ?: metaSpec?.bitDepth,
+                            bitrate = streamed.bitrate ?: metaSpec?.bitrate,
+                            label = streamed.label ?: metaSpec?.quality,
+                        )
+                        return@ensure
+                    }
+                    val detailed = backend.cachedAudio(grant.trackId, grant.quality)
+                    if (detailed != null) {
+                        cache.store(
+                            key = key,
+                            service = grant.service,
+                            trackId = grant.trackId,
+                            quality = grant.quality,
+                            bytes = detailed.bytes,
+                            mime = detailed.mime,
+                            codec = detailed.codec ?: metaSpec?.codec ?: metaSpec?.format,
+                            sampleRate = detailed.sampleRate ?: metaSpec?.sampleRate,
+                            bitDepth = detailed.bitDepth ?: metaSpec?.bitDepth,
+                            bitrate = detailed.bitrate ?: metaSpec?.bitrate,
+                            label = detailed.label ?: metaSpec?.quality,
+                        )
+                    } else {
+                        val bytes = backend.cachedBytes(grant.trackId, grant.quality)
+                            ?: throw IOException("no cached bytes for ${grant.service.slug}")
+                        cache.store(
+                            key = key,
+                            service = grant.service,
+                            trackId = grant.trackId,
+                            quality = grant.quality,
+                            bytes = bytes,
+                            mime = metaSpec?.contentType ?: AudioCache.mimeFor(metaSpec?.format ?: metaSpec?.codec),
+                            codec = metaSpec?.codec ?: metaSpec?.format,
+                            sampleRate = metaSpec?.sampleRate,
+                            bitDepth = metaSpec?.bitDepth,
+                            bitrate = metaSpec?.bitrate,
+                            label = metaSpec?.quality,
+                        )
+                    }
+                } finally {
+                    runCatching { readyFile.delete() }
+                    runCatching { File(readyFile.path + ".tmp").delete() }
                 }
             }
             when (outcome) {
                 is DownloadJobs.EnsureOutcome.Started, is DownloadJobs.EnsureOutcome.Joined -> {
                     val job = outcome.job!!
+                    // Apple's streaming fill writes a `.ready` marker (expected total bytes)
+                    // after the init segment lands; serve the growing `.part` from that point on.
+                    val readyTotal = awaitReadyTotal(readyFile, job, jobAwaitMs)
+                    if (readyTotal != null && readyTotal > 0 && !job.isDone) {
+                        val part = cache.partFile(key)
+                        val reader = try {
+                            RandomAccessFile(part, "r")
+                        } catch (e: IOException) {
+                            null
+                        }
+                        if (reader != null) {
+                            val contentType = metaSpec?.contentType?.takeIf { it.isNotBlank() }
+                                ?: AudioCache.mimeFor(metaSpec?.format ?: metaSpec?.codec)
+                            return GrowingFileResponder.respond(
+                                request = req,
+                                reader = reader,
+                                job = job,
+                                totalBytes = readyTotal,
+                                contentType = contentType,
+                                extraHeaders = audioHeaders(grant),
+                            )
+                        }
+                    }
                     val finished = job.await(jobAwaitMs)
                     if (!finished) return HttpResponse.error(504, "upstream_timeout")
                     val err = job.error
@@ -323,7 +365,41 @@ class Handlers(
             return HttpResponse.error(502, "audio_unavailable")
         }
         val contentType = meta.mime.ifBlank { grant.contentType ?: "application/octet-stream" }
-        return RangeResponder.respond(req, file, meta.sizeBytes, contentType)
+        return RangeResponder.respond(req, file, meta.sizeBytes, contentType, audioHeaders(grant))
+    }
+
+    private fun awaitReadyTotal(readyFile: File, job: DownloadJobs.Job, timeoutMs: Long): Long? {
+        val deadline = System.currentTimeMillis() + maxOf(1_000L, timeoutMs)
+        while (true) {
+            readReadyTotal(readyFile)?.let { return it }
+            if (job.isDone) return readReadyTotal(readyFile)
+            if (System.currentTimeMillis() >= deadline) return null
+            try {
+                Thread.sleep(15L)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return null
+            }
+        }
+    }
+
+    private fun readReadyTotal(file: File): Long? {
+        if (!file.isFile) return null
+        return try {
+            val text = file.readText(Charsets.UTF_8)
+            Regex("\"total_bytes\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toLongOrNull()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Apple media downloads get a proper `.m4a` filename hint regardless of the URL. */
+    private fun audioHeaders(grant: MediaGrant): Map<String, String> {
+        if (grant.service != Service.APPLE) return emptyMap()
+        val safeId = grant.trackId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            .take(48)
+            .ifEmpty { "audio" }
+        return mapOf("Content-Disposition" to "attachment; filename=\"qtide-$safeId.m4a\"")
     }
 
     private fun handleProxyAudio(req: HttpRequest, grant: MediaGrant): HttpResponse {

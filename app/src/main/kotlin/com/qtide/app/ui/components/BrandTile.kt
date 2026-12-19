@@ -19,7 +19,7 @@ import com.qtide.app.R
 import com.qtide.app.data.TargetApp
 import com.qtide.core.model.Service
 
-/** Built-in glyphs for the three services and the target apps (Mochy, BitChord, LastWave). */
+/** Built-in glyphs for the services and the target apps (Mochy, BitChord, LastWave). */
 enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
     MOCHY(R.drawable.ic_brand_mochy),
     BITCHORD(R.drawable.ic_brand_bitchord),
@@ -27,6 +27,7 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
     DEEZER(R.drawable.ic_brand_deezer),
     QOBUZ(R.drawable.ic_brand_qobuz),
     TIDAL(R.drawable.ic_brand_tidal),
+    APPLE(R.drawable.ic_brand_apple),
     ;
 
     companion object {
@@ -34,6 +35,7 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
             Service.DEEZER -> DEEZER
             Service.QOBUZ -> QOBUZ
             Service.TIDAL -> TIDAL
+            Service.APPLE -> APPLE
         }
 
         fun of(target: TargetApp): BrandGlyph = when (target) {
@@ -101,6 +103,10 @@ fun BrandTile(
         BrandGlyph.TIDAL -> {
             container = scheme.tertiaryFixed
             content = scheme.onTertiaryFixed
+        }
+        BrandGlyph.APPLE -> {
+            container = scheme.primaryFixedDim
+            content = scheme.onPrimaryFixed
         }
     }
     Surface(

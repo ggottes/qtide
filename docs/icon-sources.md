@@ -21,14 +21,17 @@ be regenerated and reviewed:
 | `docs/assets/qtide-icon.png` (512²) | App icon: launcher icon preview, README header, Open Graph image |
 | `docs/assets/qtide-logo.png` / `qtide-logo-light.png` (497×160, transparent) | README and website wordmark for dark / light backgrounds |
 | `docs/favicon.svg` | Website favicon - the same mark on the ink tile |
-| `docs/assets/mochy/icon-{deezer,qobuz,tidal,pool}.png` (512²) | Mochy web-module icons |
+| `docs/assets/mochy/icon-{deezer,qobuz,tidal,apple,pool}.png` (512²) | Mochy web-module icons |
 | `docs/assets/mochy/banner.png` (1200×600) | Mochy web-module banner (bottom third kept calm) |
 
 Mochy rejects loopback or plain-HTTP icon links, so the module manifest points at the copies
 published under `assets/brand/` in the public `ggottes/qtide-old` repository through jsDelivr
 (`ManifestBuilder.ART_WEB_BASE`). The `docs/assets/mochy` files are copied there (and over the
 old module's `assets/icons`, `assets/banner` and `assets/qtide-logo.png` paths) when the art
-changes. Service glyphs in the module icons come from `docs/assets/services/*.svg` below.
+changes. Service glyphs in the module icons come from `docs/assets/services/*.svg` below. The
+exception is the Apple Music module icon, which is served from the public Qtide site itself
+(`https://ggottes.github.io/qtide/assets/mochy/icon-apple.png`, `APPLE_ICON` in
+`ManifestBuilder`), because `ggottes/qtide-old` is left untouched.
 
 ## Brand logos
 
@@ -38,6 +41,7 @@ changes. Service glyphs in the module icons come from `docs/assets/services/*.sv
 | BitChord | `kushagrasinghx/BitChord`: `app/src/main/assets/Logo.svg` (alternate: `LogoTransparent.svg`; site: `logo-mark.svg`) | GPL-3.0 repository; brand logo | `res/drawable/ic_brand_bitchord.xml` |
 | Deezer | Simple Icons `icons/deezer.svg` | CC0 1.0; brand logo used only to identify the service | `res/drawable/ic_brand_deezer.xml` |
 | Tidal | Simple Icons `icons/tidal.svg` | CC0 1.0; brand logo | `res/drawable/ic_brand_tidal.xml` |
+| Apple Music | Simple Icons `icons/applemusic.svg` | CC0 1.0; brand logo | `res/drawable/ic_brand_apple.xml` |
 | Qobuz | Wikimedia Commons `File:Qobuz qbz icon.svg` | Public domain (Qobuz) | `res/drawable/ic_brand_qobuz.xml` |
 | LastWave | `Clash-Projects/LastWave-native`: `assets/lastwave_logo.svg` (app icon geometry `ic_launcher_logo.xml` / `ic_lastwave_logo_mono.xml`) | Open-source repository; brand logo | `res/drawable/ic_brand_lastwave.xml` |
 

@@ -148,9 +148,12 @@
       '[mochy] GET /k7fq…/deezer/stream/48291 206 · flac 16/44.1',
       '[bitchord] GET /k7fq…/bc/qobuz/stream/7720 200 · 24-bit flac',
       '[lastwave] GET /k7fq…/lw/tidal/stream/51204 206 · atmos',
+      '[mochy] GET /k7fq…/apple/search 200 · 18 hits',
+      '[bitchord] GET /k7fq…/bc/apple/stream/14403 200 · alac 24/48',
       '[server] range 206 · cache hit · replayed from device',
       '[bitchord] GET /k7fq…/bc/deezer/download 200 · decrypted flac',
       '[lastwave] GET /k7fq…/lw/qobuz/stream/3307 206 · hi-res 24/96',
+      '[lastwave] GET /k7fq…/lw/apple/stream/14403 206 · atmos e-ac-3',
       '[server] 404 unknown path key — rejected',
       '[server] cache hit · range 206 · nothing left the phone'
     ];

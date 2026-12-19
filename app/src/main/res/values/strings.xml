@@ -139,7 +139,7 @@
     <string name="onboarding_step_language_title">Language</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_welcome_title">Your accounts, your phone</string>
-    <string name="onboarding_welcome_body">Qtide keeps your Deezer, Qobuz and Tidal accounts on this phone and serves them to Mochy, BitChord and LastWave through a local server.</string>
+    <string name="onboarding_welcome_body">Qtide keeps your Deezer, Qobuz, Tidal and Apple Music accounts on this phone and serves them to Mochy, BitChord and LastWave through a local server.</string>
     <string name="onboarding_welcome_point_control">Accounts and sessions stay here</string>
     <string name="onboarding_welcome_point_apps">Works with your selected apps</string>
     <string name="onboarding_welcome_point_local">Only listens on 127.0.0.1:8765</string>
@@ -164,6 +164,7 @@
     <string name="onboarding_service_deezer_desc">FLAC/MP3 · HiFi</string>
     <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
     <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
+    <string name="onboarding_service_apple_desc">Hi-Res ALAC · Lossless · Atmos</string>
     <string name="onboarding_signin_title">Sign in to your services</string>
     <string name="onboarding_signin_body">Qtide verifies each account after sign-in.</string>
     <string name="onboarding_signin_go">Sign in · %1$s</string>
@@ -206,6 +207,7 @@
     <string name="service_short_deezer">Deezer</string>
     <string name="service_short_qobuz">Qobuz</string>
     <string name="service_short_tidal">Tidal</string>
+    <string name="service_short_apple">Apple Music</string>
     <string name="signin_skip_for_now">Skip for now</string>
     <string name="signin_eyebrow">Sign-in %1$d/%2$d · %3$s</string>
 
@@ -224,7 +226,7 @@
     <string name="settings_cache_clear_confirm">Delete all cached audio files?</string>
     <string name="settings_privacy_open">Privacy note</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">Account sessions are stored encrypted on this device only. Keys are never sent to Qtide servers; they only go to the relevant music service\'s API and to the 127.0.0.1 server on this phone. Logs and diagnostic reports mask secrets.</string>
+    <string name="settings_privacy_body">Account sessions are stored on this device only; Deezer, Qobuz and Tidal keys are stored encrypted. Keys are never sent to Qtide servers; they only go to the relevant music service\'s API and to the 127.0.0.1 server on this phone. Logs and diagnostic reports mask secrets.</string>
     <string name="settings_server_section">Server</string>
     <string name="settings_autostart">Start when the app opens</string>
     <string name="settings_boot">Start on device boot (experimental)</string>
@@ -448,6 +450,61 @@
     <string name="signin_tidal_save">Save</string>
     <string name="signin_tidal_privacy_note">The refresh token works like a password; it is not shown on screen and is stored encrypted on this device only.</string>
 
+    <!-- Apple Music sign-in -->
+    <string name="signin_apple_title">Apple Music sign-in</string>
+    <string name="signin_apple_head_title">Sign in with your Apple ID</string>
+    <string name="signin_apple_head_subtitle">Use your Apple ID e-mail and password. If two-factor authentication is on, Qtide asks for the 6-digit code next.</string>
+    <string name="signin_apple_email_label">Apple ID</string>
+    <string name="signin_apple_email_placeholder">name@example.com</string>
+    <string name="signin_apple_password_label">Password</string>
+    <string name="signin_apple_password_placeholder">••••••••••</string>
+    <string name="signin_apple_code_label">Verification code</string>
+    <string name="signin_apple_code_placeholder">6 digits</string>
+    <string name="signin_apple_code_hint">Enter the 6-digit code shown on your trusted Apple device.</string>
+    <string name="signin_apple_sign_in">Sign in</string>
+    <string name="signin_apple_verify">Verify code</string>
+    <string name="signin_apple_working">Signing in to Apple Music…</string>
+    <string name="signin_apple_verifying_code">Verifying the code…</string>
+    <string name="signin_apple_privacy_note">Your Apple ID password and verification code are never stored or logged. The session is kept in app-private storage on this device and used only to talk to Apple Music.</string>
+    <string name="signin_apple_error_credentials_required">Apple ID and password are required.</string>
+    <string name="signin_apple_error_rejected">Apple did not accept this Apple ID or password. Check both and try again.</string>
+    <string name="signin_apple_error_bad_code">Apple did not accept the verification code. Try again.</string>
+    <string name="signin_apple_error_code_invalid">Enter the 6-digit verification code.</string>
+    <string name="signin_apple_error_device_limit">This Apple ID already has too many devices signed in. Open Services &gt; Apple Music &gt; Apple devices to remove an old one, then try again.</string>
+    <string name="signin_apple_error_store">Could not save the session on this device. Try again.</string>
+    <string name="signin_apple_error_network">Could not reach Apple. Check your internet connection and try again.</string>
+
+    <!-- Apple Music device slots -->
+    <string name="apple_devices_row_title">Apple devices</string>
+    <string name="apple_devices_row_supporting">Manage devices linked to this Apple ID</string>
+    <string name="apple_devices_title">Apple devices</string>
+    <string name="apple_devices_usage">%1$d of %2$d device slots in use</string>
+    <string name="apple_devices_note">Apple allows up to %1$d devices for downloads and playback. Removing a device frees its slot for another device. This device cannot be removed here.</string>
+    <string name="apple_devices_limit_reached">Apple\'s device limit is reached. Remove a device you no longer use to free a slot for playback and downloads.</string>
+    <string name="apple_devices_section">Linked devices</string>
+    <string name="apple_devices_refresh">Refresh</string>
+    <string name="apple_devices_empty">No devices are linked to this Apple ID yet. They appear here after the first playback or download.</string>
+    <string name="apple_devices_unknown">Unknown device</string>
+    <string name="apple_devices_this_device">This device</string>
+    <string name="apple_devices_locked_short">Locked</string>
+    <string name="apple_devices_registered">Registered %1$s</string>
+    <string name="apple_devices_locked_until">Removal locked - %1$s</string>
+    <string name="apple_devices_locked">Removal is temporarily locked</string>
+    <string name="apple_devices_remove">Remove</string>
+    <string name="apple_devices_confirm_title">Remove device?</string>
+    <string name="apple_devices_confirm_text">Remove &quot;%1$s&quot; from this Apple ID? This frees one device slot. You cannot undo this from Qtide.</string>
+    <string name="apple_devices_confirm_action">Remove device</string>
+    <string name="apple_devices_removed">Device removed from this Apple ID.</string>
+    <string name="apple_devices_loading">Loading Apple devices</string>
+    <string name="apple_devices_sign_in_again">Sign in again</string>
+    <string name="apple_devices_error_signed_out">Sign in to Apple Music to see the devices linked to your Apple ID.</string>
+    <string name="apple_devices_error_reauth">Apple requires a fresh sign-in to manage devices. Sign in again, then retry right away.</string>
+    <string name="apple_devices_error_network">Could not reach Apple. Check your internet connection and try again.</string>
+    <string name="apple_devices_error_generic">Apple did not return the device list. Try again.</string>
+    <string name="apple_devices_error_locked">This device is in a removal cooldown and cannot be unbound yet. Pick another device.</string>
+    <string name="apple_devices_error_current">This device cannot be removed from Qtide.</string>
+    <string name="apple_devices_error_remove_generic">Apple did not remove the device. Try again.</string>
+
     <!-- Sign-in errors (Deezer) -->
     <string name="signin_deezer_error_credentials_required">Email and password are required.</string>
     <string name="signin_deezer_error_unexpected">Deezer sign-in could not be completed.</string>
@@ -599,7 +656,7 @@
     <string name="backup_excluded_group">Not included</string>
     <string name="backup_included_settings">Settings</string>
     <string name="backup_included_accounts">Accounts</string>
-    <string name="backup_included_sessions">Sessions (Deezer/Qobuz/Tidal)</string>
+    <string name="backup_included_sessions">Sessions (Deezer/Qobuz/Tidal; Apple Music signs in again)</string>
     <string name="backup_included_key">Link key</string>
     <string name="backup_excluded_cache">Cache</string>
     <string name="backup_excluded_logs">Logs</string>

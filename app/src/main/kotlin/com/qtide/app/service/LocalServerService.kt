@@ -99,7 +99,9 @@ class LocalServerService : Service() {
             context = applicationContext,
             pathKey = pathKey,
             port = port,
-            registry = ServiceRegistry(ServiceRegistry.productionBackends(container.secretSource)),
+            registry = ServiceRegistry(
+                ServiceRegistry.productionBackends(container.secretSource, appleEngine = container.appleEngine),
+            ),
             cache = cache,
             requestLogger = { req, status, bytes, ms ->
                 val line = RequestLogMasker.format(

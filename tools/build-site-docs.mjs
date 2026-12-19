@@ -350,7 +350,7 @@ function footer() {
               <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="497" height="160">
               <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="497" height="160">
             </a>
-            <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+            <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, AGPLv3.</p>
             <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>
           </div>
           <div class="site-footer__cols">
@@ -378,13 +378,14 @@ function footer() {
                 <li><a href="${REPO}" target="_blank" rel="noopener">GitHub</a></li>
                 <li><a href="${REPO}/issues" target="_blank" rel="noopener">Issues</a></li>
                 <li><a href="${REPO}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a></li>
-                <li><a href="${REPO}/blob/main/LICENSE" target="_blank" rel="noopener">GPLv3 License</a></li>
+                <li><a href="${REPO}/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></li>
+                <li><a href="${REPO}/blob/main/LICENSE" target="_blank" rel="noopener">AGPLv3 License</a></li>
               </ul>
             </div>
           </div>
         </div>
         <div class="site-footer__bottom micro">
-          <p>© <span data-year>2026</span> Qtide contributors — GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+          <p>© <span data-year>2026</span> Qtide contributors — AGPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music.</p>
           <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
         </div>
       </div>

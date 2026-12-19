@@ -7,10 +7,12 @@ import com.qtide.app.data.AppLog
 import com.qtide.app.data.SecretNames
 import com.qtide.app.data.SecretStore
 import com.qtide.app.data.SettingsStore
+import com.qtide.app.server.ChaquopyAppleEngine
 import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
 import com.qtide.app.update.UpdateManager
 import com.qtide.core.server.ServerStats
+import com.qtide.core.sources.apple.AppleEngine
 import java.io.File
 
 /**
@@ -34,6 +36,16 @@ class AppContainer(context: Context) {
 
     /** Shared session-scoped account verification results for Home/Services/Detail. */
     val accountHealth: AccountHealthStore = AccountHealthStore()
+
+    /**
+     * Embedded Hiro runtime for Apple Music (Chaquopy). Hiro keeps the Apple session
+     * (`session.json`, `store.json`, `device.json`) under [appleStateDir]; that directory is
+     * app-private and never part of `.qtidebak` backups.
+     */
+    val appleStateDir: File = File(app.filesDir, "apple_state")
+    val appleEngine: AppleEngine by lazy {
+        ChaquopyAppleEngine(app, appleStateDir) { message -> log.warn("apple", message) }
+    }
 
     /** Session-scoped server counters (uptime, requests, bytes sent, last request). */
     val serverStats: ServerStats = ServerStats(settings.pathKey())
@@ -69,10 +81,24 @@ class AppContainer(context: Context) {
             Service.TIDAL -> {
                 secrets.remove(SecretNames.TIDAL_REFRESH_TOKEN)
             }
+            Service.APPLE -> {
+                // Apple Music stores no Qtide secret: drop Hiro's persisted session
+                // while keeping the local device identity so a new slot is not consumed.
+                clearAppleSession()
+            }
         }
         settings.clearAccount(service)
         accountHealth.clear(service)
         log.info("account", "${service.slug}: account removed")
+    }
+
+    /**
+     * Clears Hiro's persisted Apple Music session and in-process token cache while keeping
+     * the local device identity files under [appleStateDir], so the next sign-in reuses
+     * the same Apple device slot.
+     */
+    fun clearAppleSession() {
+        runCatching { appleEngine.signOut() }
     }
 
     fun audioCacheBytes(): Long {

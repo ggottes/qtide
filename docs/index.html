@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Qtide — Your music, bridged to the apps you already use</title>
-  <meta name="description" content="Qtide keeps your Deezer, Qobuz and Tidal accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server that only listens on 127.0.0.1:8765.">
+  <meta name="description" content="Qtide keeps your Deezer, Qobuz, Tidal and Apple Music accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server that only listens on 127.0.0.1:8765.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="Qtide — Your music, bridged to the apps you already use">
-  <meta property="og:description" content="Open-source Android app that bridges your own Deezer, Qobuz and Tidal accounts to Mochy, BitChord and LastWave — entirely on your phone.">
+  <meta property="og:description" content="Open-source Android app that bridges your own Deezer, Qobuz, Tidal and Apple Music accounts to Mochy, BitChord and LastWave — entirely on your phone.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ggottes.github.io/qtide/">
   <meta property="og:image" content="https://ggottes.github.io/qtide/assets/qtide-icon.png">
@@ -70,7 +70,7 @@
         <div class="hero__meta micro">
           <span>Android app — local music bridge</span>
           <span>127.0.0.1:8765</span>
-          <span><span data-latest-version>v1.3.2</span> · GPLv3</span>
+          <span><span data-latest-version>v1.4.0</span> · AGPLv3</span>
         </div>
 
         <div class="hero__title-wrap">
@@ -82,7 +82,7 @@
           <div class="stamp" aria-hidden="true">
             <svg class="stamp__rotor" viewBox="0 0 140 140" focusable="false">
               <defs><path id="stamp-ring" d="M70,70 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0"></path></defs>
-              <text textLength="310" lengthAdjust="spacing"><textPath href="#stamp-ring">Local only • No cloud • No tracking • GPLv3 • </textPath></text>
+              <text textLength="310" lengthAdjust="spacing"><textPath href="#stamp-ring">Local only • No cloud • No tracking • AGPLv3 • </textPath></text>
             </svg>
             <svg class="stamp__mark" viewBox="0 0 64 64" focusable="false">
               <circle cx="32" cy="32" r="18.07" fill="none" stroke="currentColor" stroke-width="7.86"/>
@@ -94,18 +94,18 @@
 
         <div class="hero__grid">
           <div class="hero__copy">
-            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong> and <strong>Tidal</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server that only listens on <code>127.0.0.1:8765</code>. Nothing leaves the device.</p>
+            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong>, <strong>Tidal</strong> and <strong>Apple Music</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server that only listens on <code>127.0.0.1:8765</code>. Nothing leaves the device.</p>
             <div class="hero__actions">
               <a class="btn btn--solid" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk"><span class="material-symbols-rounded" aria-hidden="true">download</span>Universal APK</a>
               <a class="btn btn--line" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk"><span class="material-symbols-rounded" aria-hidden="true">download</span>ARM64 APK</a>
               <a class="btn btn--bare" href="setup.html">Read the manual <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
             </div>
             <ul class="hero__facts micro">
-              <li><span class="material-symbols-rounded" aria-hidden="true">new_releases</span><span data-latest-version>v1.3.2</span></li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">new_releases</span><span data-latest-version>v1.4.0</span></li>
               <li><span class="material-symbols-rounded" aria-hidden="true">download</span><span data-release-size="universal">17.2 MB</span>&nbsp;universal · <span data-release-size="arm64">17.2 MB</span>&nbsp;ARM64</li>
-              <li><span class="material-symbols-rounded" aria-hidden="true">phone_alt</span>Android 8.0+</li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">phone_alt</span>Android 8.0+ · 64-bit</li>
               <li><span class="material-symbols-rounded" aria-hidden="true">lock</span>On-device only</li>
-              <li><span class="material-symbols-rounded" aria-hidden="true">verified</span>Signed · GPLv3</li>
+              <li><span class="material-symbols-rounded" aria-hidden="true">verified</span>Signed · AGPLv3</li>
             </ul>
           </div>
 
@@ -116,7 +116,7 @@
               <span class="console__bar-r">Live example</span>
             </div>
             <div class="console__body" data-console aria-hidden="true"></div>
-            <p class="sr-only">Example log: the local server signs in to Deezer, Qobuz and Tidal, then answers Mochy, BitChord and LastWave requests for search, FLAC and Hi-Res streaming and range requests.</p>
+            <p class="sr-only">Example log: the local server signs in to Deezer, Qobuz, Tidal and Apple Music, then answers Mochy, BitChord and LastWave requests for search, FLAC, Hi-Res and Atmos streaming and range requests.</p>
           </aside>
         </div>
       </div>
@@ -126,9 +126,10 @@
           <span class="ticker__item">Deezer <i>×</i> Mochy</span>
           <span class="ticker__item">Qobuz <i>×</i> BitChord</span>
           <span class="ticker__item">Tidal <i>×</i> LastWave</span>
+          <span class="ticker__item">Apple Music <i>×</i> Mochy</span>
           <span class="ticker__item">Loopback only</span>
           <span class="ticker__item">No cloud</span>
-          <span class="ticker__item">Open source <i>—</i> GPLv3</span>
+          <span class="ticker__item">Open source <i>—</i> AGPLv3</span>
         </div>
       </div>
     </section>
@@ -140,7 +141,7 @@
           <p class="micro kicker"><span class="kicker__num">01</span><span>The bridge</span></p>
           <p class="micro bridge__hint"><span>Scroll to connect</span><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></p>
         </div>
-        <h2 class="sr-only" id="bridge-heading">The bridge: Deezer, Qobuz and Tidal on the left, Qtide in the middle, Mochy, BitChord and LastWave on the right</h2>
+        <h2 class="sr-only" id="bridge-heading">The bridge: Deezer, Qobuz, Tidal and Apple Music on the left, Qtide in the middle, Mochy, BitChord and LastWave on the right</h2>
 
         <div class="bridge__stage" data-bridge>
           <svg class="bridge__wires" data-bridge-svg aria-hidden="true" focusable="false"></svg>
@@ -165,6 +166,13 @@
               <span class="bnode__text">
                 <span class="bnode__name"><span class="bnode__led" aria-hidden="true"></span>Tidal</span>
                 <span class="bnode__sub micro">Device code</span>
+              </span>
+            </li>
+            <li class="bnode bnode--src" data-bnode="service" data-key="apple">
+              <span class="bnode__chip"><img src="assets/services/apple.svg" alt="" width="44" height="44"></span>
+              <span class="bnode__text">
+                <span class="bnode__name"><span class="bnode__led" aria-hidden="true"></span>Apple Music</span>
+                <span class="bnode__sub micro">Apple ID + 2FA</span>
               </span>
             </li>
           </ul>
@@ -213,7 +221,7 @@
           <div class="bridge__captions" data-bridge-captions>
             <div class="bcap is-active" data-bcap="0">
               <span class="bcap__num" aria-hidden="true">01</span>
-              <p><em>Bring your own accounts.</em><span>Deezer, Qobuz and Tidal sign in on your phone — passwords and tokens stay in encrypted storage.</span></p>
+              <p><em>Bring your own accounts.</em><span>Deezer, Qobuz, Tidal and Apple Music sign in on your phone — passwords and codes are never stored; sessions stay in private storage.</span></p>
             </div>
             <div class="bcap" data-bcap="1">
               <span class="bcap__num" aria-hidden="true">02</span>
@@ -268,7 +276,7 @@
             <span class="index__num" aria-hidden="true">04</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Full quality ladder</h3><span class="index__tag" aria-hidden="true">Audio</span></div>
-              <p class="index__desc">FLAC and Hi-Res where your account and the track allow it — Tidal Hi-Res and Dolby Atmos, Qobuz up to 24-bit, Deezer HiFi FLAC, with AAC/MP3 fallbacks.</p>
+              <p class="index__desc">FLAC and Hi-Res where your account and the track allow it — Tidal Hi-Res and Dolby Atmos, Qobuz up to 24-bit, Deezer HiFi FLAC, Apple Music Hi-Res ALAC, Lossless and Dolby Atmos, with AAC/MP3 fallbacks.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -282,7 +290,7 @@
             <span class="index__num" aria-hidden="true">06</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Encrypted and device-only</h3><span class="index__tag" aria-hidden="true">Crypto</span></div>
-              <p class="index__desc">Secrets are AES-GCM encrypted with a key held by Android Keystore, backups are disabled, logs mask passwords and tokens, and there are no analytics or ads.</p>
+              <p class="index__desc">Deezer, Qobuz and Tidal secrets are AES-GCM encrypted with a key held by Android Keystore; Apple Music's session stays in app-private storage and is excluded from backups. Logs mask passwords, codes and tokens, and there are no analytics or ads.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -318,19 +326,19 @@
           </div>
           <div class="ladder__col" role="listitem" style="--h: 36%; --i: 1">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">02</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">AAC</span><span class="ladder__cap">Tidal fallback</span></div>
+            <div class="ladder__meta"><span class="ladder__name">AAC</span><span class="ladder__cap">Apple Music High · Tidal fallback</span></div>
           </div>
           <div class="ladder__col" role="listitem" style="--h: 58%; --i: 2">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">03</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">FLAC 16/44.1</span><span class="ladder__cap">Deezer HiFi · Qobuz · Tidal</span></div>
+            <div class="ladder__meta"><span class="ladder__name">FLAC / ALAC 16/44.1</span><span class="ladder__cap">Deezer HiFi · Qobuz · Tidal · Apple Music Lossless</span></div>
           </div>
           <div class="ladder__col" role="listitem" style="--h: 80%; --i: 3">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">04</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">Hi-Res 24-bit</span><span class="ladder__cap">Qobuz Studio · Tidal Hi-Res</span></div>
+            <div class="ladder__meta"><span class="ladder__name">Hi-Res 24-bit</span><span class="ladder__cap">Qobuz Studio · Tidal Hi-Res · Apple Music Hi-Res</span></div>
           </div>
           <div class="ladder__col" role="listitem" style="--h: 100%; --i: 4">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">05</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">Dolby Atmos</span><span class="ladder__cap">Tidal via DASH</span></div>
+            <div class="ladder__meta"><span class="ladder__name">Dolby Atmos</span><span class="ladder__cap">Tidal via DASH · Apple Music</span></div>
           </div>
         </div>
       </div>
@@ -377,7 +385,7 @@
           </div>
 
           <div class="wiring__col">
-            <h3 class="micro wiring__h"><span>Services — bring your own accounts</span><span>(03)</span></h3>
+            <h3 class="micro wiring__h"><span>Services — bring your own accounts</span><span>(04)</span></h3>
             <ul class="services">
               <li class="service" data-reveal>
                 <div class="service__top"><span class="chip"><img src="assets/services/deezer.svg" alt="" width="56" height="56"></span><span class="service__idx">S/01</span></div>
@@ -397,6 +405,12 @@
                 <p class="service__desc">FLAC and Hi-Res, Dolby Atmos via DASH and AAC fallback. Sign in with a device code at <code>link.tidal.com</code> or paste a refresh token.</p>
                 <p class="service__meta">Hi-Res · Dolby Atmos</p>
               </li>
+              <li class="service" data-reveal>
+                <div class="service__top"><span class="chip"><img src="assets/services/apple.svg" alt="" width="56" height="56"></span><span class="service__idx">S/04</span></div>
+                <h4 class="service__name">Apple Music</h4>
+                <p class="service__desc">Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3) with AAC fallback. Sign in inside the app with your Apple ID e-mail, password and 6-digit two-factor code.</p>
+                <p class="service__meta">Hi-Res ALAC · Lossless · Atmos</p>
+              </li>
             </ul>
           </div>
         </div>
@@ -414,7 +428,7 @@
           <li class="step">
             <span class="step__num" aria-hidden="true">01</span>
             <h3 class="step__title">Install Qtide</h3>
-            <p class="step__desc">Grab the signed universal or ARM64 APK and sideload it. Android 8.0 or newer is required.</p>
+            <p class="step__desc">Grab the signed universal or ARM64 APK and sideload it. Android 8.0 or newer on a 64-bit phone is required.</p>
           </li>
           <li class="step">
             <span class="step__num" aria-hidden="true">02</span>
@@ -494,7 +508,7 @@
             <li><a href="https://github.com/ggottes/qtide/releases" target="_blank" rel="noopener">All releases</a></li>
             <li><a href="setup.html">Setup guide</a></li>
           </ul>
-          <p class="download__version micro">Latest release <span data-latest-version>v1.3.2</span> · Android 8.0+ · GPLv3</p>
+          <p class="download__version micro">Latest release <span data-latest-version>v1.4.0</span> · Android 8.0+ · 64-bit · AGPLv3</p>
         </div>
       </div>
     </section>
@@ -504,10 +518,11 @@
       <div class="wrap legal__grid">
         <h2 class="micro" id="legal-title">Independent project</h2>
         <div>
-          <p class="legal__note">Qtide is not affiliated with, endorsed by or supported by Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal. It does not host or provide any content; it only bridges the streams of the services you are signed in to with your own accounts to apps running on your own device. Complying with the terms of service of your accounts is your responsibility.</p>
+          <p class="legal__note">Qtide is not affiliated with, endorsed by or supported by Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music. It does not host or provide any content; it only bridges the streams of the services you are signed in to with your own accounts to apps running on your own device. Complying with the terms of service of your accounts is your responsibility. Apple Music support embeds the unmodified Hiro runtime under AGPL-3.0.</p>
           <p class="legal__links">
             <a href="https://github.com/ggottes/qtide/blob/main/README.md#disclaimer--legal" target="_blank" rel="noopener">Full disclaimer</a>
             <a href="privacy.html">Privacy and Security Note</a>
+            <a href="https://github.com/ggottes/qtide/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a>
           </p>
         </div>
       </div>
@@ -522,7 +537,7 @@
             <img class="brand__logo brand__logo--light" src="assets/qtide-logo-light.png" alt="Qtide" width="497" height="160">
             <img class="brand__logo brand__logo--dark" src="assets/qtide-logo.png" alt="Qtide" width="497" height="160">
           </a>
-          <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, GPLv3.</p>
+          <p class="site-footer__tagline">Your music accounts, bridged to the apps you already use. On-device, open source, AGPLv3.</p>
           <p class="site-footer__addr micro">127.0.0.1:8765 — loopback only</p>
         </div>
         <div class="site-footer__cols">
@@ -550,13 +565,14 @@
               <li><a href="https://github.com/ggottes/qtide" target="_blank" rel="noopener">GitHub</a></li>
               <li><a href="https://github.com/ggottes/qtide/issues" target="_blank" rel="noopener">Issues</a></li>
               <li><a href="https://github.com/ggottes/qtide/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a></li>
-              <li><a href="https://github.com/ggottes/qtide/blob/main/LICENSE" target="_blank" rel="noopener">GPLv3 License</a></li>
+              <li><a href="https://github.com/ggottes/qtide/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Third-party notices</a></li>
+              <li><a href="https://github.com/ggottes/qtide/blob/main/LICENSE" target="_blank" rel="noopener">AGPLv3 License</a></li>
             </ul>
           </div>
         </div>
       </div>
       <div class="site-footer__bottom micro">
-        <p>© <span data-year>2026</span> Qtide contributors — GPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz or Tidal.</p>
+        <p>© <span data-year>2026</span> Qtide contributors — AGPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music.</p>
         <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
       </div>
     </div>

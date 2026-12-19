@@ -106,11 +106,32 @@ class LoopbackHttpServer(
             try {
                 exec.execute { serve(client) }
             } catch (e: RejectedExecutionException) {
-                runCatching {
-                    writeResponse(client.getOutputStream(), "GET", HttpResponse.error(503, "busy"), null)
-                }
-                runCatching { client.close() }
+                rejectBusy(client)
             }
+        }
+    }
+
+    /**
+     * Answers a connection that could not enter the worker pool with 503 busy. The request is
+     * drained before closing: closing a socket with unread input makes the kernel send RST,
+     * which can discard the 503 response before the client reads it.
+     */
+    private fun rejectBusy(client: Socket) {
+        try {
+            writeResponse(client.getOutputStream(), "GET", HttpResponse.error(503, "busy"), null)
+            runCatching { client.shutdownOutput() }
+            runCatching {
+                client.soTimeout = 250
+                val input = client.getInputStream()
+                val buffer = ByteArray(1024)
+                while (input.read(buffer) >= 0) {
+                    // discard the request bytes so close() sends FIN instead of RST
+                }
+            }
+        } catch (_: IOException) {
+            // client went away; nothing to answer
+        } finally {
+            runCatching { client.close() }
         }
     }
 

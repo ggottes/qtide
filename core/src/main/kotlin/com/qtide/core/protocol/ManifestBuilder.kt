@@ -34,6 +34,11 @@ object ManifestBuilder {
             OptionSpec(Quality.HIGH, "High", "High (AAC 320)", "AAC 320"),
             OptionSpec(Quality.LOW, "Data saver", "Data saver (AAC 96)", "AAC 96"),
         )
+        Service.APPLE -> listOf(
+            OptionSpec(Quality.HIRES, "Hi-Res", "Hi-Res (ALAC 24-bit)", "Hi-Res ALAC 24-bit where available, Dolby Atmos when enabled"),
+            OptionSpec(Quality.LOSSLESS, "Lossless", "Lossless (ALAC 16-bit)", "Lossless ALAC 16-bit"),
+            OptionSpec(Quality.HIGH, "High", "High (AAC 256)", "AAC 256 kbps"),
+        )
     }
 
     /** Sanity check: manifest option order equals [Quality.optionsFor]. */
@@ -90,6 +95,14 @@ object ManifestBuilder {
         Service.DEEZER -> listOf("cdn-images.dzcdn.net", "e-cdns-images.dzcdn.net")
         Service.QOBUZ -> listOf("static.qobuz.com")
         Service.TIDAL -> listOf("resources.tidal.com")
+        // Apple's catalogue artwork is served from the is1..is5-ssl.mzstatic.com CDN shards.
+        Service.APPLE -> listOf(
+            "is1-ssl.mzstatic.com",
+            "is2-ssl.mzstatic.com",
+            "is3-ssl.mzstatic.com",
+            "is4-ssl.mzstatic.com",
+            "is5-ssl.mzstatic.com",
+        )
     }
 
     /**
@@ -100,7 +113,13 @@ object ManifestBuilder {
     const val ART_WEB_BASE: String = "https://cdn.jsdelivr.net/gh/ggottes/qtide-old@main/assets/brand"
     private const val MODULE_BANNER = "$ART_WEB_BASE/banner.png"
 
-    private fun moduleIcon(service: Service): String = "$ART_WEB_BASE/icon-${service.slug}.png"
+    /** Apple Music's module picture lives in Qtide's own Pages assets, not the old module. */
+    const val APPLE_ICON: String = "https://ggottes.github.io/qtide/assets/mochy/icon-apple.png"
+
+    private fun moduleIcon(service: Service): String = when (service) {
+        Service.APPLE -> APPLE_ICON
+        else -> "$ART_WEB_BASE/icon-${service.slug}.png"
+    }
 
     /**
      * LastWave addon manifest: LastWave only reads `id`, `name`, `version`, `resources`

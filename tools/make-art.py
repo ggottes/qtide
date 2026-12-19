@@ -7,7 +7,7 @@ Writes:
   docs/assets/qtide-icon.png            512x512 app icon: the white mark on an ink tile
   docs/assets/qtide-logo.png            monochrome lockup: mark + QTIDE in Anton (for dark backgrounds)
   docs/assets/qtide-logo-light.png      monochrome lockup: mark + QTIDE in Anton (for light backgrounds)
-  docs/assets/mochy/icon-<service>.png  512x512 Mochy web-module icons (deezer, qobuz, tidal, pool)
+  docs/assets/mochy/icon-<service>.png  512x512 Mochy web-module icons (deezer, qobuz, tidal, apple, pool)
   docs/assets/mochy/banner.png          1200x600 Mochy web-module banner
 
 Qtide has one logo: the white Q mark (ring, play triangle, wave tail) on the ink tile. The
@@ -54,6 +54,7 @@ SERVICE_ACCENTS = {
     "deezer": "A238FF",
     "qobuz": "1E6BFF",
     "tidal": "39D5C8",
+    "apple": "FC3C44",
 }
 
 FONT_CANDIDATES = (
@@ -236,6 +237,7 @@ def draw_service_tile(canvas: skia.Canvas, service: str, x: float, y: float, siz
         "deezer": ("A238FF", "7A1FE0"),
         "qobuz": ("2E7CFF", "1450D6"),
         "tidal": ("182131", "0B0F18"),
+        "apple": ("FC3C44", "C4182E"),
     }[service]
     shader = skia.GradientShader.MakeLinear(
         [skia.Point(x, y), skia.Point(x + size, y + size)],

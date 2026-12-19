@@ -45,7 +45,9 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Live server statistics (uptime, request count, bytes sent) shown in the Home hero. */
     val stats: StateFlow<ServerStatsSnapshot> = container.serverStats.state
 
-    private val registry by lazy { ServiceRegistry.productionBackends(container.secretSource) }
+    private val registry by lazy {
+        ServiceRegistry.productionBackends(container.secretSource, appleEngine = container.appleEngine)
+    }
 
     val state: StateFlow<AppState> = combine(
         ServerController.state,

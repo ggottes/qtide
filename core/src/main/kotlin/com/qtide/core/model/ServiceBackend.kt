@@ -46,9 +46,16 @@ interface ServiceBackend {
      * audio to [target] (a `.part` path inside the cache directory) and returns its
      * metadata, so a 25–100 MB FLAC never has to sit in the Java heap as one array.
      * Returns null when the backend has no streaming fill and the server should use
-     * [cachedAudio]/[cachedBytes] instead. On failure the implementation deletes [target].
+     * [cachedAudio]/[cachedBytes] instead. [atmosWanted] mirrors the Atmos hint the grant
+     * was resolved with (backends without immersive audio ignore it). On failure the
+     * implementation deletes [target].
      */
-    fun cachedAudioFile(trackId: String, quality: Quality, target: java.io.File): CachedAudioMeta? = null
+    fun cachedAudioFile(
+        trackId: String,
+        quality: Quality,
+        target: java.io.File,
+        atmosWanted: Boolean = false,
+    ): CachedAudioMeta? = null
 }
 
 /** Format metadata for a cache file written by [ServiceBackend.cachedAudioFile]. */

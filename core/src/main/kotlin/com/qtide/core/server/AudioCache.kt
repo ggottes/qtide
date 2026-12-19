@@ -223,7 +223,9 @@ class AudioCache(
     fun purge() {
         val files = dir.listFiles() ?: return
         for (f in files) {
-            if (f.isFile && f.name.endsWith(".part")) f.delete()
+            if (f.isFile && (f.name.endsWith(".part") || f.name.endsWith(".ready") || f.name.endsWith(".ready.tmp") || f.name.endsWith(".part.ready"))) {
+                f.delete()
+            }
         }
         val referenced = HashSet<String>()
         for (f in dir.listFiles() ?: return) {
@@ -311,6 +313,9 @@ class AudioCache(
         codec.equals("flac", true) || mime.contains("flac", true) -> "flac"
         codec.equals("mp3", true) || mime.contains("mpeg", true) -> "mp3"
         codec.equals("aac", true) || codec.equals("mp4", true) -> "m4a"
+        // Apple Music ALAC / Dolby Atmos (E-AC-3) / AC-3 live in MP4 containers.
+        codec.equals("alac", true) || codec.equals("eac3", true) || codec.equals("ec-3", true) ||
+            codec.equals("eac3-joc", true) || codec.equals("ac3", true) || codec.equals("ac-3", true) -> "m4a"
         else -> "bin"
     }
 
@@ -324,7 +329,7 @@ class AudioCache(
         fun mimeFor(formatOrCodec: String?): String = when (formatOrCodec?.lowercase()) {
             "flac" -> "audio/flac"
             "mp3" -> "audio/mpeg"
-            "aac", "mp4", "m4a" -> "audio/mp4"
+            "aac", "mp4", "m4a", "alac", "eac3", "ec-3", "eac3-joc", "ac3" -> "audio/mp4"
             else -> "application/octet-stream"
         }
     }

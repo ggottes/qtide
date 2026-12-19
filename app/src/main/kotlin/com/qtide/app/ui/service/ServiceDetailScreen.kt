@@ -85,6 +85,7 @@ fun ServiceDetailScreen(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenAppleDevices: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -277,6 +278,16 @@ fun ServiceDetailScreen(
                         modifier = Modifier.padding(top = 6.dp),
                     )
                     QtideDivider(modifier = Modifier.padding(top = 16.dp))
+                }
+
+                if (service == Service.APPLE && signedDetails != null) {
+                    QtideDivider()
+                    FlatRow(
+                        title = stringResource(R.string.apple_devices_row_title),
+                        supporting = stringResource(R.string.apple_devices_row_supporting),
+                        trailingIconRes = R.drawable.ic_symbol_chevron_right,
+                        onClick = onOpenAppleDevices,
+                    )
                 }
 
                 ExpandableRow(

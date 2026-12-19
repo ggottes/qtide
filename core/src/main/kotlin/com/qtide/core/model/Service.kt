@@ -1,12 +1,12 @@
 package com.qtide.core.model
 
-/** The three music services Qtide can serve. Slugs are the URL path segments. */
+/** The music services Qtide can serve. Slugs are the URL path segments. */
 enum class Service(
     val slug: String,
     val manifestId: String,
     /** Plugin/manifest name ("Qtide Deezer") used in exported manifests and account labels. */
     val displayName: String,
-    /** Brand name shown in the UI ("Deezer", "Qobuz", "Tidal"); never translated. */
+    /** Brand name shown in the UI ("Deezer", "Qobuz", "Tidal", "Apple Music"); never translated. */
     val brandName: String,
     val description: String,
 ) {
@@ -30,6 +30,13 @@ enum class Service(
         displayName = "Qtide Tidal",
         brandName = "Tidal",
         description = "Tidal: your own account, Hi-Res, CD and Dolby Atmos",
+    ),
+    APPLE(
+        slug = "apple",
+        manifestId = "qtide-apple",
+        displayName = "Qtide Apple Music",
+        brandName = "Apple Music",
+        description = "Apple Music: your own account, Hi-Res ALAC, Lossless and Dolby Atmos",
     );
 
     companion object {

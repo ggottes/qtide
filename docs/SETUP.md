@@ -5,9 +5,11 @@ the links for Mochy, BitChord and LastWave.
 
 ## 1. Installing the Qtide app
 
-1. Download `qtide_universal.apk` (works on every phone) or the smaller `qtide_arm64-v8a.apk`
-   (64-bit ARM phones) from the [Releases](https://github.com/ggottes/qtide/releases) page
-   or copy it to your phone (USB, cloud drive, e-mail, etc.).
+1. Download `qtide_universal.apk` (works on every 64-bit phone) or the smaller
+   `qtide_arm64-v8a.apk` (64-bit ARM phones) from the
+   [Releases](https://github.com/ggottes/qtide/releases) page or copy it to your phone (USB,
+   cloud drive, e-mail, etc.). Builds with Apple Music support are 64-bit only
+   (`arm64-v8a` / `x86_64`); 32-bit devices are no longer supported.
 2. Tap the APK in the Files app. If this is your first sideload, allow **Install unknown apps**
    for the app you are opening it with.
 3. **Install** → **Open**.
@@ -31,13 +33,15 @@ step as well. You can finish without signing in to any account.
    "Installed" and are preselected; you can pick only the ones you use. Apps that are not
    installed appear under "Not installed" and can still be selected. Tap **Scan again** after
    installing an app. → **Next** (or **Skip for now**).
-4. **Services**: choose which of **Deezer**, **Qobuz** and **Tidal** you will use. Accounts that
-   are already connected are shown in a note below the list. → **Next** (or **Skip for now**).
+4. **Services**: choose which of **Deezer**, **Qobuz**, **Tidal** and **Apple Music** you will
+   use. Accounts that are already connected are shown in a note below the list. → **Next** (or
+   **Skip for now**).
 5. **Sign in**: the next service is shown in a highlighted card; the top bar shows the counter
    (`Sign-in 1/2 · Deezer`) and **Skip for now**. **Sign in · Deezer** opens that service's
-   sign-in screen. After a successful sign-in the account is saved and verified, and the next
-   queued service is shown. Remaining services are listed under "Next", and the ones already
-   signed in are checked.
+   sign-in screen (Apple Music opens an in-app Apple ID form for e-mail, password and 2FA code).
+   After a successful sign-in the account is saved and verified, and the next queued service is
+   shown. Remaining services are listed under "Next", and the ones already signed in are
+   checked.
 6. **Permissions**: **Notifications** (Android 13+, shows "Qtide is running" while the server
    runs) and **Battery** (recommended for background playback) with live status pills.
    **Grant notification access** and **Open battery settings** → set Qtide to "Unrestricted" /
@@ -65,8 +69,9 @@ After finishing:
 ## 3. Account sign-ins
 
 Open the **Services** tab and choose **Sign in** on the service you want to connect. Each
-sign-in screen has the main path at the top and collapsed **Other methods** sections below it.
-Sign-in screens are blocked from screenshots and screen recording with `FLAG_SECURE`.
+sign-in screen has the main path at the top (Apple Music signs in directly in the app; the
+others use their own login pages or device codes) and collapsed **Other methods** sections below
+it. Sign-in screens are blocked from screenshots and screen recording with `FLAG_SECURE`.
 
 ### 3.1 Deezer
 
@@ -103,31 +108,58 @@ Sign-in screens are blocked from screenshots and screen recording with `FLAG_SEC
 4. If the code expires, **Get new code**. Under **Other methods → Paste refresh token** you can
    also paste a refresh token.
 
+### 3.4 Apple Music
+
+1. **Services → Apple Music → Sign in**.
+2. Enter your **Apple ID** e-mail and **password**, then tap **Sign in**. Apple Music signs in
+   in-app through the embedded Hiro runtime (no browser or WebView).
+3. If Apple asks for two-factor authentication, a **Verification code** field appears: enter the
+   6-digit code shown on your trusted Apple device, then tap **Verify code**.
+4. After sign-in the account shows the region and quality summary. Your Apple ID password and
+   verification code are never stored or logged. Hiro's session is kept only in the app's
+   private `filesDir/apple_state/` folder, which is excluded from `.qtidebak` backups; after a
+   backup restore, sign in to Apple Music again.
+5. If Apple reports the device limit during playback or download (`device_limit`, 3058), open
+   **Services → Apple Music → Apple devices** and remove a device you no longer use to free a
+   slot. Signing out clears only the session and keeps this phone's device identity, so signing
+   in again reuses the same slot.
+6. Quality tiers: **Hi-Res** (default; ALAC Hi-Res/Lossless, and Dolby Atmos E-AC-3 when the
+   track has it and Atmos is requested), **Lossless** (ALAC) and **High** (AAC 256). Hi-Res and
+   Lossless both pick the best ALAC variant the track offers; Atmos applies only on the Hi-Res
+   tier. Search, stream and download need an active Apple Music subscription on your own
+   account; fallbacks happen automatically when a track has no higher tier.
+
 ## 4. Mochy setup (Mochy is not modified)
 
 1. Mochy → **Settings → Security & privacy → Allow HTTP** → turn it on.
 2. Open the **Add-ons** tab in Qtide, expand **Deezer** and copy the **Mochy link** box
-   (`http://127.0.0.1:8765/<K>/deezer`, `.../qobuz`, `.../tidal`). A link box is shown for each
-   target app selected under **Target apps** (tap **Change** to pick targets).
+   (`http://127.0.0.1:8765/<K>/deezer`; the other services are `.../qobuz`, `.../tidal` and
+   `.../apple`). A link box is shown for each target app selected under **Target apps** (tap
+   **Change** to pick targets).
 3. Mochy → **Settings → Modules → Add a module** → paste the link. Mochy fetches
-   `manifest.json` itself; the module is added as **Qtide Deezer**, **Qtide Qobuz** or
-   **Qtide Tidal**.
+   `manifest.json` itself; the module is added as **Qtide Deezer**, **Qtide Qobuz**,
+   **Qtide Tidal** or **Qtide Apple Music**.
 4. Open the module, pick the quality chip (e.g. `Lossless`, `Hi-Res`, `High`, `Data saver`),
    search for a track → play. The first FLAC is prepared within a few seconds; seeking works.
-5. Repeat steps 2–4 for Qobuz and Tidal.
+   For Apple Music the quality chips map to Hi-Res (ALAC/Atmos), Lossless (ALAC) and High (AAC).
+5. Repeat steps 2–4 for Qobuz, Tidal and Apple Music.
 
 ## 5. BitChord setup
 
 1. Make sure **BitChord** is selected in **Add-ons → Target apps**. Expand the service you use
-   and copy the **BitChord link** (`http://127.0.0.1:8765/<K>/bc/deezer`, `.../bc/qobuz`,
-   `.../bc/tidal`) or open the **BitChord share code** strip and copy the share code.
+   and copy the **BitChord link** (`http://127.0.0.1:8765/<K>/bc/deezer`; also `.../bc/qobuz`,
+   `.../bc/tidal`, `.../bc/apple`) or open the **BitChord share code** strip and copy the share
+   code.
 2. BitChord → **Settings → Sources → Add an addon** → paste the link/code you copied.
-3. BitChord runs a health check on the source; a `Qtide Deezer` row appears.
+3. BitChord runs a health check on the source; a `Qtide Deezer` (or Qobuz/Tidal/Apple Music)
+   row appears.
 4. Choose the source's quality option: `Lossless (FLAC where available)` (recommended),
-   `High (MP3 320)`, `Data saver (MP3 128)`.
+   `High (MP3 320)`, `Data saver (MP3 128)`. For Apple Music the options are `Hi-Res`
+   (ALAC/Atmos), `Lossless` (ALAC) and `High` (AAC).
 5. Search → play. To download: track menu → **Download** (quality selection) → the file lands
    in BitChord's download folder.
-6. Repeat the same steps for Qobuz and Tidal (`.../bc/qobuz`, `.../bc/tidal`).
+6. Repeat the same steps for Qobuz, Tidal and Apple Music (`.../bc/qobuz`, `.../bc/tidal`,
+   `.../bc/apple`).
 
 ### BitChord authentication (experimental)
 
@@ -141,23 +173,25 @@ request returns 401/200.
 ## 6. LastWave setup
 
 1. Make sure **LastWave** is selected in **Add-ons → Target apps**. Expand the service and copy
-   the **LastWave link** (`http://127.0.0.1:8765/<K>/lw/deezer`, `.../lw/qobuz`,
-   `.../lw/tidal`).
+   the **LastWave link** (`http://127.0.0.1:8765/<K>/lw/deezer`; also `.../lw/qobuz`,
+   `.../lw/tidal`, `.../lw/apple`).
 2. LastWave does not need any special network permission: its security config already allows
    cleartext loopback (`127.0.0.1` / `localhost`).
 3. **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → add the link.
    **Desktop:** LastWave → **Settings → Sources → Add addon** → paste the link.
 4. LastWave requests `manifest.json`, `search` and `stream` from Qtide; quality values map to
    `atmos`, `hi_res`, `lossless` and `high`.
-5. Search → play. Repeat the steps for Qobuz and Tidal (`.../lw/qobuz`, `.../lw/tidal`).
+5. Search → play. Repeat the steps for Qobuz, Tidal and Apple Music (`.../lw/qobuz`,
+   `.../lw/tidal`, `.../lw/apple`).
 
 ## 7. Post-install checklist
 
 - [ ] Qtide is open, Home shows **Server running** for `127.0.0.1:8765`
 - [ ] The notification shows "Qtide is running"
-- [ ] Deezer / Qobuz / Tidal accounts show as connected
+- [ ] Deezer / Qobuz / Tidal / Apple Music accounts show as connected
 - [ ] **Allow HTTP** is on in Mochy
-- [ ] Modules are added in Mochy (**Qtide Deezer**, **Qtide Qobuz**, **Qtide Tidal**)
+- [ ] Modules are added in Mochy (**Qtide Deezer**, **Qtide Qobuz**, **Qtide Tidal**,
+      **Qtide Apple Music**)
 - [ ] Addons are added in BitChord and LastWave
 - [ ] Search + play + seeking work on every service
 - [ ] Download works in BitChord

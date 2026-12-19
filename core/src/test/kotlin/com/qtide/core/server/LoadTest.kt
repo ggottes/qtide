@@ -73,7 +73,12 @@ class LoadTest {
                 override fun cachedBytes(trackId: String, quality: Quality): ByteArray? =
                     if (trackId == "tone") tone else null
 
-                override fun cachedAudioFile(trackId: String, quality: Quality, target: File): CachedAudioMeta? {
+                override fun cachedAudioFile(
+                    trackId: String,
+                    quality: Quality,
+                    target: File,
+                    atmosWanted: Boolean,
+                ): CachedAudioMeta? {
                     if (trackId != "dl") return null
                     FileOutputStream(target).use { out ->
                         // Write in 64 KiB slices like the real chunk/decrypt loop does.

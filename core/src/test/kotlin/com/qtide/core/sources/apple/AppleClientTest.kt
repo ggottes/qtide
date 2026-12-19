@@ -1,0 +1,480 @@
+package com.qtide.core.sources.apple
+
+import com.qtide.core.model.Quality
+import com.qtide.core.model.ResolvedStream
+import com.qtide.core.model.SecretSource
+import com.qtide.core.model.Service
+import com.qtide.core.model.ServiceException
+import com.qtide.core.server.AudioCache
+import com.qtide.core.server.DownloadJobs
+import com.qtide.core.server.LoopbackHttpServer
+import com.qtide.core.server.Router
+import com.qtide.core.server.TestHttp
+import com.qtide.core.server.TokenManager
+import com.qtide.core.util.QtideJson
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class AppleClientTest {
+
+    private class FakeEngine : AppleEngine {
+        var session = AppleSessionInfo(signedIn = true, country = "US", storefront = "143441-1,29")
+        var sessionError: AppleException? = null
+        var candidates: List<AppleCandidate> = emptyList()
+        var searchError: AppleException? = null
+        val searchQueries = ArrayList<Pair<String, Int>>()
+        var downloadResult: AppleDownloadResult? = null
+        var downloadError: AppleException? = null
+        var writeBytes: ByteArray = byteArrayOf(1, 2, 3, 4)
+        val downloadCalls = ArrayList<Triple<String, Quality, Boolean>>()
+        var slots = AppleDeviceSlots()
+        var slotsError: AppleException? = null
+        var unbindError: AppleException? = null
+        val unbindCalls = ArrayList<Int>()
+        var signOutCount = 0
+        var lastLogin: Triple<String, String, String>? = null
+        var loginResult = AppleLoginResult(AppleLoginStatus.OK, country = "US")
+
+        override fun sessionInfo(): AppleSessionInfo {
+            sessionError?.let { throw it }
+            return session
+        }
+
+        override fun login(email: String, password: String, code: String): AppleLoginResult {
+            lastLogin = Triple(email, password, code)
+            return loginResult
+        }
+
+        override fun signOut() {
+            signOutCount++
+        }
+
+        override fun search(query: String, limit: Int): List<AppleCandidate> {
+            searchQueries += query to limit
+            searchError?.let { throw it }
+            return candidates
+        }
+
+        override fun deviceSlots(): AppleDeviceSlots {
+            slotsError?.let { throw it }
+            return slots
+        }
+
+        override fun unbindDeviceSlot(index: Int) {
+            unbindCalls += index
+            unbindError?.let { throw it }
+            slots = slots.copy(slots = slots.slots.filterNot { it.index == index })
+        }
+
+        override fun download(trackId: String, quality: Quality, atmos: Boolean, target: File): AppleDownloadResult {
+            downloadCalls += Triple(trackId, quality, atmos)
+            downloadError?.let {
+                runCatching { target.delete() }
+                throw it
+            }
+            target.writeBytes(writeBytes)
+            return downloadResult ?: AppleDownloadResult(
+                output = target.absolutePath,
+                codec = "alac",
+                sampleRate = 44100,
+                bitDepth = 16,
+                durationMs = 200000,
+                bytes = writeBytes.size.toLong(),
+            )
+        }
+    }
+
+    private fun tempDir(prefix: String): File = Files.createTempDirectory(prefix).toFile()
+
+    @Test
+    fun searchMapsCatalogueRowsAndForwardsQuery() {
+        val engine = FakeEngine()
+        engine.candidates = listOf(
+            AppleCandidate(
+                id = "1440857781",
+                title = " Harder Better Faster Stronger ",
+                artist = "Daft Punk",
+                album = "Discovery",
+                durationMs = 224693,
+                isrc = "GBDUW0000059",
+                artworkUrl = "https://is1-ssl.mzstatic.com/image/thumb/x/300x300bb.jpg",
+                explicit = true,
+                atmos = true,
+                audioQuality = "DOLBY_ATMOS",
+            ),
+            AppleCandidate(
+                id = "999",
+                title = "Lossless Song",
+                artist = "Artist",
+                album = "",
+                durationMs = 200000,
+                artworkUrl = "http://is2-ssl.mzstatic.com/image/thumb/y/300x300bb.jpg",
+                audioQuality = "HI_RES_LOSSLESS",
+            ),
+            AppleCandidate(
+                id = "1000",
+                title = "Lossy Song",
+                artist = "",
+                album = "",
+                durationMs = 100000,
+                artworkUrl = "//is3-ssl.mzstatic.com/z.jpg",
+                audioQuality = null,
+            ),
+            AppleCandidate(id = "not-a-number", title = "Ignored"),
+        )
+        val client = AppleClient(engine)
+        val tracks = client.search("  daft punk  ", Quality.HIRES)
+        assertEquals(listOf("daft punk" to AppleClient.SEARCH_LIMIT), engine.searchQueries)
+        assertEquals(3, tracks.size)
+
+        val first = tracks[0]
+        assertEquals("1440857781", first.id)
+        assertEquals("Harder Better Faster Stronger", first.title)
+        assertEquals("Daft Punk", first.artist)
+        assertEquals("Discovery", first.album)
+        assertEquals(224.693, first.durationSec!!, 0.0001)
+        assertEquals("GBDUW0000059", first.isrc)
+        assertEquals("https://is1-ssl.mzstatic.com/image/thumb/x/300x300bb.jpg", first.artworkUrl)
+        assertEquals("eac3-joc", first.format)
+        assertEquals("DOLBY_ATMOS", first.audioQuality)
+        assertEquals("DOLBY_ATMOS", first.audioMode)
+        assertEquals(listOf("DOLBY_ATMOS"), first.audioModes)
+        assertEquals(true, first.explicit)
+        assertEquals(true, first.atmos)
+
+        val second = tracks[1]
+        assertEquals("alac", second.format)
+        assertEquals("HI_RES_LOSSLESS", second.audioQuality)
+        assertEquals("STEREO", second.audioMode)
+        assertEquals(listOf("STEREO"), second.audioModes)
+        assertEquals("https://is2-ssl.mzstatic.com/image/thumb/y/300x300bb.jpg", second.artworkUrl)
+        assertNull(second.album)
+        assertNull(second.explicit)
+        assertNull(second.atmos)
+
+        val third = tracks[2]
+        assertEquals("aac", third.format)
+        assertNull(third.audioQuality)
+        assertNull(third.artist)
+        assertEquals("https://is3-ssl.mzstatic.com/z.jpg", third.artworkUrl)
+
+        // Blank queries never reach the engine.
+        assertTrue(client.search("   ", Quality.HIRES).isEmpty())
+        assertEquals(1, engine.searchQueries.size)
+
+        engine.searchError = AppleException("signed_out", "gone")
+        assertServiceError("signed_out", 404) { client.search("x", Quality.HIRES) }
+        engine.searchError = AppleException("upstream_error", "boom")
+        assertServiceError("upstream_error", 502) { client.search("x", Quality.HIRES) }
+    }
+
+    @Test
+    fun resolveStreamRequiresSessionAndKeysAtmosSeparately() {
+        val engine = FakeEngine()
+        val client = AppleClient(engine)
+
+        engine.session = AppleSessionInfo(signedIn = false)
+        assertServiceError("signed_out", 404) { client.resolveStream("1440857781", Quality.HIRES) }
+        engine.sessionError = AppleException("upstream_error", "bridge down")
+        assertServiceError("upstream_error", 502) { client.resolveStream("1440857781", Quality.HIRES) }
+        engine.sessionError = null
+
+        engine.session = AppleSessionInfo(signedIn = true, country = "TR")
+        assertNull("non-numeric ids are unknown", client.resolveStream("not-a-track", Quality.HIRES))
+
+        val stereo = client.resolveStream("1440857781", Quality.HIRES, atmosWanted = false) as ResolvedStream.Cached
+        assertEquals(AudioCache.keyFor(Service.APPLE, "1440857781", Quality.HIRES), stereo.cacheKey)
+        assertEquals("alac", stereo.meta.codec)
+        assertEquals("alac", stereo.meta.format)
+        assertEquals("mp4", stereo.meta.container)
+        assertEquals("none", stereo.meta.manifest)
+        assertEquals("audio/mp4", stereo.meta.contentType)
+        assertEquals("STEREO", stereo.meta.audioMode)
+        assertEquals(listOf("STEREO"), stereo.meta.audioModes)
+        assertEquals(false, stereo.meta.atmos)
+        assertEquals("HI_RES_LOSSLESS", stereo.meta.audioQuality)
+        assertEquals("Hi-Res ALAC", stereo.meta.quality)
+
+        val atmos = client.resolveStream("1440857781", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals(stereo.cacheKey + ":atmos", atmos.cacheKey)
+        assertNotEquals(stereo.cacheKey, atmos.cacheKey)
+        assertEquals("eac3", atmos.meta.codec)
+        assertEquals("eac3-joc", atmos.meta.format)
+        assertEquals("DOLBY_ATMOS", atmos.meta.audioMode)
+        assertEquals(listOf("DOLBY_ATMOS"), atmos.meta.audioModes)
+        assertEquals(true, atmos.meta.atmos)
+        assertEquals("DOLBY_ATMOS", atmos.meta.audioQuality)
+        assertEquals("Dolby Atmos · E-AC-3 JOC", atmos.meta.quality)
+
+        // Atmos is a Hi-Res tier feature: Lossless/High ignore the hint and share the plain key.
+        val losslessAtmos = client.resolveStream("1440857781", Quality.LOSSLESS, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals(AudioCache.keyFor(Service.APPLE, "1440857781", Quality.LOSSLESS), losslessAtmos.cacheKey)
+        assertEquals("alac", losslessAtmos.meta.codec)
+        assertEquals("LOSSLESS", losslessAtmos.meta.audioQuality)
+        assertEquals("Lossless ALAC", losslessAtmos.meta.quality)
+        assertEquals(false, losslessAtmos.meta.atmos)
+
+        val high = client.resolveStream("1440857781", Quality.HIGH, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals(AudioCache.keyFor(Service.APPLE, "1440857781", Quality.HIGH), high.cacheKey)
+        assertEquals("aac", high.meta.codec)
+        assertEquals("aac", high.meta.format)
+        assertNull(high.meta.audioQuality)
+        assertEquals("AAC", high.meta.quality)
+    }
+
+    @Test
+    fun cachedAudioFileMapsActualFormatAndPassesEffectiveAtmos() {
+        val dir = tempDir("qtide-apple-cache")
+        try {
+            val engine = FakeEngine()
+            val client = AppleClient(engine)
+
+            // Hi-Res Atmos download: Hiro produced E-AC-3 JOC.
+            engine.writeBytes = byteArrayOf(7, 7, 7, 7, 7)
+            engine.downloadResult = AppleDownloadResult("out", codec = "eac3", sampleRate = 48000, bitDepth = null, durationMs = 224693, bytes = 5)
+            val atmosTarget = File(dir, "atmos.part")
+            val atmosMeta = client.cachedAudioFile("1440857781", Quality.HIRES, atmosTarget, atmosWanted = true)!!
+            assertEquals(Triple("1440857781", Quality.HIRES, true), engine.downloadCalls.last())
+            assertTrue(atmosTarget.isFile)
+            assertEquals("audio/mp4", atmosMeta.mime)
+            assertEquals("eac3", atmosMeta.codec)
+            assertEquals(48000, atmosMeta.sampleRate)
+            assertNull(atmosMeta.bitDepth)
+            assertNull(atmosMeta.bitrate)
+            assertEquals("Dolby Atmos · E-AC-3 JOC", atmosMeta.label)
+
+            // Hi-Res stereo falls back to the best ALAC (here 24-bit / 96 kHz).
+            engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 96000, bitDepth = 24, durationMs = 224693, bytes = 5)
+            val alacTarget = File(dir, "alac.part")
+            val alacMeta = client.cachedAudioFile("1440857781", Quality.HIRES, alacTarget, atmosWanted = false)!!
+            assertEquals(Triple("1440857781", Quality.HIRES, false), engine.downloadCalls.last())
+            assertEquals("alac", alacMeta.codec)
+            assertEquals(96000, alacMeta.sampleRate)
+            assertEquals(24, alacMeta.bitDepth)
+            assertEquals("24-bit · 96 kHz · ALAC", alacMeta.label)
+
+            // Lossless ignores the Atmos hint even when the caller sent one.
+            engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 44100, bitDepth = 16, durationMs = 200000, bytes = 5)
+            val losslessMeta = client.cachedAudioFile("1440857781", Quality.LOSSLESS, File(dir, "ll.part"), atmosWanted = true)!!
+            assertEquals(Triple("1440857781", Quality.LOSSLESS, false), engine.downloadCalls.last())
+            assertEquals("16-bit · 44.1 kHz · ALAC", losslessMeta.label)
+
+            // High tier: AAC from Hiro.
+            engine.downloadResult = AppleDownloadResult("out", codec = "aac", sampleRate = 44100, bitDepth = null, durationMs = 200000, bytes = 5)
+            val aacMeta = client.cachedAudioFile("1440857781", Quality.HIGH, File(dir, "aac.part"), atmosWanted = false)!!
+            assertEquals(Triple("1440857781", Quality.HIGH, false), engine.downloadCalls.last())
+            assertEquals("aac", aacMeta.codec)
+            assertEquals("AAC", aacMeta.label)
+            assertEquals("audio/mp4", aacMeta.mime)
+
+            assertEquals("Apple Music", AppleClient.labelFor(null, null, null))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun cachedAudioFileMapsErrorsAndCleansTarget() {
+        val dir = tempDir("qtide-apple-errors")
+        try {
+            val engine = FakeEngine()
+            val client = AppleClient(engine)
+
+            engine.downloadError = AppleException("signed_out", "session expired")
+            val signedOutTarget = File(dir, "a.part").apply { writeText("stale") }
+            assertServiceError("signed_out", 404) {
+                client.cachedAudioFile("1440857781", Quality.HIRES, signedOutTarget)
+            }
+            assertTrue("failed fill must not leave the target behind", !signedOutTarget.exists())
+
+            engine.downloadError = AppleException("upstream_error", "HTTP 500")
+            val failedTarget = File(dir, "b.part")
+            assertServiceError("upstream_error", 502) {
+                client.cachedAudioFile("1440857781", Quality.HIRES, failedTarget)
+            }
+            assertTrue(!failedTarget.exists())
+
+            // Apple's device slot limit (3058) keeps an actionable code instead of a generic 502.
+            engine.downloadError = AppleException("device_limit", "subPlaybackDispatch rejected (failureType=3058)")
+            val limitedTarget = File(dir, "limit.part")
+            assertServiceError("device_limit", 502) {
+                client.cachedAudioFile("1440857781", Quality.HIRES, limitedTarget)
+            }
+            assertTrue(!limitedTarget.exists())
+
+            engine.downloadError = AppleException("bad_request", "invalid track id")
+            assertServiceError("bad_request", 400) {
+                client.cachedAudioFile("bad", Quality.HIRES, File(dir, "c.part"))
+            }
+
+            // Empty output from the engine is an upstream failure too.
+            engine.downloadError = null
+            engine.writeBytes = ByteArray(0)
+            val emptyTarget = File(dir, "d.part")
+            assertServiceError("upstream_error", 502) {
+                client.cachedAudioFile("1440857781", Quality.HIRES, emptyTarget)
+            }
+            assertTrue(!emptyTarget.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun audioCacheStoresAppleCodecsWithM4aExtensionAndMp4Mime() {
+        val dir = tempDir("qtide-apple-audiocache")
+        try {
+            val cache = AudioCache(dir, protectRecentMs = 0)
+            val bytes = byteArrayOf(1, 2, 3, 4)
+            for ((codec, quality) in listOf("alac" to Quality.HIRES, "eac3" to Quality.HIRES, "aac" to Quality.HIGH)) {
+                val key = AudioCache.keyFor(Service.APPLE, "1440857781", quality)
+                val meta = cache.store(key, Service.APPLE, "1440857781", quality, bytes, "audio/mp4", codec, 44100, null, null, null)
+                assertTrue("$codec must map to .m4a, got ${meta.filename}", meta.filename.endsWith(".m4a"))
+                assertEquals("audio/mp4", meta.mime)
+                assertNotNull(cache.get(key))
+            }
+            assertEquals("audio/mp4", AudioCache.mimeFor("alac"))
+            assertEquals("audio/mp4", AudioCache.mimeFor("eac3"))
+            assertEquals("audio/mp4", AudioCache.mimeFor("eac3-joc"))
+            assertEquals("application/octet-stream", AudioCache.mimeFor("bogus"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun serverRoundTripServesAtmosOnItsOwnCacheKey() {
+        val dir = tempDir("qtide-apple-server")
+        val cache = AudioCache(File(dir, "cache"), maxBytes = 64L * 1024 * 1024, maxFiles = 10, protectRecentMs = 0)
+        val tokens = TokenManager()
+        val jobs = DownloadJobs()
+        val engine = FakeEngine()
+        engine.writeBytes = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)
+        engine.downloadResult = AppleDownloadResult("out", codec = "eac3", sampleRate = 48000, bitDepth = null, durationMs = 224693, bytes = 5)
+        val apple = AppleClient(engine)
+        val backends = Service.entries.associateWith { if (it == Service.APPLE) apple else null }
+        lateinit var routerRef: Router
+        val server = LoopbackHttpServer(port = 0, handler = { req -> routerRef.handle(req) })
+        server.start()
+        val port = server.actualPort
+        val key = "0123456789abcdef0123456789abcdef"
+        routerRef = Router(
+            pathKey = key,
+            port = port,
+            backends = { backends[it] },
+            tokens = tokens,
+            cache = cache,
+            jobs = jobs,
+            version = "0.1.0",
+        )
+        try {
+            val stream = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires&atmos=auto")
+            assertEquals(200, stream.status)
+            val sj = QtideJson.parseToJsonElement(stream.text()).jsonObject
+            val audioPath = sj["url"]!!.jsonPrimitive.content.substringAfter("127.0.0.1:$port")
+            assertTrue(audioPath.startsWith("/$key/audio/"))
+            assertEquals("DOLBY_ATMOS", sj["audioMode"]!!.jsonPrimitive.content)
+            assertEquals("true", sj["atmos"]!!.jsonPrimitive.content)
+            assertEquals("eac3", sj["codec"]!!.jsonPrimitive.content)
+            assertEquals("mp4", sj["container"]!!.jsonPrimitive.content)
+            assertEquals("DOLBY_ATMOS", sj["audioQuality"]!!.jsonPrimitive.content)
+            assertTrue("Apple media URLs should carry the .m4a suffix: $audioPath", audioPath.endsWith(".m4a"))
+
+            val audio = TestHttp.request(port, "GET", audioPath)
+            assertEquals(200, audio.status)
+            assertEquals("audio/mp4", audio.header("content-type"))
+            assertEquals("attachment; filename=\"qtide-1440857781.m4a\"", audio.header("content-disposition"))
+            assertArrayEquals(engine.writeBytes, audio.body)
+            assertEquals(listOf(Triple("1440857781", Quality.HIRES, true)), engine.downloadCalls)
+            val cached = cache.get(AudioClientKey.atmos("1440857781"))
+            assertNotNull("atmos fill must be stored under the :atmos cache key", cached)
+            assertEquals("eac3", cached!!.codec)
+            assertEquals("Dolby Atmos · E-AC-3 JOC", cached.label)
+            assertEquals("m4a", cached.filename.substringAfterLast('.'))
+
+            // Second request is served from the cache: no second Hiro download.
+            val again = TestHttp.request(port, "GET", audioPath)
+            assertEquals(200, again.status)
+            assertArrayEquals(engine.writeBytes, again.body)
+            assertEquals(1, engine.downloadCalls.size)
+
+            // A stereo request on the same track uses the plain key and never asks for Atmos.
+            engine.downloadResult = AppleDownloadResult("out", codec = "alac", sampleRate = 96000, bitDepth = 24, durationMs = 224693, bytes = 5)
+            val stereo = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires")
+            assertEquals(200, stereo.status)
+            val stereoJson = QtideJson.parseToJsonElement(stereo.text()).jsonObject
+            assertEquals("alac", stereoJson["codec"]!!.jsonPrimitive.content)
+            assertEquals("false", stereoJson["atmos"]!!.jsonPrimitive.content)
+            val stereoPath = stereoJson["url"]!!.jsonPrimitive.content.substringAfter("127.0.0.1:$port")
+            val stereoAudio = TestHttp.request(port, "GET", stereoPath)
+            assertEquals(200, stereoAudio.status)
+            assertArrayEquals(engine.writeBytes, stereoAudio.body)
+            assertEquals(Triple("1440857781", Quality.HIRES, false), engine.downloadCalls.last())
+            val stereoCached = cache.get(AudioClientKey.stereo("1440857781"))
+            assertEquals("alac", stereoCached!!.codec)
+            assertEquals(24, stereoCached.bitDepth)
+            assertEquals(96000, stereoCached.sampleRate)
+            assertEquals("24-bit · 96 kHz · ALAC", stereoCached.label)
+
+            assertEquals(404, TestHttp.request(port, "GET", "/$key/apple/stream/not-a-track?quality=hires").status)
+
+            engine.session = AppleSessionInfo(signedIn = false)
+            val signedOut = TestHttp.request(port, "GET", "/$key/apple/stream/1440857781?quality=hires")
+            assertEquals(404, signedOut.status)
+            assertTrue(signedOut.text().contains("signed_out"))
+        } finally {
+            server.stop()
+            jobs.shutdownNow()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun verifyReportsSessionAndMapsFailuresToSignedOut() {
+        val engine = FakeEngine()
+        val client = AppleClient(engine)
+
+        val info = client.verify(NoSecrets)
+        assertNotNull(info)
+        assertEquals("Apple Music", info!!.plan)
+        assertEquals("US", info.country)
+        assertEquals("Hi-Res · Lossless · Atmos", info.qualitySummary)
+        assertNull(info.displayName)
+
+        engine.session = AppleSessionInfo(signedIn = false)
+        assertNull(client.verify(NoSecrets))
+
+        engine.session = AppleSessionInfo(signedIn = true, country = " tr ")
+        assertEquals("TR", client.verify(NoSecrets)!!.country)
+
+        engine.sessionError = AppleException("upstream_error", "bridge down")
+        assertNull(client.verify(NoSecrets))
+    }
+
+    private val NoSecrets: SecretSource = SecretSource.EMPTY
+
+    private object AudioClientKey {
+        fun atmos(trackId: String) = AppleClient.cacheKey(trackId, Quality.HIRES, atmosWanted = true)
+        fun stereo(trackId: String) = AppleClient.cacheKey(trackId, Quality.HIRES, atmosWanted = false)
+    }
+
+    private fun assertServiceError(code: String, status: Int, block: () -> Unit) {
+        try {
+            block()
+            fail("expected ServiceException($code, $status)")
+        } catch (e: ServiceException) {
+            assertEquals(code, e.code)
+            assertEquals(status, e.httpStatus)
+        }
+    }
+}

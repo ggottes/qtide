@@ -3,6 +3,39 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.0 - 19.12.2026
+
+Version `1.4.0` / `versionCode 10` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Apple Music:** new optional service backed by the vendored Hiro runtime through Chaquopy.
+  In-app Apple ID sign-in (e-mail, password, six-digit two-factor code) without a browser;
+  passwords and codes are never stored or logged. The session lives in the app-private
+  `filesDir/apple_state/` directory and is excluded from backups.
+- **Search and stream:** catalog search and playback in Hi-Res ALAC, Lossless ALAC, High (AAC)
+  and Dolby Atmos (E-AC-3 JOC) on the Hi-Res tier; tracks are cached locally and served over
+  the loopback server with Range support. Tracks are finalized as defragmented, faststart
+  `.m4a` files so Media3-based clients play them; the first play waits for the cache fill to
+  complete.
+- **Downloads:** search/stream/download routes for `apple`; cached media is served with
+  `Content-Disposition: attachment; filename="qtide-<trackId>.m4a"` so downloads are saved as
+  playable `.m4a` files. A separate download monitor keeps long fills from blocking search and
+  session calls.
+- **Device slots:** when Apple's device limit blocks playback or downloads (`device_limit`,
+  error 3058), **Services → Apple Music → Apple devices** lists the linked devices and removes
+  an old slot after confirmation; identifiers are never shown.
+- **Sign-out:** clears only the Apple session and token files; the local device identity is
+  kept so the next sign-in reuses the same device slot.
+- **64-bit builds:** Chaquopy Python 3.13 ships only 64-bit native libraries, so Qtide now
+  targets 64-bit devices (`arm64-v8a`, `x86_64`); release artifacts are `qtide_universal.apk`
+  and `qtide_arm64-v8a.apk`.
+- **Licensing:** the project is now licensed under the GNU Affero General Public License v3.0
+  (`LICENSE`), with `THIRD_PARTY_NOTICES.md` covering the bundled AGPL-3.0 Hiro/Kotone
+  components.
+- **Docs and site:** README, Setup Guide, Troubleshooting, Privacy note, Contributing and the
+  GitHub Pages site document Apple Music, device slots, the 64-bit requirement and the
+  license; new Apple Music icon and site assets.
+
 ## 1.3.2 - 18.12.2026
 
 Version `1.3.2` / `versionCode 9` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

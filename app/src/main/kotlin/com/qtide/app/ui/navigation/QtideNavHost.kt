@@ -27,6 +27,7 @@ import com.qtide.app.ui.onboarding.OnboardingScreen
 import com.qtide.app.ui.onboarding.OnboardingUi
 import com.qtide.app.ui.onboarding.OnboardingViewModel
 import com.qtide.app.ui.onboarding.signInEyebrow
+import com.qtide.app.ui.service.AppleDevicesScreen
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.services.ServicesScreen
 import com.qtide.app.ui.settings.BackupScreen
@@ -39,6 +40,7 @@ import com.qtide.app.ui.settings.SettingsServerPage
 import com.qtide.app.ui.settings.UpdatesScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
 import com.qtide.app.ui.signin.QobuzWebSignInScreen
+import com.qtide.app.ui.signin.SignInAppleScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
 import com.qtide.app.ui.signin.SignInTidalScreen
@@ -63,6 +65,7 @@ object Routes {
     const val UPDATES = "settings/updates"
     const val DONATE = "donate"
     const val SERVICE = "service/{svc}"
+    const val APPLE_DEVICES = "apple/devices"
     const val SIGNIN = "signin/{svc}"
     const val ONBOARDING_SIGNIN = "onboarding/signin/{svc}"
     const val WEB_SIGNIN = "signin/{svc}/web"
@@ -204,6 +207,13 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onBack = { nav.popBackStack() },
                 onSignIn = { nav.navigate(Routes.signin(service)) },
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
+                onOpenAppleDevices = { nav.navigate(Routes.APPLE_DEVICES) },
+            )
+        }
+        composable(Routes.APPLE_DEVICES) {
+            AppleDevicesScreen(
+                onBack = { nav.popBackStack() },
+                onSignIn = { nav.navigate(Routes.signin(Service.APPLE)) },
             )
         }
         composable(Routes.SIGNIN, arguments = listOf(navArgument("svc") { type = NavType.StringType })) { entry ->
@@ -270,6 +280,8 @@ fun QtideNavHost(startOnboarding: Boolean) {
                     },
                 )
                 Service.TIDAL -> LaunchedEffect(Unit) { nav.popBackStack() }
+                // Apple Music signs in in-app (email + password + 2FA), never in a WebView.
+                Service.APPLE -> LaunchedEffect(Unit) { nav.popBackStack() }
             }
         }
         composable(Routes.SETTINGS) {
@@ -374,6 +386,12 @@ private fun SignInRoute(
             onSkip = onSkip,
         )
         Service.TIDAL -> SignInTidalScreen(
+            onBack = onBack,
+            onSignedIn = onSignedIn,
+            eyebrow = eyebrow,
+            onSkip = onSkip,
+        )
+        Service.APPLE -> SignInAppleScreen(
             onBack = onBack,
             onSignedIn = onSignedIn,
             eyebrow = eyebrow,
