@@ -222,6 +222,12 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
 
     // ---- cache fill (download) ----------------------------------------------
 
+    /** Phase breakdown from the last successful Hiro download (for the non-secret fill log). */
+    @Volatile
+    private var lastTiming: String = ""
+
+    override fun fillNote(): String? = lastTiming.trim().takeIf { it.isNotEmpty() }?.let { "timing $it" }
+
     override fun cachedAudioFile(
         trackId: String,
         quality: Quality,
@@ -236,12 +242,14 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
         atmosWanted: Boolean,
         nativeFile: Boolean,
     ): CachedAudioMeta? {
+        lastTiming = ""
         val result = try {
             engine.download(trackId, quality, effectiveAtmos(quality, atmosWanted), target)
         } catch (e: AppleException) {
             runCatching { target.delete() }
             throw mapError(e)
         }
+        lastTiming = result.timings?.trim().orEmpty()
         if (!target.isFile || target.length() <= 0L) {
             runCatching { target.delete() }
             throw ServiceException("upstream_error", 502)

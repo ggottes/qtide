@@ -73,6 +73,122 @@ def _runtime(state_dir: str, *, timeout: float = 60.0, retries: int = 2):
     return Runtime.create(state_dir, store_state=state_dir, timeout=timeout, retries=retries)
 
 
+class _PhaseTimer:
+    """Non-secret phase durations for one Apple download (diagnostic ``timing`` line)."""
+
+    def __init__(self) -> None:
+        self.parts: dict[str, float] = {}
+
+    def add(self, name: str, seconds: float) -> None:
+        self.parts[name] = self.parts.get(name, 0.0) + max(0.0, float(seconds))
+
+    def value(self, name: str) -> float:
+        return self.parts.get(name, 0.0)
+
+    def summary(self, total: float) -> str:
+        segments = self.value("segments")
+        control = (
+            self.value("dispatch")
+            + self.value("select")
+            + self.value("playlist")
+            + self.value("key")
+        )
+        download = min(self.value("download"), segments)
+        finalize = min(self.value("finalize"), max(0.0, segments - download))
+        setup = self.value("setup")
+        verify = self.value("verify")
+        describe = self.value("describe")
+        other = max(0.0, total - (setup + control + segments + verify + describe))
+
+        def ms(seconds: float) -> int:
+            return int(round(max(0.0, seconds) * 1000.0))
+
+        return (
+            "total=%dms setup=%dms control=%dms segments=%dms(download=%dms finalize=%dms) "
+            "verify=%dms describe=%dms other=%dms"
+            % (ms(total), ms(setup), ms(control), ms(segments), ms(download), ms(finalize), ms(verify), ms(describe), ms(other))
+        )
+
+
+class _TimingPatches:
+    """Wraps a few Hiro functions on the live module/instance for phase timing only.
+
+    Nothing under ``hiro/`` is modified on disk; every patch is restored after the run.
+    """
+
+    def __init__(self, timer: _PhaseTimer) -> None:
+        self._timer = timer
+        self._undo: list[tuple[object, str, object]] = []
+
+    def wrap(self, owner: object, name: str, phase: str) -> None:
+        original = getattr(owner, name, None)
+        if original is None:
+            return
+        timer = self._timer
+
+        def timed(*args, **kwargs):
+            started = time.perf_counter()
+            try:
+                return original(*args, **kwargs)
+            finally:
+                timer.add(phase, time.perf_counter() - started)
+
+        setattr(owner, name, timed)
+        self._undo.append((owner, name, original))
+
+    def wrap_segment_wait(self, owner: object) -> None:
+        original = getattr(owner, "iter_segments_concurrent", None)
+        if original is None:
+            return
+        timer = self._timer
+
+        def waiting(*args, **kwargs):
+            inner = original(*args, **kwargs)
+            while True:
+                started = time.perf_counter()
+                try:
+                    item = next(inner)
+                except StopIteration:
+                    timer.add("download", time.perf_counter() - started)
+                    return
+                except BaseException:
+                    timer.add("download", time.perf_counter() - started)
+                    raise
+                timer.add("download", time.perf_counter() - started)
+                yield item
+
+        owner.iter_segments_concurrent = waiting
+        self._undo.append((owner, "iter_segments_concurrent", original))
+
+    def restore(self) -> None:
+        for owner, name, original in reversed(self._undo):
+            try:
+                setattr(owner, name, original)
+            except Exception as exc:
+                _ignore_exception(exc)
+        self._undo.clear()
+
+
+def _install_timing(rt, timer: _PhaseTimer) -> _TimingPatches:
+    from hiro import media_pipeline as pipeline
+    from hiro import runtime as runtime_module
+
+    patches = _TimingPatches(timer)
+    # Instance methods of this download's runtime (never shared with search/session calls).
+    patches.wrap(rt, "_prepare_run_context", "setup")
+    patches.wrap(rt, "_call_dispatch", "dispatch")
+    # Module functions used by single-track runs inside hiro.runtime.
+    patches.wrap(runtime_module, "select_variant", "select")
+    patches.wrap(runtime_module, "_fetch_media_with_info", "playlist")
+    patches.wrap(runtime_module, "request_ckc", "key")
+    patches.wrap(runtime_module, "download_and_decrypt_segments", "segments")
+    patches.wrap(runtime_module, "verify_downloaded_artifact", "verify")
+    # Inside the segment pipeline: defrag/faststart rewrite and time blocked on segment bytes.
+    patches.wrap(pipeline, "finalize_m4a_file", "finalize")
+    patches.wrap_segment_wait(pipeline)
+    return patches
+
+
 def _country(storefront: object) -> str:
     from hiro.live import storefront_country_code
 
@@ -610,10 +726,14 @@ def download(state_dir: str, track_id: str, quality: str, atmos: bool, out_path:
         target = Path(str(out_path))
         if not target.is_absolute():
             return _json({"error": "bad_request", "message": "output path must be absolute"})
+        started = time.perf_counter()
+        timer = _PhaseTimer()
         sd = str(Path(state_dir))
         if not _has_session(sd):
             return _json({"error": "signed_out"})
+        setup_started = time.perf_counter()
         rt = _runtime(sd, timeout=60.0, retries=2)
+        timer.add("setup", time.perf_counter() - setup_started)
         target.parent.mkdir(parents=True, exist_ok=True)
         from hiro.runtime import MediaOutputs
 
@@ -629,30 +749,34 @@ def download(state_dir: str, track_id: str, quality: str, atmos: bool, out_path:
                 stale.unlink()
             except OSError:
                 pass
-        result = rt.run(
-            _STORE_SONG % (_country(_session_storefront(sd)) or "us", tid),
-            quality=primary,
-            out=str(target),
-            store_state=sd,
-            overwrite=True,
-            embed_metadata=False,
-            embed_artwork=False,
-            fetch_lyrics=False,
-            save_sidecars=False,
-            media_outputs=outputs,
-            alac_repair=False,
-            ffmpeg_verify=False,
-            # Produce the defragmented, faststart M4A (ftyp -> moov -> free -> mdat) that the
-            # player verified as playable. The growing raw-fMP4 stream (direct_write +
-            # stream_ready_path) could not be played by Media3/Mochy, so playback waits for
-            # the committed cache file and serves it with normal Range responses.
-            faststart=True,
-            progressive=True,
-            concurrency=8,
-            skip_precheck=True,
-            quality_priority=priority,
-            source="subplayback",
-        )
+        patches = _install_timing(rt, timer)
+        try:
+            result = rt.run(
+                _STORE_SONG % (_country(_session_storefront(sd)) or "us", tid),
+                quality=primary,
+                out=str(target),
+                store_state=sd,
+                overwrite=True,
+                embed_metadata=False,
+                embed_artwork=False,
+                fetch_lyrics=False,
+                save_sidecars=False,
+                media_outputs=outputs,
+                alac_repair=False,
+                ffmpeg_verify=False,
+                # Produce the defragmented, faststart M4A (ftyp -> moov -> free -> mdat) that the
+                # player verified as playable. The growing raw-fMP4 stream (direct_write +
+                # stream_ready_path) could not be played by Media3/Mochy, so playback waits for
+                # the committed cache file and serves it with normal Range responses.
+                faststart=True,
+                progressive=True,
+                concurrency=8,
+                skip_precheck=True,
+                quality_priority=priority,
+                source="subplayback",
+            )
+        finally:
+            patches.restore()
         if not isinstance(result, dict):
             raise RuntimeError("unexpected result")
         produced = Path(str(result.get("output") or target))
@@ -660,8 +784,11 @@ def download(state_dir: str, track_id: str, quality: str, atmos: bool, out_path:
             raise RuntimeError("no output file")
         actual = str(result.get("quality") or primary).lower()
         variant = str(result.get("variant") or "")
+        describe_started = time.perf_counter()
         described = _describe_output(str(produced), actual, variant)
-        return _json({"output": str(produced), **described})
+        timer.add("describe", time.perf_counter() - describe_started)
+        timings = timer.summary(time.perf_counter() - started)
+        return _json({"output": str(produced), **described, "timings": timings})
     except Exception as exc:
         if target is not None:
             for cleanup in (target, Path(str(target) + ".ready"), Path(str(target) + ".ready.tmp")):

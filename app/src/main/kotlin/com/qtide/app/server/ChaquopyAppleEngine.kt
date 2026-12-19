@@ -210,6 +210,7 @@ class ChaquopyAppleEngine(
             bitDepth = doc.intOrNull("bit_depth"),
             durationMs = doc.longOrNull("duration_ms"),
             bytes = doc.longOrNull("bytes") ?: 0L,
+            timings = doc.str("timings"),
         )
     }
 

@@ -50,6 +50,8 @@ data class AppleDownloadResult(
     val bitDepth: Int? = null,
     val durationMs: Long? = null,
     val bytes: Long = 0,
+    /** Non-secret phase breakdown for diagnostics, e.g. `total=… setup=… segments=…`. */
+    val timings: String? = null,
 )
 
 /**

@@ -3,6 +3,30 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.7 - 20.12.2026
+
+Version `1.4.7` / `versionCode 17` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Apple Music fill timing diagnostics:** every successful Apple cache fill now appends a
+  non-secret `timing …` note to its `fill cache apple …` line, for example
+  `— timing total=6036ms setup=…ms control=…ms segments=…ms(download=…ms finalize=…ms)
+  verify=…ms describe=…ms other=…ms`. Phase meanings:
+  - `setup` — Hiro runtime creation + run context (session/store load),
+  - `control` — dispatch, master/playlist selection, content keys,
+  - `segments` — download + decrypt + write of the HLS segments, split into `download`
+    (time spent waiting for segment bytes) and `finalize` (fragmented-MP4 → faststart M4A
+    rewrite),
+  - `verify` / `describe` — artifact verification and format sniffing,
+  - `other` — the remainder up to `total`.
+  Timing wrappers are installed per download from `qtide_apple.py` and restored afterwards;
+  no vendored `hiro/` file is modified. A failed fill clears the previous timing.
+- **No playback/download behaviour changed** in this release; it exists so the next device
+  log shows which Apple phase dominates the 3.7–11 s first-play wait seen in the 1.4.6 log
+  (fills for 11–56 MB tracks took 3.7–11 s, and the first audio range request waits for the
+  whole fill).
+- **Tests:** `AppleClientTest.fillNoteReportsDownloadPhaseTimingAndClearsOnFailure`.
+
 ## 1.4.6 - 20.12.2026
 
 Version `1.4.6` / `versionCode 16` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

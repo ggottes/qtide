@@ -318,6 +318,40 @@ class AppleClientTest {
     }
 
     @Test
+    fun fillNoteReportsDownloadPhaseTimingAndClearsOnFailure() {
+        val dir = tempDir("qtide-apple-timing")
+        try {
+            val engine = FakeEngine()
+            val client = AppleClient(engine)
+            assertNull(client.fillNote())
+
+            engine.downloadResult = AppleDownloadResult(
+                output = "out",
+                codec = "alac",
+                sampleRate = 44100,
+                bitDepth = 16,
+                durationMs = 200000,
+                bytes = 4,
+                timings = "total=4200ms setup=100ms control=950ms segments=3000ms(download=2400ms finalize=400ms) verify=30ms describe=20ms other=100ms",
+            )
+            client.cachedAudioFile("1440857781", Quality.HIRES, File(dir, "a.part"), atmosWanted = false)
+            assertEquals(
+                "timing total=4200ms setup=100ms control=950ms segments=3000ms(download=2400ms finalize=400ms) verify=30ms describe=20ms other=100ms",
+                client.fillNote(),
+            )
+
+            // A failed fill must not repeat the previous fill's timing.
+            engine.downloadError = AppleException("upstream_error", "boom")
+            assertServiceError("upstream_error", 502) {
+                client.cachedAudioFile("1440857781", Quality.HIRES, File(dir, "b.part"), atmosWanted = false)
+            }
+            assertNull(client.fillNote())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun cachedAudioFileValidatesAlacConfigAndKeepsAacAsM4a() {
         val dir = tempDir("qtide-apple-verify")
         try {
