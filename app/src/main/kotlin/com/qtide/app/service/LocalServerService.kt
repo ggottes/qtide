@@ -17,6 +17,7 @@ import com.qtide.app.R
 import com.qtide.app.server.ProtocolService
 import com.qtide.app.server.ServiceRegistry
 import com.qtide.app.util.AppLocale
+import com.qtide.core.search.ExplicitPolicy
 import com.qtide.core.server.AudioCache
 import com.qtide.core.server.RequestLogMasker
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,6 +119,7 @@ class LocalServerService : Service() {
             onRequestStarted = { acquireWakeLock() },
             onRequestFinished = { releaseWakeLock() },
             bitchordAuthEnabled = { container.settings.bitchordAuthEnabled },
+            explicitPolicy = { ExplicitPolicy.fromKey(container.settings.explicitPolicy) },
             stats = container.serverStats,
         )
         try {

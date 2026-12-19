@@ -125,6 +125,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                 onOpenDonate = { nav.navigate(Routes.DONATE) },
+                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
                 onRunAllTests = { nav.navigate(Routes.diagnostics(true)) },
                 onSelectTab = tabNavigate,
             )

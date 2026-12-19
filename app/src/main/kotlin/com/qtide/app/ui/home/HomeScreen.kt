@@ -1,5 +1,6 @@
 package com.qtide.app.ui.home
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -41,7 +44,9 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtide.app.R
@@ -72,6 +79,7 @@ import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FlatRow
 import com.qtide.app.ui.components.PillButton
 import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
@@ -92,6 +100,7 @@ import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.navigation.FloatingNavBar
 import com.qtide.app.ui.navigation.RootTab
+import com.qtide.app.util.CommunityLinks
 import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import com.qtide.core.server.ServerStatsSnapshot
@@ -111,6 +120,7 @@ fun HomeScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDonate: () -> Unit,
+    onOpenUpdates: () -> Unit,
     onRunAllTests: () -> Unit,
     onSelectTab: (RootTab) -> Unit,
     viewModel: HomeViewModel = viewModel(),
@@ -118,15 +128,41 @@ fun HomeScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val settingsRevision by viewModel.settings.revision.collectAsStateWithLifecycle()
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     val snackbarHostState = remember { SnackbarHostState() }
     val copyAction = rememberCopyAction(snackbarHostState)
 
     val verifyOkMsg = stringResource(R.string.verify_all_done_ok)
+    val installFailedMsg = stringResource(R.string.updates_installer_failed)
+    val copyLabel = stringResource(R.string.copy)
+    val discordTitle = stringResource(R.string.home_discord_title)
+    val discordSub = stringResource(R.string.home_discord_sub)
     val authoritative = context.applicationContext
 
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val dismissedVersion = remember(settingsRevision) { viewModel.settings.updateDismissedVersion }
+    val updateCard = HomeUpdateCards.model(updateState, dismissedVersion)
+    var canInstall by remember { mutableStateOf(viewModel.canInstallUpdate()) }
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+        viewModel.autoCheckUpdatesIfDue()
+    }
+
+    LifecycleResumeEffect(Unit) {
+        canInstall = viewModel.canInstallUpdate()
+        viewModel.autoCheckUpdatesIfDue()
+        onPauseOrDispose { }
+    }
+
+    fun openDiscord() {
+        val opened = runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, CommunityLinks.DISCORD_URL.toUri()))
+        }.isSuccess
+        if (!opened) copyAction.showMessage(CommunityLinks.DISCORD_URL)
+    }
 
     fun runVerifyAll() {
         viewModel.verifyAll { _, failed ->
@@ -176,6 +212,22 @@ fun HomeScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
+            if (updateCard != null) {
+                val card = updateCard
+                StaggeredAppear(index = 0) {
+                    HomeUpdateCardView(
+                        model = card,
+                        canInstall = canInstall,
+                        onDownload = { viewModel.downloadUpdate() },
+                        onCancel = { viewModel.cancelUpdate() },
+                        onInstall = { if (!viewModel.installUpdate()) copyAction.showMessage(installFailedMsg) },
+                        onOpenSettings = { viewModel.openInstallSettings() },
+                        onLater = { viewModel.dismissUpdate(card.version) },
+                        onDetails = onOpenUpdates,
+                    )
+                }
+            }
+
             StaggeredAppear(index = 0) {
                 ServerHero(
                     server = server,
@@ -220,6 +272,23 @@ fun HomeScreen(
                 SupportCard(
                     onClick = onOpenDonate,
                     modifier = Modifier.padding(top = 10.dp),
+                )
+                FlatRow(
+                    title = discordTitle,
+                    supporting = discordSub,
+                    iconRes = R.drawable.ic_symbol_share,
+                    modifier = Modifier.padding(top = 6.dp),
+                    onClick = { openDiscord() },
+                    trailingContent = {
+                        IconButton(onClick = { copyAction.copy(copyLabel, CommunityLinks.DISCORD_URL) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_symbol_content_copy),
+                                contentDescription = copyLabel,
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                 )
             }
 
@@ -510,6 +579,114 @@ private fun ConnectedServiceRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
         )
+    }
+}
+
+@Composable
+private fun HomeUpdateCardView(
+    model: HomeUpdateCardModel,
+    canInstall: Boolean,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onInstall: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onLater: () -> Unit,
+    onDetails: () -> Unit,
+) {
+    val title = when (model.kind) {
+        HomeUpdateKind.AVAILABLE -> stringResource(R.string.home_update_available_title, model.version)
+        HomeUpdateKind.DOWNLOADING -> stringResource(R.string.home_update_downloading_title, model.version)
+        HomeUpdateKind.DOWNLOADED -> stringResource(R.string.home_update_downloaded_title, model.version)
+        HomeUpdateKind.FAILED -> stringResource(R.string.home_update_failed_title, model.version)
+    }
+    EmphasizedCard(
+        modifier = Modifier.padding(top = 8.dp),
+        tone = if (model.kind == HomeUpdateKind.FAILED) EmphasizedTone.ERROR else EmphasizedTone.PRIMARY,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight(650),
+                lineHeight = 20.sp,
+            ),
+        )
+        when (model.kind) {
+            HomeUpdateKind.DOWNLOADING -> {
+                val fraction = if (model.totalBytes > 0L) {
+                    (model.bytesRead.toFloat() / model.totalBytes.toFloat()).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                LinearProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = if (model.totalBytes > 0L) {
+                        stringResource(R.string.updates_progress_bytes, formatBytes(model.bytesRead), formatBytes(model.totalBytes))
+                    } else {
+                        stringResource(R.string.updates_progress_downloaded, formatBytes(model.bytesRead))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+            }
+            HomeUpdateKind.DOWNLOADED -> Text(
+                text = stringResource(if (canInstall) R.string.updates_ready else R.string.updates_install_permission),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+            )
+            HomeUpdateKind.FAILED -> Text(
+                text = stringResource(R.string.updates_status_download_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
+            )
+            HomeUpdateKind.AVAILABLE -> Unit
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            when (model.kind) {
+                HomeUpdateKind.AVAILABLE -> PillButton(
+                    text = stringResource(R.string.updates_action_download),
+                    onClick = onDownload,
+                    iconRes = R.drawable.ic_symbol_download,
+                )
+                HomeUpdateKind.DOWNLOADING -> PillButton(
+                    text = stringResource(R.string.updates_action_cancel),
+                    onClick = onCancel,
+                    variant = ButtonVariant.OUTLINE,
+                )
+                HomeUpdateKind.DOWNLOADED -> PillButton(
+                    text = stringResource(R.string.updates_action_install),
+                    onClick = onInstall,
+                    iconRes = R.drawable.ic_symbol_download,
+                )
+                HomeUpdateKind.FAILED -> PillButton(
+                    text = stringResource(R.string.updates_action_retry),
+                    onClick = onDownload,
+                )
+            }
+            TextActionButton(
+                text = stringResource(R.string.home_update_details),
+                onClick = onDetails,
+            )
+            if (model.kind == HomeUpdateKind.AVAILABLE || model.kind == HomeUpdateKind.FAILED) {
+                TextActionButton(
+                    text = stringResource(R.string.home_update_later),
+                    onClick = onLater,
+                )
+            }
+            if (model.kind == HomeUpdateKind.DOWNLOADED && !canInstall) {
+                TextActionButton(
+                    text = stringResource(R.string.updates_open_settings),
+                    onClick = onOpenSettings,
+                )
+            }
+        }
     }
 }
 

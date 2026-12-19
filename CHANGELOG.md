@@ -3,6 +3,36 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.2 - 19.12.2026
+
+Version `1.4.2` / `versionCode 12` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Shared `TrackMatcher` (all services):** NFKC + Turkish-aware lowercase, diacritic folding,
+  punctuation/apostrophe cleanup and whitespace normalization; extras parsed from brackets,
+  brackets after a dash and inline (`feat/ft/featuring/with/&`, `remaster/remastered`, `radio
+  edit/edit`, `live`, `instrumental`, `demo`, `mono/stereo`, `version`, `prod`, year tags).
+  `feat` credits are kept as a secondary signal and titles score in two layers (full title and
+  tag-stripped base). Queries expand into raw/cleaned/title-artist/base variants (at most 3
+  parallel upstream calls inside a 10 s client budget) and results are merged by id then ISRC.
+  Ranking combines normalized title/artist similarity, album, duration hint and ISRC bonus;
+  wrong live/remix/instrumental/demo variants are dropped when the original is present.
+- **Explicit policy setting:** Settings → General now offers Explicit-first (default),
+  Clean-first and No preference; the search ranker applies it live, and explicit/clean query
+  hints still win over the policy. Both editions stay in the results.
+- **Home update card:** Home watches `updates.state` and shows the version being available,
+  downloading (with progress), downloaded or failed, with Download, Cancel, Install (routes to
+  the install permission screen when needed), Details (Updates screen) and Later. Later stores
+  `settings.updateDismissedVersion`: the same version stays hidden while a newer release shows
+  again, and a completed download is never hidden (Install stays visible). Home resume also
+  triggers the daily update check when due.
+- **Discord:** Home has a Discord community row (opens the invite externally, copy button) and
+  the site/docs footers link the Discord invite; TR/EN strings added.
+- **Tests:** matching matrix (feat variants, radio edit, `Artist - Song`, remastered Turkish
+  titles, `&`/`and`, apostrophes, `Pt. 1`, Turkish characters, wrong live/remix elimination),
+  three explicit policies, query expansion/dedupe, Home card transitions + Later persistence,
+  Discord link.
+
 ## 1.4.1 - 19.12.2026
 
 Version `1.4.1` / `versionCode 11` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

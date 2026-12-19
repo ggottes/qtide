@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.qtide.app.util.AppLocale
 import com.qtide.core.model.Service
+import com.qtide.core.search.ExplicitPolicy
 import com.qtide.core.util.Hash
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -141,6 +142,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_UPDATE_DISMISSED, null)
         set(value) = edited { putOrRemove(it, KEY_UPDATE_DISMISSED, value) }
 
+    /** Explicit/clean ordering preference: explicit_first (default), clean_first or any. */
+    var explicitPolicy: String
+        get() = ExplicitPolicy.fromKey(prefs.getString(KEY_EXPLICIT_POLICY, null)).key
+        set(value) = edited { it.putString(KEY_EXPLICIT_POLICY, ExplicitPolicy.fromKey(value).key) }
+
     fun storedAccount(service: Service): StoredAccount? {
         val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
         return StoredAccount(
@@ -265,6 +271,7 @@ class SettingsStore(context: Context) {
         private const val KEY_UPDATE_AUTO_CHECK = "update_auto_check"
         private const val KEY_UPDATE_LAST_CHECK = "update_last_check"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed_version"
+        private const val KEY_EXPLICIT_POLICY = "explicit_policy"
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"

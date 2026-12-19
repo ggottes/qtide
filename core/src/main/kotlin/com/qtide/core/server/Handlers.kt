@@ -8,17 +8,26 @@ import com.qtide.core.model.Service
 import com.qtide.core.model.ServiceBackend
 import com.qtide.core.model.ServiceException
 import com.qtide.core.model.StreamMeta
+import com.qtide.core.model.TrackCandidate
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.protocol.CombinedJson
 import com.qtide.core.protocol.ManifestBuilder
 import com.qtide.core.search.ExplicitEditions
+import com.qtide.core.search.ExplicitPolicy
+import com.qtide.core.search.TrackMatcher
 import com.qtide.core.util.QtideVersion
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.util.concurrent.Callable
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Route handlers behind [Router]: health, manifest, search, stream, and the media routes
@@ -37,6 +46,8 @@ class Handlers(
     private val jobAwaitMs: Long = DEFAULT_JOB_AWAIT_MS,
     private val version: String = QtideVersion.MANIFEST,
     private val proxy: UpstreamProxy = UpstreamProxy(httpClient),
+    /** Live explicit/clean ordering policy from the app (Settings → General). */
+    private val explicitPolicy: () -> ExplicitPolicy = { ExplicitPolicy.DEFAULT },
 ) {
     private val prefix = "/$pathKey/"
 
@@ -68,8 +79,15 @@ class Handlers(
         // search results do not depend on the tier, so the shared parser covers both clients.
         val quality = Quality.parse(service, req.queryParam("quality"))
         val backend = backends(service) ?: return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
+        // Query expansion (raw/cleaned + title/artist/base variants) runs as at most 3
+        // parallel upstream calls inside one 10 s budget; rows are merged by id/ISRC.
+        val variants = TrackMatcher.expandQueries(q)
+            .map { ExplicitEditions.cleanQuery(it).trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .take(TrackMatcher.MAX_EXPANDED_QUERIES)
         val tracks = try {
-            backend.search(q, quality)
+            searchVariants(backend, q, variants, quality)
         } catch (e: ServiceException) {
             if (e.code == "signed_out") return json(200, CombinedJson.searchResponse(emptyList()), NO_STORE)
             return serviceError(e)
@@ -78,10 +96,45 @@ class Handlers(
         } catch (e: Exception) {
             return HttpResponse.error(502, "upstream_error")
         }
-        // Explicit-first twin ordering: edit hints in the query pick the preferred edition
-        // (default explicit-first); clean rows are kept and only moved behind their twin.
-        val ranked = ExplicitEditions.rank(tracks, ExplicitEditions.parseQuery(q).prefer ?: ExplicitEditions.Edition.EXPLICIT)
+        // Shared ranking: normalized title/artist similarity, album, duration hint, ISRC bonus;
+        // explicit/clean twins follow the query hint or the user's explicit policy (default
+        // explicit-first); clean rows are kept and only moved behind their twin.
+        val ranked = TrackMatcher.rank(tracks, q, explicitPolicy())
         return json(200, CombinedJson.searchResponse(ranked), NO_STORE)
+    }
+
+    private fun searchVariants(
+        backend: ServiceBackend,
+        original: String,
+        variants: List<String>,
+        quality: Quality,
+    ): List<TrackCandidate> {
+        val first = variants.firstOrNull() ?: original
+        if (variants.size <= 1) return backend.search(first, quality)
+        val pending = variants.map { variant ->
+            SEARCH_POOL.submit(Callable { backend.search(variant, quality) })
+        }
+        val deadline = System.nanoTime() + SEARCH_TIMEOUT_MS * 1_000_000L
+        val merged = ArrayList<TrackCandidate>()
+        var failure: Throwable? = null
+        var succeeded = 0
+        for (future in pending) {
+            val remaining = deadline - System.nanoTime()
+            try {
+                merged += future.get(remaining.coerceAtLeast(0L), TimeUnit.NANOSECONDS)
+                succeeded++
+            } catch (e: TimeoutException) {
+                future.cancel(true)
+            } catch (e: ExecutionException) {
+                if (failure == null) failure = e.cause ?: e
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                pending.forEach { it.cancel(true) }
+                throw IOException("search interrupted", e)
+            }
+        }
+        if (succeeded == 0 && failure != null) throw failure
+        return TrackMatcher.merge(merged)
     }
 
     // ---- stream -------------------------------------------------------------
@@ -461,6 +514,10 @@ class Handlers(
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private val DASH_SEGMENT_PATH = Regex("d/([0-9]{1,7})")
         private val RETRY_AFTER_ONE = mapOf("Retry-After" to "1")
+        const val SEARCH_TIMEOUT_MS: Long = 10_000
+        private val SEARCH_POOL: ExecutorService = Executors.newCachedThreadPool { runnable ->
+            Thread(runnable, "qtide-search").apply { isDaemon = true }
+        }
 
         /** `atmos=auto` / `on` / `1` / `true` ask for Atmos when the track has it; off/absent do not. */
         private val ATMOS_ON = setOf("auto", "on", "1", "true", "yes", "dolby", "atmos", "eac3-joc", "dolby_atmos")

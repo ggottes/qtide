@@ -4,6 +4,7 @@ import com.qtide.core.model.Service
 import com.qtide.core.model.ServiceBackend
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
+import com.qtide.core.search.ExplicitPolicy
 import com.qtide.core.util.QtideVersion
 
 /**
@@ -28,6 +29,8 @@ class Router(
     private val bitChordAuthVerifier: ((HttpRequest) -> HttpResponse?)? = null,
     /** Live flag for the app (SettingsStore); when set it wins over [bitchordAuthEnabled]. */
     private val bitchordAuthEnabledLive: (() -> Boolean)? = null,
+    /** Live explicit/clean ordering policy from the app (SettingsStore). */
+    private val explicitPolicy: (() -> ExplicitPolicy)? = null,
     handlers: Handlers? = null,
 ) {
     private val prefix = "/$pathKey/"
@@ -43,6 +46,7 @@ class Router(
         httpClient = httpClient,
         jobAwaitMs = jobAwaitMs,
         version = version,
+        explicitPolicy = explicitPolicy ?: { ExplicitPolicy.DEFAULT },
     )
 
     fun handle(req: HttpRequest): HttpResponse {

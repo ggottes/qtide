@@ -5,5 +5,5 @@ package com.qtide.core.util
  * Kept in sync with the app's versionName when a release is cut.
  */
 object QtideVersion {
-    const val MANIFEST = "1.4.1"
+    const val MANIFEST = "1.4.2"
 }

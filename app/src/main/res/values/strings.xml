@@ -82,6 +82,14 @@
     <string name="home_support_title">Support Qtide</string>
     <string name="home_support_sub">Support development with a donation</string>
     <string name="home_support_cta">Donate</string>
+    <string name="home_discord_title">Discord community</string>
+    <string name="home_discord_sub">News, help and release talk</string>
+    <string name="home_update_available_title">Update %1$s available</string>
+    <string name="home_update_downloading_title">Downloading update %1$s</string>
+    <string name="home_update_downloaded_title">Update %1$s ready to install</string>
+    <string name="home_update_failed_title">Update %1$s download failed</string>
+    <string name="home_update_details">Details</string>
+    <string name="home_update_later">Later</string>
     <string name="home_copy_address">Copy address</string>
     <string name="home_diagnostics_button">Diagnostics</string>
     <string name="home_remove_account">Remove account</string>
@@ -640,6 +648,11 @@
     <string name="settings_github_sub">github.com/ggottes/qtide</string>
     <string name="settings_github_url">https://github.com/ggottes/qtide</string>
 
+    <string name="settings_explicit_policy">Explicit / clean versions</string>
+    <string name="settings_explicit_policy_note">Search results keep both editions; the preferred one is listed first.</string>
+    <string name="settings_explicit_first">Explicit first</string>
+    <string name="settings_explicit_clean_first">Clean first</string>
+    <string name="settings_explicit_any">No preference</string>
     <string name="updates_action_check_again">Check again</string>
     <string name="updates_action_download">Download update</string>
     <string name="updates_action_cancel">Cancel</string>

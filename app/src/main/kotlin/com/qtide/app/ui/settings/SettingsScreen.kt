@@ -76,6 +76,7 @@ import com.qtide.app.ui.theme.ThemeMode
 import com.qtide.app.update.UpdateState
 import com.qtide.app.util.AppLocale
 import com.qtide.app.util.appVersionCode
+import com.qtide.core.search.ExplicitPolicy
 import com.qtide.core.util.QtideVersion
 
 /**
@@ -242,6 +243,15 @@ private fun SettingsSubPage(
     }
 }
 
+@Composable
+private fun policyLabel(policy: ExplicitPolicy): String = stringResource(
+    when (policy) {
+        ExplicitPolicy.EXPLICIT_FIRST -> R.string.settings_explicit_first
+        ExplicitPolicy.CLEAN_FIRST -> R.string.settings_explicit_clean_first
+        ExplicitPolicy.ANY -> R.string.settings_explicit_any
+    },
+)
+
 /** "General" page: Appearance (theme, dynamic color, language) and App (updates). */
 @Composable
 fun SettingsGeneralPage(
@@ -308,6 +318,24 @@ fun SettingsGeneralPage(
         )
 
         SectionHeader(title = stringResource(R.string.settings_app_section))
+        Text(
+            text = stringResource(R.string.settings_explicit_policy),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+        )
+        val policy = remember(revision) { ExplicitPolicy.fromKey(settings.explicitPolicy) }
+        PillSegmentedControl(
+            options = ExplicitPolicy.entries.map { policyLabel(it) },
+            selectedIndex = policy.ordinal,
+            onSelect = { index -> settings.explicitPolicy = ExplicitPolicy.entries[index].key },
+        )
+        Text(
+            text = stringResource(R.string.settings_explicit_policy_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+        )
         SettingRow(
             title = stringResource(R.string.updates_title),
             iconRes = R.drawable.ic_symbol_download,
