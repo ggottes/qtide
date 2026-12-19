@@ -68,6 +68,10 @@ class Handlers(
 
     fun health(): HttpResponse = json(200, CombinedJson.healthResponse(version))
 
+    /** Root web page (`/`): add-on links for every service, built from the validated Host. */
+    fun linksPage(req: HttpRequest, language: String = "en"): HttpResponse =
+        LinksPage.response(requestBase(req), pathKey, language, version)
+
     fun manifest(
         service: Service,
         bitChord: Boolean,

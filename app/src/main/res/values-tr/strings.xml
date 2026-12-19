@@ -91,7 +91,7 @@
     <string name="home_update_details">Ayrıntılar</string>
     <string name="home_update_later">Sonra</string>
     <string name="home_copy_address">Adresi kopyala</string>
-    <string name="home_lan_warning">LAN paylaşımı açık: linkler bu cihazın ağ adresini kullanır. Aynı ağdaki linki (pathKey dahil) bilen herkes bu cihaz üzerinden yayın yapabilir.</string>
+    <string name="home_lan_warning">LAN payla??m? a??k: linkler bu cihaz?n a? adresini kullan?r. T?m eklenti ba?lant?lar? i?in ba?ka bir cihaz?n taray?c?s?nda http://%1$s/ adresini a?. Ayn? a?da bu sayfay? a?an ya da bir ba?lant?y? (pathKey dahil) bilen herkes bu cihaz ?zerinden yay?n yapabilir.</string>
     <string name="home_lan_no_network">LAN paylaşımı açık, ancak Wi‑Fi/Ethernet adresi bulunamadı.</string>
     <string name="home_diagnostics_button">Tanılama</string>
     <string name="home_remove_account">Hesabı kaldır</string>
@@ -249,9 +249,10 @@
     <string name="settings_log_file">Log dosyasına yaz</string>
     <string name="settings_advanced_section">Gelişmiş</string>
     <string name="settings_lan_sharing">LAN paylaşımı</string>
-    <string name="settings_lan_sharing_note">Varsayılan kapalıdır. Açıldığında sunucu 0.0.0.0 adresine bağlanır ve bu cihazın LAN IP\'sini kabul eder; linkler Wi‑Fi/Ethernet adresini kullanır. Aynı ağdaki linki (pathKey dahil) bilen herkes bu cihaz üzerinden yayın yapabilir.</string>
+    <string name="settings_lan_sharing_note">Varsay?lan kapal?d?r. A??ld???nda sunucu 0.0.0.0 adresine ba?lan?r ve bu cihaz?n LAN IP\'sini kabul eder; linkler Wi?Fi/Ethernet adresini kullan?r ve http://&lt;lan-ip&gt;:8765/ adresi t?m eklenti ba?lant?lar?n? a?daki herkese g?sterir. Ayn? a?da bu sayfay? a?an ya da bir ba?lant?y? (pathKey dahil) bilen herkes bu cihaz ?zerinden yay?n yapabilir.</string>
+    <string name="settings_idle_section">Boşta otomatik durdurma</string>
     <string name="settings_idle_auto_stop">Boşta kalınca sunucuyu durdur</string>
-    <string name="settings_idle_auto_stop_note">Yalnızca LAN paylaşımı açıkken uygulanır. Bu süre boyunca istek gelmezse sunucuyu durdurur ve bildirimi kaldırır; aktif istek, aktarım ve indirmeler sunucuyu çalışır tutar.</string>
+    <string name="settings_idle_auto_stop_note">Bu süre boyunca istek gelmezse sunucuyu durdurur ve bildirimi kaldırır; aktif istek, aktarım ve indirmeler sunucuyu çalışır tutar. LAN paylaşımı açık ya da kapalıyken çalışır.</string>
     <string name="settings_idle_minutes">%1$d dakika</string>
     <string name="settings_idle_never">Asla</string>
     <string name="settings_bitchord_auth">BitChord doğrulaması (deneysel)</string>

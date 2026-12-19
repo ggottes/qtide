@@ -71,14 +71,15 @@ optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
 - **LAN sharing (optional, off by default)** — when enabled the server binds `0.0.0.0`,
   accepts only `127.0.0.1`, `localhost` and this device's current LAN IPv4 address in the
   `Host` header (DNS rebinding protection stays on), and every link and media URL uses the
-  LAN address shown on Home (e.g. `192.168.1.20:8765`). Desktop BitChord/LastWave on the same
-  network can search, play and download. Links contain your `pathKey`: anyone on that network
-  who has the link can stream through this phone, so only enable it on networks you trust.
-- **Idle auto-stop** — while LAN sharing is on, the server and its notification stop after
-  **30 minutes** without requests. **Settings → Server → Stop server when idle** offers
-  5 / 10 / 15 / 30 / 60 minutes or **Never**. Active requests, transfers, downloads and the
-  wake lock keep it running, and any new request resets the timer. With LAN sharing off the
-  server behaves as before (stays up until you stop it).
+  LAN address shown on Home (e.g. `192.168.1.20:8765`). Open `http://<lan-ip>:8765/` in a
+  browser on another device on the same network to see and copy every Mochy, BitChord and
+  LastWave link. Desktop BitChord/LastWave on the same network can search, play and download.
+  The page and the links contain your `pathKey`: anyone on that network who opens the page or
+  has a link can stream through this phone, so only enable it on networks you trust.
+- **Idle auto-stop** — the server and its notification stop after **30 minutes** without
+  requests, with LAN sharing on or off. **Settings → Server → Idle auto-stop → Stop server
+  when idle** offers 5 / 10 / 15 / 30 / 60 minutes or **Never**. Active requests, transfers,
+  downloads and the wake lock keep it running, and any new request resets the timer.
 - **One link per service, per app** — Mochy, BitChord and LastWave each get the link format
   they expect, with the same accounts and quality ladder behind them.
 - **Private path key** — endpoints live under a random 32-character `pathKey` generated on
@@ -216,7 +217,11 @@ Full step-by-step instructions, including sign-in help for each service:
 | **LastWave** | `http://127.0.0.1:8765/<K>/lw/<service>` | Android: Provider Modules → Addon URL → Test connection · Desktop: Settings → Sources → Add addon |
 
 `<service>` is `deezer`, `qobuz`, `tidal` or `apple`; `<K>` is your local `pathKey`.
-The `/health` endpoint needs no key and only reports that the server is running.
+The `/health` endpoint needs no key and only reports that the server is running. The root
+page `http://<host>:8765/` (no key in its URL) is a small HTML page listing every Mochy,
+BitChord and LastWave link plus the BitChord share codes, built from the address you opened
+it with — open `http://<lan-ip>:8765/` on a device in the same network to copy the links; the
+page itself contains `<K>`, so keep LAN sharing off on untrusted networks.
 With **LAN sharing** on, replace `127.0.0.1:8765` with the LAN address shown on Home (for
 example `192.168.1.20:8765`): the path, `/bc/` and `/lw/` prefixes and the service slug stay
 the same, so Mochy `/`, BitChord `/bc/` and LastWave `/lw/` links work from desktop BitChord
@@ -285,11 +290,12 @@ file with the right suffix.
   Tidal secrets in encrypted storage, the Apple Music session in app-private storage. The server
   binds to `127.0.0.1` and rejects any other `Host` header unless **LAN sharing** is enabled; in
   that mode it binds `0.0.0.0` and accepts only loopback names and this device's own LAN IPv4
-  address (DNS rebinding protection stays on), and Home shows a warning that links include the
-  `pathKey`.
-- **Idle auto-stop.** With LAN sharing on, the server stops and the notification is removed
-  after 30 minutes without requests (5 / 10 / 15 / 30 / 60 minutes or Never in Settings); active
-  requests, transfers, downloads and the wake lock keep it running.
+  address (DNS rebinding protection stays on), and Home shows a warning that the links page and
+  the links include the `pathKey`.
+- **Idle auto-stop.** The server stops and the notification is removed after 30 minutes
+  without requests, with LAN sharing on or off (5 / 10 / 15 / 30 / 60 minutes or Never under
+  **Settings → Server → Idle auto-stop**); active requests, transfers, downloads and the wake
+  lock keep it running.
 - **No cloud, no tracking.** No account creation, analytics, ads or third-party SDKs.
 - **Strict transport.** Qtide's own outbound traffic uses HTTPS; cleartext HTTP is used only for
   loopback (`127.0.0.1` / `localhost`). When LAN sharing is on, the local server answers cleartext

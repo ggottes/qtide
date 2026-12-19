@@ -416,6 +416,15 @@ fun SettingsServerPage(
             onCheckedChange = { settings.serverBoot = it },
         )
 
+        SectionHeader(title = stringResource(R.string.settings_idle_section))
+        SettingRow(
+            title = stringResource(R.string.settings_idle_auto_stop),
+            supporting = stringResource(R.string.settings_idle_auto_stop_note),
+            trailingText = idleAutoStopLabel(idleMinutes),
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = { idleOpen = true },
+        )
+
         SectionHeader(title = stringResource(R.string.settings_diagnostics_logs_section))
         FlatRow(
             title = stringResource(R.string.diagnostics_title),
@@ -447,14 +456,6 @@ fun SettingsServerPage(
                 // Bind host and accepted Host names change with this switch: rebind now.
                 ServerController.restartIfActive(context)
             },
-        )
-        QtideDivider()
-        SettingRow(
-            title = stringResource(R.string.settings_idle_auto_stop),
-            supporting = stringResource(R.string.settings_idle_auto_stop_note),
-            trailingText = idleAutoStopLabel(idleMinutes),
-            trailingIconRes = R.drawable.ic_symbol_chevron_right,
-            onClick = { idleOpen = true },
         )
         QtideDivider()
         SwitchRow(

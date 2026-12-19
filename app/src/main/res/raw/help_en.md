@@ -7,14 +7,15 @@
 ### Server keeps stopping
 - Tap **Start server** on Home. The notification should show "Qtide is running".
 - Make sure **Settings → Server → Start when the app opens** is on.
-- With **LAN sharing** on, the server stops itself after the **Stop server when idle** timeout (default 30 minutes) and the notification is removed; start it again from Home or let a new request arrive. Set it to **Never** if you want it always on. Active requests, transfers, downloads and the wake lock keep it running.
+- The server stops itself after the **Stop server when idle** timeout (default 30 minutes, LAN sharing on or off) and the notification is removed; start it again from Home or let a new request arrive. Set it to **Never** if you want it always on. Active requests, transfers, downloads and the wake lock keep it running.
 - If battery optimization restricts Qtide: **Settings → About → Show setup wizard again** → repeat **Open battery settings** on the Permissions step, or System Settings → Battery → Qtide → Unrestricted.
 - If the connection drops during long background playback, open Qtide and check that the server is **Running**; restart the track.
 
 ### LAN sharing: desktop BitChord / LastWave cannot connect
-- Turn on **Settings → Server → LAN sharing**. The server restarts on `0.0.0.0` and Home shows this device's LAN address (e.g. `192.168.1.20:8765`). Links copied while it was off use `127.0.0.1:8765`, which only works on the phone itself.
+- Turn on **Settings → Server → Advanced → LAN sharing**. The server restarts on `0.0.0.0` and Home shows this device's LAN address (e.g. `192.168.1.20:8765`). Links copied while it was off use `127.0.0.1:8765`, which only works on the phone itself.
+- **Links page:** open `http://<lan-ip>:8765/` in the other device's browser (e.g. `http://192.168.1.20:8765/`). It lists every Mochy, BitChord and LastWave link (and BitChord share codes) built from that address, each with **Copy**.
 - Copy the links again with LAN sharing on, or replace `127.0.0.1:8765` with the address on Home; the `/<K>/`, `/bc/` and `/lw/` parts stay the same. Both devices must be on the same Wi‑Fi/Ethernet network; re-copy after the phone reconnects.
-- Requests with another `Host` header get `400 bad_host`. LAN links contain your `pathKey`: anyone on the same network who has the link can stream through this phone. Keep LAN sharing off on public Wi‑Fi.
+- Requests with another `Host` header get `400 bad_host`. The links page and the links contain your `pathKey`: anyone on the same network who opens the page or has a link can stream through this phone. Keep LAN sharing off on public Wi‑Fi.
 
 ### Unknown path key / 404
 - The path key in the link may have changed while copying, or app data may have been cleared (`pathKey` is regenerated after a reinstall).

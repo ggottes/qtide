@@ -155,7 +155,7 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_LAN_SHARING, false)
         set(value) = edited { it.putBoolean(KEY_LAN_SHARING, value) }
 
-    /** Idle auto-stop while LAN sharing is on, minutes; 0 = Never (default 30). */
+    /** Idle auto-stop for the running server (LAN sharing on or off), minutes; 0 = Never (default 30). */
     var idleAutoStopMinutes: Int
         get() = normalizeIdleAutoStopMinutes(prefs.getInt(KEY_IDLE_AUTO_STOP_MINUTES, DEFAULT_IDLE_AUTO_STOP_MINUTES))
         set(value) = edited { it.putInt(KEY_IDLE_AUTO_STOP_MINUTES, normalizeIdleAutoStopMinutes(value)) }

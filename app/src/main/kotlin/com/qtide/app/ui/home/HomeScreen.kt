@@ -188,7 +188,7 @@ fun HomeScreen(
     val lanNotice = when {
         !lanEnabled -> null
         lanIp == null -> stringResource(R.string.home_lan_no_network)
-        else -> stringResource(R.string.home_lan_warning)
+        else -> stringResource(R.string.home_lan_warning, address)
     }
     val selectedTargets = TargetApp.entries.filter { it in state.selectedTargets }
     val connected = ServiceUiOrder.filter {

@@ -3,6 +3,34 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.6 - 20.12.2026
+
+Version `1.4.6` / `versionCode 16` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Idle auto-stop now applies with LAN sharing on or off:** in 1.4.5 it only ran while LAN
+  sharing was enabled. It is now a separate **Idle auto-stop** section under
+  **Settings → Server** (not tied to LAN sharing): default **30 minutes**, choices
+  5 / 10 / 15 / 30 / 60 minutes or **Never**. Active requests, transfers, downloads and the
+  wake lock keep the server running, each new request resets the timer, and on expiry the
+  server stops, the foreground service stops and the notification is removed.
+- **LAN links web page (`/`):** the local server now serves a small self-contained HTML page
+  at `http://<lan-ip>:8765/` (e.g. `http://192.168.1.20:8765/`, and `http://127.0.0.1:8765/`
+  on the phone). It lists every Mochy, BitChord and LastWave link for all four services plus
+  the BitChord share codes, each with a **Copy** button, built from the validated `Host` of
+  the request, and follows the app language (EN/TR). `/index.html` is an alias. Responses are
+  `text/html; charset=utf-8` with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and a no-external-resource CSP.
+  Host validation is unchanged (loopback names always, the phone's own LAN IPv4 only while
+  LAN sharing binds `0.0.0.0`), but the page contains the `pathKey`: anyone on the same
+  network who can open it gets the links, and Home + docs say so. The Home LAN warning now
+  shows the page address.
+- **Docs:** README, Setup Guide, Troubleshooting, Privacy note, the site index and Help
+  (EN/TR) describe the standalone idle auto-stop and the LAN links page.
+- **Tests:** links page rendering (every service/target, share codes, EN/TR, HTML escaping,
+  security headers), root route over loopback + LAN `Host` + `HEAD`/`index.html`, and the
+  idle policy without a LAN flag.
+
 ## 1.4.5 - 20.12.2026
 
 Version `1.4.5` / `versionCode 15` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

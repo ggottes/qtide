@@ -43,6 +43,8 @@ class ProtocolService(
     private val bindHost: String = "127.0.0.1",
     /** Diagnostic lines for cache fills (served codec/label/bytes or failure), goes to the app log. */
     private val fillLogger: ((String) -> Unit)? = null,
+    /** Live app language ("en"/"tr") for the root add-on links page. */
+    private val language: () -> String = { "en" },
 ) {
     private val addonAuth = BitChordAddonAuth(httpClient)
 
@@ -58,6 +60,7 @@ class ProtocolService(
         bitchordAuthEnabledLive = bitchordAuthEnabled,
         explicitPolicy = explicitPolicy,
         fillLogger = fillLogger,
+        language = language,
     )
 
     @Volatile

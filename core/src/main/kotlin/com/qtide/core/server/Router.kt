@@ -33,6 +33,8 @@ class Router(
     private val explicitPolicy: (() -> ExplicitPolicy)? = null,
     /** Optional diagnostic sink for cache-fill results (served format/codec/bytes, failures). */
     private val fillLogger: ((String) -> Unit)? = null,
+    /** Live app language ("en"/"tr") for the root add-on links page. */
+    private val language: () -> String = { "en" },
     handlers: Handlers? = null,
 ) {
     private val prefix = "/$pathKey/"
@@ -57,6 +59,9 @@ class Router(
             return HttpResponse.error(405, "method_not_allowed", mapOf("Allow" to "GET, HEAD"))
         }
         val path = req.path
+        // Public landing page (no path key): lists every add-on link so a browser on the LAN
+        // can grab them. Host validation still applies; the links use the validated Host.
+        if (path == "/" || path == "/index.html") return handlers.linksPage(req, language())
         if (!path.startsWith(prefix)) return HttpResponse.error(404, "not_found")
         val rest = path.substring(prefix.length)
 

@@ -5,16 +5,21 @@
 - **All account information and session keys stay only on this phone.**
 - The server listens only on the loopback interface (`127.0.0.1:8765`) by default; it cannot be
   reached from other devices or from the internet. If the Host header is not `127.0.0.1:<port>` or
-  `localhost:<port>`, the request is rejected (400).
-- **LAN sharing (optional, off by default):** when you enable **Settings → Server → LAN sharing**,
-  the server binds `0.0.0.0` and accepts the `Host` header only for `127.0.0.1`, `localhost` and
-  this device's own current LAN IPv4 address; any other Host is rejected (400 `bad_host`), so DNS
-  rebinding protection stays on. Links then use the LAN address (e.g. `192.168.1.20:8765`) and
-  include the `pathKey`, so anyone on the same network who has the link can stream through this
-  device; the app shows a warning on Home while it is on. With LAN sharing on, **Stop server when
-  idle** stops the server and removes the notification after the chosen timeout (default 30
-  minutes; 5 / 10 / 15 / 30 / 60 minutes or Never) when no request, transfer or download is
-  active. Turn LAN sharing off to return to loopback-only.
+  `localhost:<port>`, the request is rejected (400). Opening `http://127.0.0.1:8765/` in the
+  phone's browser shows an HTML page with all add-on links (the page contains the `pathKey`).
+- **LAN sharing (optional, off by default):** when you enable **Settings → Server → Advanced →
+  LAN sharing**, the server binds `0.0.0.0` and accepts the `Host` header only for `127.0.0.1`,
+  `localhost` and this device's own current LAN IPv4 address; any other Host is rejected (400
+  `bad_host`), so DNS rebinding protection stays on. Links then use the LAN address (e.g.
+  `192.168.1.20:8765`) and include the `pathKey`, and the web links page at
+  `http://<lan-ip>:8765/` lists every add-on link (including the `pathKey`) to anyone on the
+  same network who opens it. Anyone on that network who opens the page or has a link can stream
+  through this device; the app shows a warning on Home while LAN sharing is on. Turn LAN sharing
+  off to return to loopback-only.
+- **Idle auto-stop (LAN sharing on or off):** **Settings → Server → Idle auto-stop → Stop server
+  when idle** stops the server, removes its notification and stops the service after the chosen
+  timeout (default 30 minutes; 5 / 10 / 15 / 30 / 60 minutes or Never) when no request, transfer,
+  download or wake lock is active.
 - The app has no account creation, analytics, ads or third-party tracking. No data is sent to
   the developer or to any other server.
 
@@ -75,7 +80,9 @@
 - Logs and Diagnostics reports mask passwords, verification codes, tokens, ARL, refresh tokens,
   `pathKey` and media tokens (`LogMasker` / `RequestLogMasker`). Cache-fill lines (`cache
   <service> track=<id> …`) contain only the track id, requested tier, served codec/MIME/label,
-  byte count and a non-secret format note.
+  byte count and a non-secret format note. The only response that intentionally contains the
+  `pathKey` is the root web links page (`/`), served only to hosts the server already accepts
+  with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - Server error responses and diagnostic lines never echo secret values; the BitChord verifier
   does not write the request's token/proof into its response.
 - Writing to a log file is off by default and the file lives in the app's private folder.

@@ -7,14 +7,15 @@
 ### Sunucu sürekli duruyor
 - Ana Sayfa'da **Sunucuyu başlat**'a dokun. Bildirimde "Qtide çalışıyor" yazmalı.
 - **Ayarlar → Sunucu → Uygulama açılınca başlat** seçeneğinin açık olduğundan emin ol.
-- **LAN paylaşımı** açıkken sunucu **Boşta kalınca sunucuyu durdur** süresi dolunca (varsayılan 30 dakika) kendini durdurur ve bildirim kaldırılır; Ana Sayfa'dan yeniden başlat ya da yeni bir istek gelmesini bekle. Hep açık kalmasını istiyorsan süreyi **Asla** yap. Aktif istekler, aktarımlar, indirmeler ve wake lock sunucuyu çalışır tutar.
+- **LAN paylaşımı** açık ya da kapalıyken sunucu **Boşta kalınca sunucuyu durdur** süresi dolunca (varsayılan 30 dakika) kendini durdurur ve bildirim kaldırılır; Ana Sayfa'dan yeniden başlat ya da yeni bir istek gelmesini bekle. Hep açık kalmasını istiyorsan süreyi **Asla** yap. Aktif istekler, aktarımlar, indirmeler ve wake lock sunucuyu çalışır tutar.
 - Pil optimizasyonu Qtide'ı kısıtlıyorsa: **Ayarlar → Hakkında → Kurulum sihirbazını yeniden göster** → İzinler adımında **Pil ayarlarını aç** adımını yinele ya da Sistem Ayarları → Pil → Qtide → Kısıtlanmamış seç.
 - Uzun arka plan oynatımında bağlantı kopuyorsa Qtide'ı açıp sunucunun **Çalışıyor** olduğunu kontrol et ve parçayı yeniden başlat.
 
 ### LAN paylaşımı: masaüstü BitChord / LastWave bağlanamıyor
-- **Ayarlar → Sunucu → LAN paylaşımı** seçeneğini aç. Sunucu `0.0.0.0` üzerinde yeniden başlar ve Ana Sayfa bu cihazın LAN adresini gösterir (ör. `192.168.1.20:8765`). Kapalıyken kopyalanan linkler `127.0.0.1:8765` kullanır ve yalnızca telefonda çalışır.
+- **Ayarlar → Sunucu → Gelişmiş → LAN paylaşımı** seçeneğini aç. Sunucu `0.0.0.0` üzerinde yeniden başlar ve Ana Sayfa bu cihazın LAN adresini gösterir (ör. `192.168.1.20:8765`). Kapalıyken kopyalanan linkler `127.0.0.1:8765` kullanır ve yalnızca telefonda çalışır.
+- **Bağlantı sayfası:** diğer cihazın tarayıcısında `http://<lan-ip>:8765/` adresini aç (ör. `http://192.168.1.20:8765/`). Bu sayfa tüm Mochy, BitChord ve LastWave bağlantılarını (ve BitChord paylaşım kodlarını) açtığın adresle oluşturup her biri için **Kopyala** düğmesi gösterir.
 - LAN paylaşımı açıkken linkleri yeniden kopyala ya da `127.0.0.1:8765` yerine Ana Sayfa'daki adresi yaz; `/<K>/`, `/bc/` ve `/lw/` kısımları değişmez. İki cihaz da aynı Wi‑Fi/Ethernet ağında olmalı; telefon ağa yeniden bağlanınca linki yeniden kopyala.
-- Başka bir `Host` başlığıyla gelen istekler `400 bad_host` alır. LAN linkleri `pathKey` içerir: aynı ağdaki linki bilen herkes bu cihaz üzerinden yayın yapabilir. Herkese açık Wi‑Fi'da LAN paylaşımını kapalı tut.
+- Başka bir `Host` başlığıyla gelen istekler `400 bad_host` alır. Bağlantı sayfası ve linkler `pathKey` içerir: aynı ağda sayfayı açan ya da bir bağlantıyı bilen herkes bu cihaz üzerinden yayın yapabilir. Herkese açık Wi‑Fi'da LAN paylaşımını kapalı tut.
 
 ### Bilinmeyen path key / 404
 - Bağlantıyı kopyalarken path key değişmiş olabilir ya da uygulama verileri silinmiş olabilir (`pathKey`, yeniden yüklemeden sonra yeniden üretilir).

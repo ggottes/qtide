@@ -91,7 +91,7 @@
     <string name="home_update_details">Details</string>
     <string name="home_update_later">Later</string>
     <string name="home_copy_address">Copy address</string>
-    <string name="home_lan_warning">LAN sharing is on: links use this device\'s network address. Anyone on the same network who has the link (pathKey included) can stream through this device.</string>
+    <string name="home_lan_warning">LAN sharing is on: links use this device\'s network address. Open http://%1$s/ in a browser on another device for all add-on links. Anyone on the same network who opens that page or has a link (pathKey included) can stream through this device.</string>
     <string name="home_lan_no_network">LAN sharing is on, but no Wi‑Fi/Ethernet address was found.</string>
     <string name="home_diagnostics_button">Diagnostics</string>
     <string name="home_remove_account">Remove account</string>
@@ -249,9 +249,10 @@
     <string name="settings_log_file">Write to log file</string>
     <string name="settings_advanced_section">Advanced</string>
     <string name="settings_lan_sharing">LAN sharing</string>
-    <string name="settings_lan_sharing_note">Off by default. When on, the server binds 0.0.0.0 and accepts this device\'s LAN IP; links use the Wi‑Fi/Ethernet address. Anyone on the same network who has the link (pathKey included) can stream through this device.</string>
+    <string name="settings_lan_sharing_note">Off by default. When on, the server binds 0.0.0.0 and accepts this device\'s LAN IP; links use the Wi?Fi/Ethernet address and http://&lt;lan-ip&gt;:8765/ shows all add-on links to anyone on the network. Anyone on the same network who opens that page or has a link (pathKey included) can stream through this device.</string>
+    <string name="settings_idle_section">Idle auto-stop</string>
     <string name="settings_idle_auto_stop">Stop server when idle</string>
-    <string name="settings_idle_auto_stop_note">Only while LAN sharing is on. Stops the server and removes the notification after this long without requests; active requests, transfers and downloads keep it running.</string>
+    <string name="settings_idle_auto_stop_note">Stops the server and removes the notification after this long without requests; active requests, transfers and downloads keep it running. Works with LAN sharing on or off.</string>
     <string name="settings_idle_minutes">%1$d minutes</string>
     <string name="settings_idle_never">Never</string>
     <string name="settings_bitchord_auth">BitChord authentication (experimental)</string>

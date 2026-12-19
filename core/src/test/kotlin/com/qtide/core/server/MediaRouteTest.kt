@@ -648,6 +648,40 @@ class MediaRouteTest {
     // ---- LAN sharing: absolute URLs follow the validated request Host -------
 
     @Test
+    fun rootLinksPageUsesTheValidatedHostAndListsEveryLink() {
+        val h = dummyHarness()
+        try {
+            val local = h.get("/")
+            assertEquals(200, local.status)
+            assertTrue(local.header("content-type")!!.startsWith("text/html"))
+            assertEquals("no-store", local.header("cache-control"))
+            val localBase = "http://127.0.0.1:${h.port}"
+            assertTrue(local.text().contains("$localBase/$pathKey/deezer"))
+            assertTrue(local.text().contains("$localBase/$pathKey/bc/tidal"))
+            assertTrue(local.text().contains("$localBase/$pathKey/lw/apple"))
+            assertEquals(200, h.get("/index.html").status)
+
+            // A LAN client (accepted Host) gets LAN links, never loopback ones.
+            val lanBase = "http://192.168.1.20:${h.port}"
+            val lanReq = HttpRequest.of("GET", "/", headers = mapOf("Host" to "192.168.1.20:${h.port}"))
+            val lanResp = h.router.handle(lanReq)
+            assertEquals(200, lanResp.status)
+            val html = String((lanResp.body as HttpResponse.Body.Bytes).bytes, Charsets.UTF_8)
+            assertTrue(html.contains("$lanBase/$pathKey/deezer"))
+            assertTrue(html.contains("$lanBase/$pathKey/bc/deezer"))
+            assertTrue(html.contains("$lanBase/$pathKey/lw/deezer"))
+            assertFalse(html.contains("127.0.0.1:${h.port}/$pathKey"))
+
+            // HEAD returns headers without a body.
+            val headDirect = h.router.handle(HttpRequest.of("HEAD", "/", headers = mapOf("Host" to "127.0.0.1:${h.port}")))
+            assertEquals(200, headDirect.status)
+            assertEquals(LinksPage.CONTENT_TYPE, headDirect.headers["Content-Type"])
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
     fun streamUrlsFollowTheRequestsValidatedHostHeader() {
         val h = dummyHarness()
         try {

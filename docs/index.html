@@ -262,7 +262,7 @@
             <span class="index__num" aria-hidden="true">02</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">One link per service, per app</h3><span class="index__tag" aria-hidden="true">Links</span></div>
-              <p class="index__desc">Mochy, BitChord and LastWave each get the link format they expect, with the same accounts and quality ladder behind them. With LAN sharing on, the same <code>/</code>, <code>/bc/</code> and <code>/lw/</code> links work from desktop BitChord and LastWave using the LAN address shown on Home.</p>
+              <p class="index__desc">Mochy, BitChord and LastWave each get the link format they expect, with the same accounts and quality ladder behind them. With LAN sharing on, the same <code>/</code>, <code>/bc/</code> and <code>/lw/</code> links work from desktop BitChord and LastWave using the LAN address shown on Home, and <code>http://&lt;lan-ip&gt;:8765/</code> is a small HTML page listing every link with a Copy button.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -289,8 +289,8 @@
           <li class="index__row" data-reveal>
             <span class="index__num" aria-hidden="true">06</span>
             <div class="index__main">
-              <div class="index__title-row"><h3 class="index__title">LAN sharing and idle auto-stop</h3><span class="index__tag" aria-hidden="true">LAN</span></div>
-              <p class="index__desc">Off by default. When on, links show the LAN address (e.g. <code>192.168.1.20:8765</code>) and every URL is built from the validated <code>Host</code>. The server stops itself after 30 minutes without requests (5 / 10 / 15 / 30 / 60 minutes or Never); active requests, transfers, downloads and the wake lock keep it running.</p>
+              <div class="index__title-row"><h3 class="index__title">LAN sharing, links page and idle auto-stop</h3><span class="index__tag" aria-hidden="true">LAN</span></div>
+              <p class="index__desc">LAN sharing is off by default. When on, links show the LAN address (e.g. <code>192.168.1.20:8765</code>), every URL is built from the validated <code>Host</code>, and <code>http://&lt;lan-ip&gt;:8765/</code> is an HTML page listing all add-on links and BitChord share codes (it contains the <code>pathKey</code>). Idle auto-stop works with LAN sharing on or off: the server stops after 30 minutes without requests (5 / 10 / 15 / 30 / 60 minutes or Never); active requests, transfers, downloads and the wake lock keep it running.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>

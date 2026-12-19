@@ -10,11 +10,11 @@
 ### Server off / "Server stopped"
 - Tap **Start server** on the server card on Home. The notification should show "Qtide is
   running".
-- With **LAN sharing** on, the server stops by itself after the **Stop server when idle** timeout
-  (default 30 minutes) and the notification disappears: just start it again or open the track
-  (active requests, transfers, downloads and the wake lock keep it running, and each new
-  request resets the timer). Set it to **Never** under **Settings → Server → Stop server when
-  idle** if you want it always on; the setting only applies while LAN sharing is on.
+- The server stops by itself after the **Stop server when idle** timeout (default 30 minutes,
+  with LAN sharing on or off) and the notification disappears: just start it again or open the
+  track (active requests, transfers, downloads and the wake lock keep it running, and each new
+  request resets the timer). Set it to **Never** under **Settings → Server → Idle auto-stop →
+  Stop server when idle** if you want it always on.
 - Make sure **Settings → Server → Start when the app opens** is on. If the server does not
   start by itself after a phone restart (experimental feature), opening Qtide once is enough.
 - If battery optimization restricts Qtide: **Settings → About → Show setup wizard again** →
@@ -27,11 +27,16 @@
   is **Running**; restart the track.
 
 ### LAN sharing: desktop BitChord / LastWave cannot connect
-- Turn on **Settings → Server → LAN sharing**. The server restarts, binds `0.0.0.0` and Home
-  shows the LAN address (e.g. `192.168.1.20:8765`); links built while it is off use
+- Turn on **Settings → Server → Advanced → LAN sharing**. The server restarts, binds `0.0.0.0`
+  and Home shows the LAN address (e.g. `192.168.1.20:8765`); links built while it is off use
   `127.0.0.1:8765`, which only works on the phone itself. Copy the links again with LAN sharing
-  already on, or replace `127.0.0.1:8765` with the address shown on Home (the `/<K>/`, `/bc/`
-  and `/lw/` parts stay the same).
+  already on, or replace `127.0.0.1:8765` with the address on Home (the `/<K>/`, `/bc/` and
+  `/lw/` parts stay the same).
+- **Easiest way to get the links on another device:** open `http://<lan-ip>:8765/` in its
+  browser (for example `http://192.168.1.20:8765/`). That HTML page lists every Mochy, BitChord
+  and LastWave link plus the BitChord share codes, built from the address you opened it with,
+  each with a **Copy** button. If the page does not open, the device is not on the same network
+  or LAN sharing is still off.
 - The other device must be on the same Wi‑Fi/Ethernet network (guest Wi‑Fi and AP/client
   isolation block device-to-device traffic), and the phone's IP must match the address shown on
   Home — after reconnecting to Wi‑Fi re-copy the link.
@@ -39,9 +44,10 @@
   `400 bad_host`; requests carrying a wrong or old `<K>` get `404`.
 - The address disappears or the server stopped: the idle auto-stop (30 minutes by default) may
   have stopped the server. Start it again from Home; active playback/downloads keep it alive.
-- Home shows a warning when LAN sharing is on: links include the `pathKey`, so anyone on the
-  same network who has the link can stream through this phone. Keep LAN sharing off on public
-  networks and turn it off when you no longer need it.
+- Home shows a warning when LAN sharing is on: the links page and the links include the
+  `pathKey`, so anyone on the same network who opens the page or has a link can stream through
+  this phone. Keep LAN sharing off on public networks and turn it off when you no longer need
+  it.
 
 ### Mochy module does not open / "could not connect"
 1. Is Qtide open and the server **Running**?
@@ -289,10 +295,10 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
   round buttons above the list open the selected target apps, and the target choice is
   persistent.
 - Other settings live on their own pages: **Settings → General** (theme, dynamic color,
-  language, updates, explicit/clean versions), **Settings → Server** (start switches, LAN
-  sharing, stop server when idle, Diagnostics, Logs, log file, BitChord authentication),
-  **Settings → Data** (cache, backup, privacy note) and **Settings → About** (help, donate,
-  GitHub, setup wizard, version).
+  language, updates, explicit/clean versions), **Settings → Server** (start switches, **Idle
+  auto-stop**, Diagnostics, Logs, log file, and under **Advanced**: LAN sharing and BitChord
+  authentication), **Settings → Data** (cache, backup, privacy note) and **Settings → About**
+  (help, donate, GitHub, setup wizard, version).
 - **Home update card:** when a new version is available it shows **Download**, **Cancel**,
   **Install**, **Details** and **Later**. **Later** hides that version until a newer release
   appears; a finished download keeps **Install** visible. If **Install** asks for permission,

@@ -64,9 +64,9 @@ After finishing:
   actions are available.
 - **Settings** is a short grouped list whose categories open their own pages:
   **General** (theme, dynamic color, language, updates, explicit/clean versions), **Server**
-  (start switches, LAN sharing, idle auto-stop, diagnostics and logs, log file, experimental
-  BitChord authentication), **Data** (cache, backup, privacy note) and **About** (help, donate,
-  GitHub, setup wizard, version).
+  (start switches, **Idle auto-stop**, Diagnostics & logs, log file, and under **Advanced**:
+  LAN sharing and experimental BitChord authentication), **Data** (cache, backup, privacy
+  note) and **About** (help, donate, GitHub, setup wizard, version).
 - **Home update card:** when a newer Qtide release is available, Home shows it with **Download**,
   **Cancel**, **Install** (when the download finished; opens the install-permission screen if
   needed), **Details** and **Later**. **Later** hides that version until a newer one appears;
@@ -145,7 +145,7 @@ it. Sign-in screens are blocked from screenshots and screen recording with `FLAG
 2. Open the **Add-ons** tab in Qtide, expand **Deezer** and copy the **Mochy link** box
    (`http://127.0.0.1:8765/<K>/deezer`; the other services are `.../qobuz`, `.../tidal` and
    `.../apple`; with LAN sharing on use the LAN address shown on Home instead of
-   `127.0.0.1:8765`, see [LAN sharing](#74-lan-sharing-and-idle-auto-stop)). A link box is shown
+   `127.0.0.1:8765`, see [LAN sharing](#74-lan-sharing)). A link box is shown
    for each target app selected under **Target apps** (tap **Change** to pick targets).
 3. Mochy → **Settings → Modules → Add a module** → paste the link. Mochy fetches
    `manifest.json` itself; the module is added as **Qtide Deezer**, **Qtide Qobuz**,
@@ -238,24 +238,33 @@ or **No preference**. Typing a hint in the query (`explicit`, `clean`, `sansürs
 and twins (same title, main artist and duration ±2 s, or the same ISRC) are kept as separate
 rows.
 
-### 7.4 LAN sharing and idle auto-stop
+### 7.4 LAN sharing
 
-- **Settings → Server → LAN sharing** is **off by default**. Turning it on restarts the server
-  on `0.0.0.0`; turning it off returns it to `127.0.0.1`. The `Host` header must be a loopback
-  name (`127.0.0.1`, `localhost`) or this device's own LAN IPv4 address; anything else gets
-  `400 bad_host`.
+- **Settings → Server → Advanced → LAN sharing** is **off by default**. Turning it on restarts
+  the server on `0.0.0.0`; turning it off returns it to `127.0.0.1`. The `Host` header must be
+  a loopback name (`127.0.0.1`, `localhost`) or this device's own LAN IPv4 address; anything
+  else gets `400 bad_host`.
 - With LAN sharing on, Home shows the LAN address (e.g. `192.168.1.20:8765`) and a copy button.
   Replace `127.0.0.1:8765` in the Mochy, BitChord and LastWave links with that address; the
   path, `/bc/`, `/lw/` prefixes and service slug are unchanged. Desktop BitChord and LastWave
   on the same network can search, play and download.
-- **Security warning:** LAN links include your `pathKey`. Anyone on the same network who has
-  the link can stream through this phone. Enable LAN sharing only on networks you trust; keep
-  it off on public Wi-Fi.
-- **Stop server when idle:** while LAN sharing is on, the server stops itself and removes the
-  notification after **30 minutes** without requests. Choose 5 / 10 / 15 / 30 / 60 minutes or
-  **Never** under **Settings → Server → Stop server when idle**. Active requests, transfers,
-  downloads and the wake lock keep it running, and each new request resets the timer. When LAN
-  sharing is off this setting does nothing and the server stays up until you stop it.
+- **Web links page:** open `http://<lan-ip>:8765/` (for example `http://192.168.1.20:8765/`)
+  in a browser on another device on the same network. The small HTML page lists every Mochy,
+  BitChord and LastWave link plus the BitChord share codes, built from the address you opened
+  it with, each with a **Copy** button. The same page is at `http://127.0.0.1:8765/` on the
+  phone (with or without LAN sharing).
+- **Security warning:** the links page and the links contain your `pathKey`. Anyone on the
+  same network who opens the page or has a link can stream through this phone. Enable LAN
+  sharing only on networks you trust; keep it off on public Wi-Fi.
+
+### 7.5 Idle auto-stop
+
+- **Settings → Server → Idle auto-stop → Stop server when idle:** the server stops itself,
+  removes its notification and stops the foreground service after **30 minutes** without
+  requests. Choose 5 / 10 / 15 / 30 / 60 minutes or **Never**.
+- Applies with LAN sharing on or off. Active requests, transfers, downloads and the wake lock
+  keep it running, and each new request resets the timer. After an automatic stop, start the
+  server again from Home (or open a track).
 
 ## 8. Post-install checklist
 
@@ -271,7 +280,8 @@ rows.
 - [ ] Download works in BitChord (and from LastWave
       [with a download intent](#72-native-downloads))
 - [ ] Explicit / clean ordering matches **Settings → General → Explicit / clean versions**
-- [ ] If LAN sharing is on: links use the LAN address, desktop BitChord/LastWave work, and
-      **Stop server when idle** is set as you want
+- [ ] **Settings → Server → Idle auto-stop** is set as you want (30 minutes by default)
+- [ ] If LAN sharing is on: links use the LAN address, `http://<lan-ip>:8765/` lists the links,
+      and desktop BitChord/LastWave work
 - [ ] Diagnostics → **Copy report** (copy icon in the Results header) can produce a report for
       support when needed

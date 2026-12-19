@@ -41,9 +41,9 @@ sealed interface ServerState {
  * while LAN sharing is on). Started/stopped via [ServerController] (ACTION_START /
  * ACTION_STOP); keeps the process alive while Mochy/BitChord/LastWave stream from
  * 127.0.0.1:8765 or from the device's LAN address. Holds a 10-minute-timeout partial wake
- * lock while requests are in flight. While LAN sharing is enabled the service also stops
- * itself after the configured idle period (default 30 min, never while a request,
- * download job or wake lock is active), removing the notification.
+ * lock while requests are in flight. The service stops itself after the configured idle
+ * period (default 30 min, independent of LAN sharing; never while a request, download job
+ * or wake lock is active), removing the notification.
  */
 class LocalServerService : Service() {
 
@@ -142,6 +142,7 @@ class LocalServerService : Service() {
             stats = container.serverStats,
             bindHost = if (lanSharing) LAN_BIND_HOST else LOOPBACK_BIND_HOST,
             fillLogger = { line -> container.log.info("fill", line) },
+            language = { container.settings.language },
         )
         try {
             container.serverStats.onServerStarted()
@@ -177,7 +178,7 @@ class LocalServerService : Service() {
         _state.value = ServerState.Stopped
     }
 
-    // ---- idle auto-stop (LAN sharing) ---------------------------------------
+    // ---- idle auto-stop (LAN sharing on or off) -----------------------------
 
     private fun scheduleIdleCheck() {
         mainHandler.removeCallbacks(idleCheck)
@@ -197,7 +198,6 @@ class LocalServerService : Service() {
         // idle window when it ends.
         if (active > 0 || downloads || lockHeld) idleAutoStop.noteActivity()
         val stop = idleAutoStop.shouldStop(
-            lanSharingEnabled = settings.lanSharingEnabled,
             timeoutMinutes = timeoutMinutes,
             activeRequests = active,
             activeDownloads = downloads,
