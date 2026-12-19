@@ -138,11 +138,28 @@ class DeezerClient(
         if (DeezerDownloader.isPreviewUrl(picked.url)) throw ServiceException("preview", 502)
         val startedAt = System.currentTimeMillis()
         val decryptKey = if (DeezerDownloader.needsDecrypt(picked.url)) DeezerDownloader.blowfishKey(trackId) else null
+        val ready = java.io.File(target.path + ".ready")
+        runCatching { ready.delete() }
         val file = try {
-            DeezerDownloader.downloadToFile(http, picked.url, target, decryptKey)
+            DeezerDownloader.downloadToFile(http, picked.url, target, decryptKey, onReady = { total ->
+                val json = "{\"total_bytes\":$total}"
+                val tmp = java.io.File(ready.path + ".tmp")
+                try {
+                    tmp.writeText(json, Charsets.UTF_8)
+                    if (!tmp.renameTo(ready)) {
+                        ready.writeText(json, Charsets.UTF_8)
+                        tmp.delete()
+                    }
+                } catch (_: Exception) {
+                    runCatching { tmp.delete() }
+                }
+            })
         } catch (e: IOException) {
             lastReason = "Deezer file could not be downloaded (connection error)"
             throw ServiceException("upstream_error", 502, cause = e)
+        } finally {
+            runCatching { ready.delete() }
+            runCatching { java.io.File(ready.path + ".tmp").delete() }
         } ?: run {
             lastReason = "Deezer file was not downloaded (connection returned empty)"
             throw ServiceException("upstream_error", 502)

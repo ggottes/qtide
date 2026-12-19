@@ -111,6 +111,7 @@ class JsonShapeTest {
         assertEquals(44100, json["sampleRate"]!!.jsonPrimitive.content.toInt())
         assertEquals(16, json["bitDepth"]!!.jsonPrimitive.content.toInt())
         assertEquals(1411, json["bitrate"]!!.jsonPrimitive.content.toInt())
+        assertEquals("audio/flac", json["mimeType"]!!.jsonPrimitive.content)
 
         // encrypted must be a JSON boolean false, not the string "false".
         assertTrue(text.contains("\"encrypted\":false"))
@@ -125,9 +126,10 @@ class JsonShapeTest {
         val meta = StreamMeta(format = "mp3", codec = "mp3", container = "mp3", manifest = "none")
         val json = parse(CombinedJson.streamResponse("http://127.0.0.1:8765/k/audio/x", meta).toJsonString())
         assertEquals(
-            setOf("url", "format", "codec", "container", "manifest", "encrypted"),
+            setOf("url", "format", "codec", "container", "manifest", "mimeType", "encrypted"),
             json.keys,
         )
+        assertEquals("audio/mpeg", json["mimeType"]!!.jsonPrimitive.content)
     }
 
     @Test

@@ -68,7 +68,31 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
         } catch (e: AppleException) {
             throw mapError(e)
         }
+        for (c in found) {
+            val id = c.id.trim()
+            if (id.isNotEmpty() && isTrackId(id)) {
+                knownQualities[id] = c.audioQuality?.trim()?.uppercase().orEmpty()
+            }
+        }
         return found.mapNotNull(::candidateOf)
+    }
+
+    /**
+     * What AMP's own search row said about a track's masters (`""` = lossy only; absent =
+     * never seen in a search). A lossless stream answer must not promise ALAC for a track
+     * the catalogue says is AAC-only: the client's quality proof rejects a promised lossless
+     * rendition the moment the decoder is handed AAC, and the whole upgrade is dropped.
+     */
+    private val knownQualities = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun losslessKnown(trackId: String): Boolean? {
+        val tag = knownQualities[trackId] ?: return null
+        return tag.contains("LOSSLESS") || tag.contains("ATMOS")
+    }
+
+    private fun atmosKnown(trackId: String): Boolean? {
+        val tag = knownQualities[trackId] ?: return null
+        return tag.contains("ATMOS")
     }
 
     internal fun candidateOf(c: AppleCandidate): TrackCandidate? {
@@ -120,10 +144,17 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
             throw mapError(e)
         }
         if (!info.signedIn) throw ServiceException("signed_out", 404)
-        val atmos = effectiveAtmos(quality, atmosWanted)
+        val atmos = effectiveAtmos(quality, atmosWanted) && atmosKnown(trackId) != false
+        // A track the catalogue lists as lossy-only (no lossless trait) will come back AAC
+        // however high a tier is asked for; say so up front instead of promising ALAC.
+        val honestQuality = if (quality != Quality.HIGH && !atmos && losslessKnown(trackId) == false) {
+            Quality.HIGH
+        } else {
+            quality
+        }
         return ResolvedStream.Cached(
-            cacheKey = cacheKey(trackId, quality, atmosWanted),
-            meta = metaFor(quality, atmos),
+            cacheKey = AudioCache.keyFor(Service.APPLE, trackId, quality) + if (atmos) ":atmos" else "",
+            meta = metaFor(honestQuality, atmos),
         )
     }
 

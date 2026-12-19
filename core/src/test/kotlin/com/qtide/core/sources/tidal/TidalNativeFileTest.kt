@@ -122,10 +122,12 @@ class TidalNativeFileTest {
             assertEquals("96 kHz · FLAC", meta.label)
 
             val out = target.readBytes()
-            assertArrayEquals(NativeAudio.flacHeader(streamInfo) + payload1 + payload2, out)
+            val expectedInfo = NativeAudio.withFlacTotalSamples(streamInfo, 96_000L * 2)
+            assertArrayEquals(NativeAudio.flacHeader(expectedInfo) + payload1 + payload2, out)
             assertEquals("flac", NativeAudio.sniff(out))
             assertEquals(96000, NativeAudio.flacSampleRate(out))
             assertEquals(24, NativeAudio.flacBitDepth(out))
+            assertEquals(192_000L, NativeAudio.flacTotalSamples(out.copyOfRange(8, 42)))
             assertEquals(42 + payload1.size + payload2.size, out.size)
 
             // The growing-file marker is removed once the fill completes.

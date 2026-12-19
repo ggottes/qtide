@@ -56,12 +56,15 @@ object DashProxy {
         val sampleRate: String = "",
         val initUrl: String? = null,
         val mediaUrls: List<String> = emptyList(),
+        /** Total playable duration of the representation from the manifest (ms), when known. */
+        val durationMs: Long? = null,
     )
 
     private class Built(
         val elements: List<Element>,
         val initUrl: String?,
         val mediaUrls: List<String>,
+        val durationMs: Long? = null,
     )
 
     private const val MAX_SEGMENTS_PER_REPRESENTATION = 4096
@@ -116,6 +119,7 @@ object DashProxy {
                         sampleRate = attr(rep, "audioSamplingRate").ifBlank { attr(adaptation, "audioSamplingRate") },
                         initUrl = generated.initUrl,
                         mediaUrls = generated.mediaUrls,
+                        durationMs = generated.durationMs,
                     )
                 }
             }
@@ -169,7 +173,7 @@ object DashProxy {
         return when (addressingKind) {
             "SegmentTemplate" -> rewriteTemplate(doc, chain, rep, baseUrl, periodDurationMs, localBase, segments)
             "SegmentList" -> rewriteList(doc, chain, baseUrl, periodDurationMs, localBase, segments)
-            "SegmentBase" -> rewriteBase(doc, chain, baseUrl, localBase, segments)
+            "SegmentBase" -> rewriteBase(doc, chain, baseUrl, localBase, segments, periodDurationMs)
             else -> null
         }
     }
@@ -255,7 +259,8 @@ object DashProxy {
             su.setAttribute("media", segmentUrl(localBase, idx))
             list.appendChild(su)
         }
-        return Built(listOf(list), initUrl, mediaUrls)
+        val timelineMs = segs.sumOf { it[2] }.let { if (timescale > 0) it * 1000L / timescale else 0L }
+        return Built(listOf(list), initUrl, mediaUrls, timelineMs.takeIf { it > 0 } ?: periodDurationMs)
     }
 
     private fun rewriteList(
@@ -317,7 +322,10 @@ object DashProxy {
             if (range != null) out.setAttribute("mediaRange", range)
             list.appendChild(out)
         }
-        return Built(listOf(list), initUrl, mediaUrls)
+        val listMs = expanded?.sumOf { it.duration }
+            ?.let { if (timescale > 0) it * 1000L / timescale else 0L }
+            ?.takeIf { it > 0 }
+        return Built(listOf(list), initUrl, mediaUrls, listMs ?: periodDurationMs)
     }
 
     private fun rewriteBase(
@@ -326,6 +334,7 @@ object DashProxy {
         baseUrl: String?,
         localBase: String,
         segments: MutableList<String>,
+        periodDurationMs: Long? = null,
     ): Built? {
         val rawBase = baseUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val mediaUrl = resolveUrl(rawBase, null) ?: return null
@@ -367,7 +376,7 @@ object DashProxy {
 
         val localBaseEl = doc.createElement("BaseURL")
         localBaseEl.appendChild(doc.createTextNode(segmentUrl(localBase, idx)))
-        return Built(listOf(localBaseEl, out), initUrl, listOf(mediaUrl))
+        return Built(listOf(localBaseEl, out), initUrl, listOf(mediaUrl), periodDurationMs)
     }
 
     private fun rewriteInitialization(

@@ -504,7 +504,19 @@ class TidalClient(
     private fun assembleFlac(rep: DashProxy.Representation, target: File, ready: File) {
         val initUrl = rep.initUrl ?: throw ServiceException("upstream_error", 502)
         val init = fetchSegment(initUrl, MAX_INIT_BYTES)
-        val streamInfo = NativeAudio.streamInfoFromInit(init) ?: throw ServiceException("upstream_error", 502)
+        val rawInfo = NativeAudio.streamInfoFromInit(init) ?: throw ServiceException("upstream_error", 502)
+        // DASH init segments usually leave STREAMINFO's 36-bit total sample count at 0 (the
+        // duration lives in the MPD). A native FLAC with totalSamples = 0 reports no duration
+        // to the client's extractor: ExoPlayer never becomes seekable, the upgrade audition
+        // waits on `known_duration` forever and the upgrade is dropped. Fill it from the
+        // representation's manifest duration so the assembled file carries its real length.
+        val rate = NativeAudio.flacSampleRate(NativeAudio.flacHeader(rawInfo))
+        val durationMs = rep.durationMs
+        val streamInfo = if (NativeAudio.flacTotalSamples(rawInfo) == 0L && durationMs != null && durationMs > 0 && rate != null) {
+            NativeAudio.withFlacTotalSamples(rawInfo, (rate.toLong() * durationMs + 500L) / 1000L)
+        } else {
+            rawInfo
+        }
         val header = NativeAudio.flacHeader(streamInfo)
         val urls = rep.mediaUrls
         if (urls.isEmpty()) throw ServiceException("upstream_error", 502)
@@ -609,17 +621,26 @@ class TidalClient(
     }
 
     private fun probeSegment(url: String): NativeAudio.SegmentLayout? {
-        val result = try {
-            http.get(url, mapOf("Range" to PROBE_RANGE), PROBE_MAX_BYTES)
-        } catch (_: IOException) {
-            return null
-        } catch (_: Exception) {
-            return null
+        var result: com.qtide.core.net.HttpResult? = null
+        for (attempt in 0 until 2) {
+            result = try {
+                http.get(url, mapOf("Range" to PROBE_RANGE), PROBE_MAX_BYTES)
+            } catch (_: IOException) {
+                null
+            } catch (_: Exception) {
+                null
+            }
+            if (result != null) break
         }
-        if (result.status != 206) return null
-        val total = result.header("content-range")?.substringAfterLast('/')?.trim()?.toLongOrNull() ?: return null
+        val answer = result ?: return null
+        val total = when (answer.status) {
+            206 -> answer.header("content-range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
+            // A CDN that ignored Range still told us the whole segment size in Content-Length.
+            200 -> answer.header("content-length")?.trim()?.toLongOrNull()
+            else -> null
+        } ?: return null
         if (total <= 0 || total > MAX_SEGMENT_BYTES) return null
-        return NativeAudio.layoutFromPrefix(result.body, total)
+        return NativeAudio.layoutFromPrefix(answer.body, total)
     }
 
     private fun fetchSegment(url: String, maxBytes: Long = MAX_SEGMENT_BYTES): ByteArray {
@@ -1123,7 +1144,7 @@ class TidalClient(
         private const val PROBE_RANGE = "bytes=0-65535"
         private const val PROBE_MAX_BYTES = 96L * 1024
         private const val PROBE_THREADS = 6
-        private const val PROBE_TIMEOUT_SECONDS = 45L
+        private const val PROBE_TIMEOUT_SECONDS = 10L
         private const val MAX_INIT_BYTES = 16L * 1024 * 1024
         private const val MAX_SEGMENT_BYTES = 96L * 1024 * 1024
         private const val ASSET_NOT_READY_ATTEMPTS: Int = 2

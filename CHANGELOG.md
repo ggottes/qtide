@@ -3,6 +3,32 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.3 - 20.12.2026
+
+Version `1.4.3` / `versionCode 13` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **BitChord quality upgrade fix (Deezer):** the Deezer cache fill now publishes
+  `<part>.ready` with the full total as soon as the first decrypted stripe lands, so the
+  local server answers the upgrade request through the growing-file responder right away
+  instead of holding it until the whole FLAC/MP3 finished downloading (which exceeded the
+  client's read timeout and made the "Upgrading Quality" badge vanish without an upgrade).
+- **BitChord quality upgrade fix (Tidal):** native FLAC files assembled from DASH segments
+  now carry the real 36-bit total sample count in STREAMINFO (filled from the
+  representation's manifest duration when the init segment leaves it 0). A FLAC with
+  `totalSamples = 0` reports no duration to the player, so the upgrade audition waited on
+  an unknown length and timed out. Segment probes also retry once, accept servers that
+  answer 200 with `Content-Length`, and time out after 10 s instead of 45 s, so the
+  growing-file marker is written promptly.
+- **BitChord quality upgrade fix (Apple):** stream answers use the quality traits from the
+  track's search row, so a lossy-only track is no longer promised ALAC (the client's proof
+  rejected the AAC fallback as "promised ALAC, decoder was handed audio/mp4a-latm"), and
+  tracks without an Atmos trait are not answered with E-AC-3.
+- **Stream JSON:** `/stream` responses now also include `mimeType` (the audio MIME type of
+  the served rendition).
+- **Tests:** Deezer ready-marker timing, Tidal FLAC total-samples fill, NativeAudio
+  36-bit sample count round-trip, Apple lossy-only/Atmos stream honesty, stream `mimeType`.
+
 ## 1.4.2 - 19.12.2026
 
 Version `1.4.2` / `versionCode 12` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

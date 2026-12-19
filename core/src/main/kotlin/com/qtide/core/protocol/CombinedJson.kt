@@ -67,6 +67,9 @@ object CombinedJson {
         meta.sampleRate?.let { put("sampleRate", JsonPrimitive(it)) }
         meta.bitDepth?.let { put("bitDepth", JsonPrimitive(it)) }
         meta.bitrate?.let { put("bitrate", JsonPrimitive(it)) }
+        val mime = meta.contentType?.takeIf { it.startsWith("audio/") }
+            ?: com.qtide.core.model.AudioFormat.mimeFor(meta.codec ?: meta.format)
+        if (mime.isNotBlank()) put("mimeType", JsonPrimitive(mime))
         put("encrypted", JsonPrimitive(false))
     }
 

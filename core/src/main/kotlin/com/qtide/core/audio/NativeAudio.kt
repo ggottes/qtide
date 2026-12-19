@@ -110,6 +110,32 @@ object NativeAudio {
         return rate.takeIf { it in 8000..655350 }
     }
 
+    /** 36-bit total sample count from a 34-byte STREAMINFO payload (0 = unknown). */
+    fun flacTotalSamples(streamInfo: ByteArray): Long {
+        if (streamInfo.size < 18) return 0L
+        val b13 = streamInfo[13].toInt() and 0xff
+        var v = (b13 and 0x0f).toLong() shl 32
+        for (i in 14..17) v = v or ((streamInfo[i].toLong() and 0xff) shl (8 * (17 - i)))
+        return v
+    }
+
+    /**
+     * Copy of [streamInfo] with the 36-bit total sample count replaced. DASH packagers
+     * often leave it 0 in the init segment's `dfLa` box (duration lives in the MPD), and
+     * a native FLAC with totalSamples = 0 reports no duration to the client's extractor.
+     */
+    fun withFlacTotalSamples(streamInfo: ByteArray, totalSamples: Long): ByteArray {
+        require(streamInfo.size >= 34) { "STREAMINFO must be 34 bytes" }
+        val out = streamInfo.copyOf()
+        val n = totalSamples.coerceIn(0L, 0xFFFFFFFFFL)
+        out[13] = ((out[13].toInt() and 0xf0) or ((n ushr 32) and 0x0f).toInt()).toByte()
+        out[14] = ((n ushr 24) and 0xff).toByte()
+        out[15] = ((n ushr 16) and 0xff).toByte()
+        out[16] = ((n ushr 8) and 0xff).toByte()
+        out[17] = (n and 0xff).toByte()
+        return out
+    }
+
     /** Bits per sample from a native FLAC header, or null when the header is not FLAC. */
     fun flacBitDepth(header: ByteArray): Int? {
         if (header.size < 26 || sniff(header) != "flac") return null

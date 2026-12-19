@@ -234,6 +234,39 @@ class AppleClientTest {
     }
 
     @Test
+    fun resolveStreamStaysHonestAboutALossyOnlySearchRow() {
+        val engine = FakeEngine()
+        engine.session = AppleSessionInfo(signedIn = true, country = "TR")
+        engine.candidates = listOf(
+            AppleCandidate(id = "555", title = "Lossy Only", audioQuality = null),
+            AppleCandidate(id = "556", title = "Hi-Res", audioQuality = "HI_RES_LOSSLESS"),
+            AppleCandidate(id = "557", title = "Atmos Mix", atmos = true, audioQuality = "DOLBY_ATMOS"),
+        )
+        val client = AppleClient(engine)
+        client.search("x", Quality.HIRES)
+
+        // Lossy-only catalogue row: a Hi-Res/Lossless answer must not claim ALAC.
+        val lossy = client.resolveStream("555", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals("aac", lossy.meta.codec)
+        assertEquals("aac", lossy.meta.format)
+        assertEquals("AAC", lossy.meta.quality)
+        assertEquals(false, lossy.meta.atmos)
+        assertNull(lossy.meta.audioQuality)
+
+        // Hi-Res row with Atmos requested but no Atmos trait: stereo ALAC, never E-AC-3.
+        val hires = client.resolveStream("556", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals("alac", hires.meta.codec)
+        assertEquals(false, hires.meta.atmos)
+        assertEquals(AudioCache.keyFor(Service.APPLE, "556", Quality.HIRES), hires.cacheKey)
+
+        // Atmos row: the Atmos rendition is promised and the cache key is the Atmos one.
+        val atmos = client.resolveStream("557", Quality.HIRES, atmosWanted = true) as ResolvedStream.Cached
+        assertEquals("eac3", atmos.meta.codec)
+        assertEquals(true, atmos.meta.atmos)
+        assertTrue(atmos.cacheKey.endsWith(":atmos"))
+    }
+
+    @Test
     fun cachedAudioFileMapsActualFormatAndPassesEffectiveAtmos() {
         val dir = tempDir("qtide-apple-cache")
         try {

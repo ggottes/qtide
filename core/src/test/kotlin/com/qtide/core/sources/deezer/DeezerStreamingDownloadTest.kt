@@ -109,6 +109,40 @@ class DeezerStreamingDownloadTest {
     }
 
     @Test
+    fun streamingDownloadAnnouncesTotalAsSoonAsFirstStripeLands() {
+        val plain = ByteArray(6144 * 3) { ((it * 17 + 11) and 0xff).toByte() }
+        val key = DeezerDownloader.blowfishKey("777")
+        val raw = encryptStripe(plain, key)
+        val server = rangeServer(raw, ArrayList())
+        val target = File(tempDir(), "ready.flac")
+        var readyAt = -1L
+        var readyCalls = 0
+        var bytesAtCallback = -1L
+        try {
+            val result = DeezerDownloader.downloadToFile(
+                OkHttpHttpClient(),
+                server.url("/media/abc/file.flac").toString(),
+                target,
+                decryptKey = key,
+                chunkBytes = plain.size,
+                onReady = { total ->
+                    readyCalls++
+                    readyAt = total
+                    bytesAtCallback = if (target.isFile) target.length() else -1L
+                },
+            )
+            assertNotNull(result)
+            assertEquals(1, readyCalls)
+            assertEquals(plain.size.toLong(), readyAt)
+            // Only the first decrypted stripe was on disk when the total was published.
+            assertEquals(6144L, bytesAtCallback)
+            assertArrayEquals(plain, target.readBytes())
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun streamingDownloadWithoutKeyCopiesTheFileVerbatim() {
         val full = ByteArray(3000) { (it * 13 + 1).toByte() }
         val ranges = ArrayList<String>()

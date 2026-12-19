@@ -228,6 +228,7 @@ internal object DeezerDownloader {
         target: File,
         decryptKey: ByteArray?,
         chunkBytes: Int = CHUNK_BYTES,
+        onReady: ((Long) -> Unit)? = null,
     ): DownloadedFile? {
         require(chunkBytes > 0)
         target.parentFile?.mkdirs()
@@ -235,16 +236,16 @@ internal object DeezerDownloader {
         var complete = false
         try {
             val result = FileOutputStream(target).use { fileOut ->
-                val sink = StripeSink(fileOut, decryptKey)
+                val sink = StripeSink(fileOut, decryptKey, onReady)
                 val first = streamRange(http, url, headers + ("Range" to "bytes=0-${chunkBytes - 1}"))
                     ?: return null
-                val total = if (first.status == 206) {
-                    totalBytes(first.contentRange) ?: return null
-                } else {
-                    null
-                }
-                if (total != null) {
+                if (first.status == 206) {
+                    val total = totalBytes(first.contentRange) ?: return null
                     if (total > MAX_FILE_BYTES) throw IOException("deezer file too large")
+                    // Publish the total as soon as the first decrypted stripe lands so the
+                    // local server can stream the growing file instead of waiting for the
+                    // whole download (the client's read timeout is shorter than a full FLAC).
+                    sink.readyTotal = total
                     val expectedFirst = minOf(chunkBytes.toLong(), total).toInt()
                     val got = first.consume(sink, expectedFirst)
                     if (got != expectedFirst) return null
@@ -263,9 +264,11 @@ internal object DeezerDownloader {
                         offset += expected
                     }
                 } else {
-                    // 200: the CDN ignored Range and is sending the complete file; stream it all.
+                    // 200: the CDN ignored Range and is sending the complete file in one body.
+                    // A declared Content-Length is still a usable total for progressive serving.
                     val declared = first.contentLength
                     if (declared != null && declared > MAX_FILE_BYTES) throw IOException("deezer file too large")
+                    if (declared != null && declared > 0) sink.readyTotal = declared
                     first.consume(sink, Int.MAX_VALUE)
                 }
                 sink.finish()
@@ -329,11 +332,17 @@ internal object DeezerDownloader {
     }
 
     /** Decrypts complete 6144-byte stripes and writes them to the file; keeps only a 6 KiB carry. */
-    private class StripeSink(private val out: OutputStream, private val key: ByteArray?) {
+    private class StripeSink(
+        private val out: OutputStream,
+        private val key: ByteArray?,
+        private val onFirstStripe: ((Long) -> Unit)? = null,
+    ) {
         private val carry = ByteArray(STRIPE_BYTES)
         private var carryLen = 0
         private val header = ByteArray(64)
         private var headerLen = 0
+        var readyTotal: Long = 0L
+        private var announced = false
         var written: Long = 0L
             private set
 
@@ -374,6 +383,11 @@ internal object DeezerDownloader {
             out.write(carry, 0, len)
             written += len
             carryLen = 0
+            val callback = onFirstStripe
+            if (!announced && readyTotal > 0L && callback != null) {
+                announced = true
+                runCatching { callback(readyTotal) }
+            }
         }
     }
 

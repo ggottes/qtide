@@ -48,6 +48,21 @@ class NativeAudioTest {
     }
 
     @Test
+    fun flacTotalSamplesRoundTripsThroughStreamInfoAndHeader() {
+        val info = testFlacStreamInfo(rate = 96000, bitDepth = 24)
+        assertEquals(0L, NativeAudio.flacTotalSamples(info))
+        val filled = NativeAudio.withFlacTotalSamples(info, 96_000L * 215)
+        assertEquals(20_640_000L, NativeAudio.flacTotalSamples(filled))
+        // Rate / bit depth bits are left untouched by the 36-bit sample count.
+        val header = NativeAudio.flacHeader(filled)
+        assertEquals(96000, NativeAudio.flacSampleRate(header))
+        assertEquals(24, NativeAudio.flacBitDepth(header))
+        // 36-bit max stays inside the mask.
+        val max = NativeAudio.withFlacTotalSamples(info, 0xFFFFFFFFFL)
+        assertEquals(0xFFFFFFFFFL, NativeAudio.flacTotalSamples(max))
+    }
+
+    @Test
     fun streamInfoComesFromDflaBoxInFmp4Init() {
         val info = testFlacStreamInfo(rate = 44100, bitDepth = 16)
         val init = testFlacInit(info)
