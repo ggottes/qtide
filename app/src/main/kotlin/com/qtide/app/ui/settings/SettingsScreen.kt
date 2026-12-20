@@ -103,6 +103,7 @@ import com.qtide.core.util.QtideVersion
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenGeneral: () -> Unit,
+    onOpenMusic: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenData: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -138,6 +139,12 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_general_title),
                     supporting = stringResource(R.string.settings_general_summary),
                     onClick = onOpenGeneral,
+                )
+                SettingsCategoryRow(
+                    iconRes = R.drawable.ic_symbol_library_music,
+                    title = stringResource(R.string.settings_music_title),
+                    supporting = stringResource(R.string.settings_music_summary),
+                    onClick = onOpenMusic,
                 )
                 SettingsCategoryRow(
                     iconRes = R.drawable.ic_symbol_play_arrow,
@@ -343,7 +350,7 @@ private fun SettingsCategoryRow(
 /** Shared shell for a Settings sub-page: back arrow, collapsible title, centered content. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSubPage(
+internal fun SettingsSubPage(
     title: String,
     onBack: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
@@ -897,7 +904,7 @@ fun SettingsPrivacyPage(onBack: () -> Unit) {
 
 /** Radio row inside the Settings language dialog ("English" / "Türkçe"). */
 @Composable
-private fun LanguageOption(
+internal fun LanguageOption(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,

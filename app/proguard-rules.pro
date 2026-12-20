@@ -28,3 +28,11 @@
 -dontwarn org.openjsse.**
 -dontwarn org.codehaus.mojo.animal_sniffer.**
 -dontwarn org.slf4j.**
+
+# jaudiotagger (audio tag/cover/lyrics embedding): keep the tag readers/writers and ignore
+# desktop-only image/sound classes that are never touched on Android.
+-keep class org.jaudiotagger.** { *; }
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn javax.sound.**
+-dontwarn javax.swing.**

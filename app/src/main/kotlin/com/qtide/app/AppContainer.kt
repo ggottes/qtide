@@ -67,6 +67,57 @@ class AppContainer(context: Context) {
     /** GitHub release update checker and APK downloader (own scope; survives screen changes). */
     val updates: UpdateManager = UpdateManager(app, settings)
 
+    // ---- music: catalogue, downloads, local library and in-app playback -------------------
+
+    /** Live service clients shared by the server and the in-app music features. */
+    val backends: Map<Service, com.qtide.core.model.ServiceBackend> by lazy {
+        com.qtide.app.server.ServiceRegistry.productionBackends(
+            secretSource,
+            appleEngine = appleEngine,
+            amazonEngine = amazonEngine,
+        )
+    }
+
+    /** Services the user is signed in to (used for catalogue search and availability). */
+    fun connectedServices(): List<Service> = Service.entries.filter { svc ->
+        if (svc == Service.APPLE) {
+            settings.storedAccount(Service.APPLE) != null
+        } else {
+            val secretName = when (svc) {
+                Service.DEEZER -> SecretNames.DEEZER_ARL
+                Service.QOBUZ -> SecretNames.QOBUZ_USER_TOKEN
+                Service.TIDAL -> SecretNames.TIDAL_REFRESH_TOKEN
+                Service.AMAZON -> SecretNames.AMAZON_CREDENTIALS
+                Service.APPLE -> ""
+            }
+            !secrets.get(secretName).isNullOrBlank()
+        }
+    }
+
+    /** Where downloaded music and the local library live (SAF tree or the app's Music/Qtide). */
+    fun storageNow(): com.qtide.app.music.LibraryStorage {
+        val uri = settings.libraryTreeUri
+        if (!uri.isNullOrBlank()) {
+            runCatching { com.qtide.app.music.SafStorage(app, android.net.Uri.parse(uri)) }.getOrNull()?.let { return it }
+        }
+        val base = app.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC) ?: File(app.filesDir, "Music")
+        return com.qtide.app.music.AppDirStorage(File(base, "Qtide"))
+    }
+
+    val library: com.qtide.app.music.LibraryStore by lazy { com.qtide.app.music.LibraryStore(app, log) }
+
+    val downloads: com.qtide.app.music.DownloadManager by lazy {
+        com.qtide.app.music.DownloadManager(app, settings, { backends }, library, { storageNow() }, log)
+    }
+
+    val catalog: com.qtide.app.music.CatalogRepository by lazy {
+        com.qtide.app.music.CatalogRepository({ backends }, { connectedServices() })
+    }
+
+    val player: com.qtide.app.music.PlayerEngine by lazy {
+        com.qtide.app.music.PlayerEngine(app, settings, { backends }, { storageNow() }, log)
+    }
+
     init {
         // pathKey is never printed in logs/reports; register it as a literal secret.
         log.addLiteralSecret(settings.pathKey())

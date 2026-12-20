@@ -179,6 +179,43 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_LAN_SHARING, false)
         set(value) = edited { it.putBoolean(KEY_LAN_SHARING, value) }
 
+    // ---- music (downloads, playback, library) ------------------------------------------
+
+    /** Quality tier requested for downloads: best, hires, lossless, high or low. */
+    var downloadQuality: String
+        get() = prefs.getString(KEY_DOWNLOAD_QUALITY, MUSIC_BEST) ?: MUSIC_BEST
+        set(value) = edited { it.putString(KEY_DOWNLOAD_QUALITY, normalizeMusicQuality(value)) }
+
+    /** Quality tier requested for streaming playback: best, hires, lossless, high or low. */
+    var streamQuality: String
+        get() = prefs.getString(KEY_STREAM_QUALITY, MUSIC_BEST) ?: MUSIC_BEST
+        set(value) = edited { it.putString(KEY_STREAM_QUALITY, normalizeMusicQuality(value)) }
+
+    /** Ask for Dolby Atmos on downloads when the service offers it (default on). */
+    var downloadAtmos: Boolean
+        get() = prefs.getBoolean(KEY_DOWNLOAD_ATMOS, true)
+        set(value) = edited { it.putBoolean(KEY_DOWNLOAD_ATMOS, value) }
+
+    /** File extension used for ALAC downloads: `m4a` (default) or `alac`. */
+    var alacExtension: String
+        get() = prefs.getString(KEY_ALAC_EXT, "m4a")?.takeIf { it == "alac" || it == "m4a" } ?: "m4a"
+        set(value) = edited { it.putString(KEY_ALAC_EXT, if (value == "alac") "alac" else "m4a") }
+
+    /** File extension used for Atmos (E-AC-3) downloads: `m4a` (default) or `eac3`. */
+    var atmosExtension: String
+        get() = prefs.getString(KEY_ATMOS_EXT, "m4a")?.takeIf { it == "eac3" || it == "m4a" } ?: "m4a"
+        set(value) = edited { it.putString(KEY_ATMOS_EXT, if (value == "eac3") "eac3" else "m4a") }
+
+    /** Only download while on an unmetered Wi-Fi network (default off). */
+    var downloadWifiOnly: Boolean
+        get() = prefs.getBoolean(KEY_DOWNLOAD_WIFI_ONLY, false)
+        set(value) = edited { it.putBoolean(KEY_DOWNLOAD_WIFI_ONLY, value) }
+
+    /** User-picked SAF folder for downloads/library (null = app's Music/Qtide folder). */
+    var libraryTreeUri: String?
+        get() = prefs.getString(KEY_LIBRARY_TREE, null)?.takeIf { it.isNotBlank() }
+        set(value) = edited { putOrRemove(it, KEY_LIBRARY_TREE, value) }
+
     /** Idle auto-stop for the running server (LAN sharing on or off), minutes; 0 = Never (default 30). */
     var idleAutoStopMinutes: Int
         get() = normalizeIdleAutoStopMinutes(prefs.getInt(KEY_IDLE_AUTO_STOP_MINUTES, DEFAULT_IDLE_AUTO_STOP_MINUTES))
@@ -331,6 +368,17 @@ class SettingsStore(context: Context) {
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
         private const val KEY_TIDAL_PENDING = "tidal.pending."
+        const val MUSIC_BEST = "best"
+        val MUSIC_QUALITY_OPTIONS: List<String> = listOf("best", "hires", "lossless", "high", "low")
+        fun normalizeMusicQuality(value: String): String =
+            if (value in MUSIC_QUALITY_OPTIONS) value else MUSIC_BEST
+        private const val KEY_DOWNLOAD_QUALITY = "music_download_quality"
+        private const val KEY_STREAM_QUALITY = "music_stream_quality"
+        private const val KEY_DOWNLOAD_ATMOS = "music_download_atmos"
+        private const val KEY_ALAC_EXT = "music_alac_extension"
+        private const val KEY_ATMOS_EXT = "music_atmos_extension"
+        private const val KEY_DOWNLOAD_WIFI_ONLY = "music_download_wifi_only"
+        private const val KEY_LIBRARY_TREE = "music_library_tree_uri"
         const val TIDAL_REQUESTED_AT = "deviceRequestedAt"
         const val TIDAL_DEVICE_CODE = "deviceCode"
         const val TIDAL_USER_CODE = "deviceUserCode"

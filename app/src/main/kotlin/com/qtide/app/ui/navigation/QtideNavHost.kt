@@ -27,9 +27,16 @@ import com.qtide.app.ui.onboarding.OnboardingScreen
 import com.qtide.app.ui.onboarding.OnboardingUi
 import com.qtide.app.ui.onboarding.OnboardingViewModel
 import com.qtide.app.ui.onboarding.signInEyebrow
+import android.net.Uri
+import com.qtide.app.ui.music.AlbumDetailScreen
+import com.qtide.app.ui.music.ArtistDetailScreen
+import com.qtide.app.ui.music.LibraryScreen
+import com.qtide.app.ui.music.NowPlayingScreen
+import com.qtide.app.ui.navigation.RootTab
 import com.qtide.app.ui.service.AppleDevicesScreen
 import com.qtide.app.ui.service.ServiceDetailScreen
 import com.qtide.app.ui.services.ServicesScreen
+import com.qtide.app.ui.settings.SettingsMusicPage
 import com.qtide.app.ui.settings.BackupScreen
 import com.qtide.app.ui.settings.SettingsAboutPage
 import com.qtide.app.ui.settings.SettingsDataPage
@@ -49,6 +56,10 @@ import com.qtide.core.model.Service
 
 object Routes {
     const val HOME = "home"
+    const val LIBRARY = "library"
+    const val PLAYER = "player"
+    const val ALBUM = "album/{svc}/{title}/{artist}"
+    const val ARTIST = "artist/{svc}/{name}"
     const val SERVICES = "services"
     const val CONNECTIONS = "connections"
     const val ONBOARDING = "onboarding"
@@ -58,6 +69,7 @@ object Routes {
     const val SETTINGS_DATA = "settings/data"
     const val SETTINGS_ABOUT = "settings/about"
     const val SETTINGS_PRIVACY = "settings/privacy"
+    const val SETTINGS_MUSIC = "settings/music"
     const val DIAGNOSTICS_ROUTE = "diagnostics?autorun={autorun}"
     const val DIAGNOSTICS = "diagnostics"
     const val LOGS = "logs"
@@ -75,13 +87,17 @@ object Routes {
     fun signin(service: Service) = "signin/${service.slug}"
     fun onboardingSignin(service: Service) = "onboarding/signin/${service.slug}"
     fun webSignIn(service: Service) = "signin/${service.slug}/web"
+    fun album(service: Service, title: String, artist: String): String =
+        "album/${service.slug}/${Uri.encode(title)}/${Uri.encode(artist.ifBlank { "-" })}"
+    fun artist(service: Service, name: String): String =
+        "artist/${service.slug}/${Uri.encode(name)}"
     fun diagnostics(autorun: Boolean = false): String =
         if (autorun) "$DIAGNOSTICS?autorun=true" else DIAGNOSTICS
 }
 
 private const val OPEN_QOBUZ_TOKEN = "open_qobuz_token"
 
-private val rootRoutes = setOf(Routes.HOME, Routes.SERVICES, Routes.CONNECTIONS)
+private val rootRoutes = setOf(Routes.HOME, Routes.LIBRARY, Routes.SERVICES, Routes.CONNECTIONS)
 
 private fun serviceFromArg(raw: String?): Service =
     Service.fromSlug(raw.orEmpty()) ?: Service.DEEZER
@@ -128,6 +144,56 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenUpdates = { nav.navigate(Routes.UPDATES) },
                 onRunAllTests = { nav.navigate(Routes.diagnostics(true)) },
                 onSelectTab = tabNavigate,
+            )
+        }
+        composable(Routes.LIBRARY) {
+            LibraryScreen(
+                onSelectTab = tabNavigate,
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenDiagnostics = { nav.navigate(Routes.diagnostics()) },
+                onOpenAlbum = { svc, title, artist -> nav.navigate(Routes.album(svc, title, artist)) },
+                onOpenArtist = { svc, name -> nav.navigate(Routes.artist(svc, name)) },
+                onOpenPlayer = { nav.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.PLAYER) {
+            NowPlayingScreen(onBack = { nav.popBackStack() })
+        }
+        composable(
+            Routes.ALBUM,
+            arguments = listOf(
+                navArgument("svc") { type = NavType.StringType },
+                navArgument("title") { type = NavType.StringType },
+                navArgument("artist") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
+            val title = entry.arguments?.getString("title").orEmpty()
+            val rawArtist = entry.arguments?.getString("artist").orEmpty()
+            AlbumDetailScreen(
+                service = service,
+                title = title,
+                artist = if (rawArtist == "-") "" else rawArtist,
+                onBack = { nav.popBackStack() },
+                onOpenArtist = { svc, name -> nav.navigate(Routes.artist(svc, name)) },
+                onOpenPlayer = { nav.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            Routes.ARTIST,
+            arguments = listOf(
+                navArgument("svc") { type = NavType.StringType },
+                navArgument("name") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            val service = serviceFromArg(entry.arguments?.getString("svc"))
+            val name = entry.arguments?.getString("name").orEmpty()
+            ArtistDetailScreen(
+                service = service,
+                name = name,
+                onBack = { nav.popBackStack() },
+                onOpenAlbum = { svc, title, artist -> nav.navigate(Routes.album(svc, title, artist)) },
+                onOpenPlayer = { nav.navigate(Routes.PLAYER) },
             )
         }
         composable(Routes.SERVICES) {
@@ -292,6 +358,7 @@ fun QtideNavHost(startOnboarding: Boolean) {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
                 onOpenGeneral = { nav.navigate(Routes.SETTINGS_GENERAL) },
+                onOpenMusic = { nav.navigate(Routes.SETTINGS_MUSIC) },
                 onOpenServer = { nav.navigate(Routes.SETTINGS_SERVER) },
                 onOpenData = { nav.navigate(Routes.SETTINGS_DATA) },
                 onOpenAbout = { nav.navigate(Routes.SETTINGS_ABOUT) },
@@ -300,6 +367,9 @@ fun QtideNavHost(startOnboarding: Boolean) {
         }
         composable(Routes.SETTINGS_GENERAL) {
             SettingsGeneralPage(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.SETTINGS_MUSIC) {
+            SettingsMusicPage(onBack = { nav.popBackStack() })
         }
         composable(Routes.SETTINGS_SERVER) {
             SettingsServerPage(

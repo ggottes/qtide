@@ -3,6 +3,29 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.7.0 - 20.12.2026
+
+Version `1.7.0` / `versionCode 26` (pre-release).
+
+- **Library tab:** new Library root tab (Home, Library, Services, Connections) with a search
+  field over every connected service, local library filters (All, Albums, Singles, Artists,
+  Downloads) and a live download queue with progress, cancel and retry.
+- **Downloads:** pick quality, Atmos, ALAC `.m4a`/`.alac` and Atmos `.m4a`/`.eac3` extensions,
+  Wi-Fi-only downloads, the default Music/Qtide folder or any folder picked with the system
+  picker. Files are saved as `Artist/Album (Year)/NN - Title.ext`, covers are cached offline
+  and the queue survives restarts. Each downloaded file is tagged on the way in: title,
+  artist, album, year, track/disc number and ISRC, the cover art is embedded, and lyrics
+  (synced LRC when available, fetched from LRCLIB, NetEase, QQ Music, KuGou and lyrics.ovh)
+  are written into the file.
+- **In-app playback:** ExoPlayer + MediaSession with a mini player above the navigation bar
+  and a full Now Playing page (seek, shuffle, repeat, queue). Downloaded files play locally;
+  other songs stream through the connected service (Deezer/Apple/Amazon cache fills,
+  Qobuz/Tidal proxy URLs).
+- **Album, single, EP and artist pages:** cover header, Play / Download all, per-service
+  availability with quality chips, numbered track lists, artist releases and popular songs.
+- **Settings > Music:** download and streaming quality, Atmos switch, ALAC/Atmos extensions,
+  Wi-Fi-only, library folder picker and folder scan.
+
 ## 1.6.0 - 20.12.2026
 
 Version `1.6.0` / `versionCode 25` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

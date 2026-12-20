@@ -106,7 +106,7 @@ private fun NavPillItem(
     )
     Column(
         modifier = Modifier
-            .widthIn(min = 88.dp)
+            .widthIn(min = 64.dp)
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(container)
