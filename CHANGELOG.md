@@ -3,9 +3,9 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
-## 1.5.4 - 20.12.2026
+## 1.6.0 - 20.12.2026
 
-Version `1.5.4` / `versionCode 24` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+Version `1.6.0` / `versionCode 25` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
 `HttpClient.USER_AGENT`).
 
 - **Brand Stage cards (Services tab):** each service card now has a brand stage (service wash,

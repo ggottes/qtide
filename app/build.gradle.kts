@@ -16,8 +16,8 @@ android {
         applicationId = "com.qtide.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 24
-        versionName = "1.5.4"
+        versionCode = 25
+        versionName = "1.6.0"
 
         // Embedded Python (Chaquopy) for the Apple Music backend. Python 3.12+ ships
         // 64-bit native libraries only, so the app no longer builds for armeabi-v7a/x86.
