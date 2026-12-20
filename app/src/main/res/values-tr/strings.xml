@@ -82,8 +82,7 @@
     <string name="home_support_title">Qtide\'ı destekle</string>
     <string name="home_support_sub">Bağış yaparak geliştirmeye destek ol</string>
     <string name="home_support_cta">Bağış yap</string>
-    <string name="home_discord_title">Discord topluluğu</string>
-    <string name="home_discord_sub">Haberler, yardım ve sürüm sohbeti</string>
+    <string name="home_discord_join">Discord\'a katıl</string>
     <string name="home_update_available_title">%1$s güncellemesi var</string>
     <string name="home_update_downloading_title">%1$s güncellemesi indiriliyor</string>
     <string name="home_update_downloaded_title">%1$s kuruluma hazır</string>
@@ -172,11 +171,11 @@
     <string name="onboarding_services_title">Hangi servisleri bağlamak istiyorsun?</string>
     <string name="onboarding_services_body">Bunu sonradan değiştirebilirsin.</string>
     <string name="onboarding_services_already_connected">Zaten bağlı: %1$s</string>
-    <string name="onboarding_service_deezer_desc">FLAC/MP3 · HiFi</string>
-    <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
-    <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
-    <string name="onboarding_service_apple_desc">Hi-Res ALAC · Kayıpsız · Atmos</string>
-    <string name="onboarding_service_amazon_desc">UHD/HD FLAC · Dolby Atmos</string>
+    <string name="onboarding_service_deezer_desc">Lossless</string>
+    <string name="onboarding_service_qobuz_desc">Hi-Res · Lossless</string>
+    <string name="onboarding_service_tidal_desc">Hi-Res · Lossless · Dolby Atmos</string>
+    <string name="onboarding_service_apple_desc">Hi-Res · Lossless · Dolby Atmos</string>
+    <string name="onboarding_service_amazon_desc">Hi-Res · Lossless · Dolby Atmos</string>
     <string name="onboarding_signin_title">Servislerine giriş yap</string>
     <string name="onboarding_signin_body">Qtide her hesabı girişten sonra doğrular.</string>
     <string name="onboarding_signin_go">Giriş yap · %1$s</string>

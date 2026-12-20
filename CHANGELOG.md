@@ -3,6 +3,31 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.5.1 - 20.12.2026
+
+Version `1.5.1` / `versionCode 21` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Quality badges everywhere:** the account quality row now shows only **Hi-Res**,
+  **Lossless** and **Dolby Atmos** (lossy plans keep `MP3 320` / `MP3`) with BitChord's
+  glyphs on the left: the lossless wave before Hi-Res and Lossless, Dolby's double-D before
+  Dolby Atmos. The same badges appear in the onboarding service descriptions and on the
+  website (index quality ladder and service cards, setup and troubleshooting pages).
+  Summaries cached by older versions ("HiFi (FLAC)", "UHD/HD FLAC", "Hi-Res (up to
+  24-bit/192 kHz)" ...) fold into the same words; Tydal now reports its quality summary too.
+- **Detail row fix:** the label of a label/value row keeps its natural width and the value
+  takes the remaining space, so "Account quality" no longer wraps one character per line.
+- **Old service names in cached labels:** labels saved before 1.5.0 ("Qtide Qobuz · ...")
+  are refreshed to the current names ("Qtide Kobuz · ...") when read.
+- **Connected accounts first:** the Services tab lists signed-in (and checking) accounts at
+  the top, in the usual service order inside each group.
+- **Discord badge on Home:** a Material 3 Expressive tonal badge at the very top of Home
+  ("Discord'a katıl" / "Join Discord") replaces the bottom Discord row.
+- **Add-ons per app:** pick Mochy, BitChord or LastWave at the top of Add-ons and the
+  services below show only that app's links (and guide); the rest of the behaviour is
+  unchanged.
+- README updated to the canonical quality words.
+
 ## 1.5.0 - 20.12.2026
 
 Version `1.5.0` / `versionCode 20` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

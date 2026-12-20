@@ -1,6 +1,7 @@
 package com.qtide.core.sources.qobuz
 
 import com.qtide.core.model.AccountInfo
+import com.qtide.core.model.QualitySummary
 import com.qtide.core.model.SecretSource
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
@@ -97,8 +98,9 @@ object QobuzAuth {
 
     /**
      * Subscription quality rights from `credential.parameters` (`hires_streaming`,
-     * `lossless_streaming`, `lossy_streaming`, `hires_purchases_streaming`), e.g.
-     * "Hi-Res (up to 24-bit/192 kHz) · Lossless (CD 16-bit)". Null when Qobuz sent none.
+     * `lossless_streaming`, `lossy_streaming`, `hires_purchases_streaming`), reduced to the
+     * canonical words: "Hi-Res · Lossless", "Lossless", "Hi-Res" or "MP3 320". Null when
+     * Qobuz sent none.
      */
     internal fun qualitySummaryOf(parameters: JsonObject?): String? {
         if (parameters == null) return null
@@ -107,11 +109,10 @@ object QobuzAuth {
         val lossless = parameters.bool("lossless_streaming") == true
         val lossy = parameters.bool("lossy_streaming") == true
         val parts = ArrayList<String>()
-        if (hiresStreaming) parts += "Hi-Res (up to 24-bit/192 kHz)"
-        if (hiresPurchases) parts += "Hi-Res (purchased albums)"
-        if (lossless) parts += "Lossless (CD 16-bit)"
-        if (lossy && parts.isEmpty()) parts += "MP3 320"
-        return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
+        if (hiresStreaming || hiresPurchases) parts += QualitySummary.HI_RES
+        if (lossless) parts += QualitySummary.LOSSLESS
+        if (lossy && parts.isEmpty()) parts += QualitySummary.MP3_320
+        return QualitySummary.join(parts).takeIf { it.isNotEmpty() }
     }
 
     internal fun call(

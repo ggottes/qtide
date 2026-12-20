@@ -45,13 +45,13 @@ import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
-import com.qtide.app.ui.components.ServiceUiOrder
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.StatusTone
 import com.qtide.app.ui.components.TextActionButton
 import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountTone
+import com.qtide.app.ui.components.orderedServiceAccounts
 import com.qtide.app.ui.components.relativeTimeLabel
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
@@ -85,7 +85,7 @@ fun ServicesScreen(
     val now = rememberNow()
     val authoritative = context.applicationContext
 
-    val accounts = ServiceUiOrder.map { it to (state.accounts[it] ?: AccountUiState.SignedOut) }
+    val accounts = remember(state.accounts) { orderedServiceAccounts(state.accounts) }
     val connectedCount = accounts.count { (_, account) ->
         account is AccountUiState.SignedIn || account is AccountUiState.Checking
     }

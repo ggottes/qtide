@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.qtide.app.R
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
+import com.qtide.app.ui.components.QualityTags
+import com.qtide.app.ui.components.qualityTags
 import com.qtide.core.model.Service
 
 /** Short brand name ("Deezer", "Qobuz", "Tidal", "Apple Music") shared by the onboarding steps. */
@@ -135,11 +137,21 @@ private fun ServiceSelectRow(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = content,
             )
-            Text(
-                text = stringResource(serviceDescription(service)),
-                style = MaterialTheme.typography.bodySmall,
-                color = support,
-            )
+            val description = stringResource(serviceDescription(service))
+            if (qualityTags(description).isNotEmpty()) {
+                QualityTags(
+                    summary = description,
+                    color = support,
+                    style = MaterialTheme.typography.bodySmall,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                )
+            } else {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = support,
+                )
+            }
         }
         Checkbox(
             checked = checked,

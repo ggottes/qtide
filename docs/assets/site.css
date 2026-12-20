@@ -2736,6 +2736,42 @@ html.js .ladder.is-in .ladder__col:hover .ladder__val {
 
 /* ------------------------------------------------------ motion preferences */
 
+/* Quality badges: BitChord's lossless wave and Dolby's double-D, left of the word */
+
+.q-ic {
+  display: inline-block;
+  width: auto;
+  height: 0.62em;
+  fill: currentColor;
+  vertical-align: -0.03em;
+  overflow: visible;
+}
+
+.q-ic--wave {
+  width: 1.16em;
+  margin-right: 0.32em;
+}
+
+.q-ic--atmos {
+  width: 0.92em;
+  margin-right: 0.3em;
+}
+
+.ladder__name {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+}
+
+.ladder__cap .q-ic,
+.ladder__name .q-ic {
+  margin-right: 0;
+}
+
+.service__meta {
+  line-height: 1.7;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

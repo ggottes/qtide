@@ -82,8 +82,7 @@
     <string name="home_support_title">Support Qtide</string>
     <string name="home_support_sub">Support development with a donation</string>
     <string name="home_support_cta">Donate</string>
-    <string name="home_discord_title">Discord community</string>
-    <string name="home_discord_sub">News, help and release talk</string>
+    <string name="home_discord_join">Join Discord</string>
     <string name="home_update_available_title">Update %1$s available</string>
     <string name="home_update_downloading_title">Downloading update %1$s</string>
     <string name="home_update_downloaded_title">Update %1$s ready to install</string>
@@ -172,11 +171,11 @@
     <string name="onboarding_services_title">Which services do you want to connect?</string>
     <string name="onboarding_services_body">You can change this later.</string>
     <string name="onboarding_services_already_connected">Already connected: %1$s</string>
-    <string name="onboarding_service_deezer_desc">FLAC/MP3 · HiFi</string>
-    <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
-    <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
-    <string name="onboarding_service_apple_desc">Hi-Res ALAC · Lossless · Atmos</string>
-    <string name="onboarding_service_amazon_desc">UHD/HD FLAC · Dolby Atmos</string>
+    <string name="onboarding_service_deezer_desc">Lossless</string>
+    <string name="onboarding_service_qobuz_desc">Hi-Res · Lossless</string>
+    <string name="onboarding_service_tidal_desc">Hi-Res · Lossless · Dolby Atmos</string>
+    <string name="onboarding_service_apple_desc">Hi-Res · Lossless · Dolby Atmos</string>
+    <string name="onboarding_service_amazon_desc">Hi-Res · Lossless · Dolby Atmos</string>
     <string name="onboarding_signin_title">Sign in to your services</string>
     <string name="onboarding_signin_body">Qtide verifies each account after sign-in.</string>
     <string name="onboarding_signin_go">Sign in · %1$s</string>

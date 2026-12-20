@@ -9,6 +9,7 @@ import com.qtide.app.R
 import com.qtide.app.data.StoredAccount
 import com.qtide.core.model.AccountInfo
 import com.qtide.core.model.Service
+import com.qtide.core.sources.apple.AppleClient
 import com.qtide.core.sources.apple.AppleException
 import com.qtide.core.sources.apple.AppleLoginResult
 import com.qtide.core.sources.apple.AppleLoginStatus
@@ -147,7 +148,7 @@ class SignInAppleViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val CODE_LENGTH: Int = 6
         const val PLAN: String = "Appel Music"
-        const val QUALITY_SUMMARY: String = "Hi-Res · Lossless · Atmos"
+        const val QUALITY_SUMMARY: String = AppleClient.QUALITY_SUMMARY
 
         /** Whether [state] should keep the verification code field on screen. */
         fun expectsCode(state: AppleSignInState): Boolean =

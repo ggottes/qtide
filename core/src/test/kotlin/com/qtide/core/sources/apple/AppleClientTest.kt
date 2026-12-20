@@ -719,7 +719,7 @@ class AppleClientTest {
         assertNotNull(info)
         assertEquals("Appel Music", info!!.plan)
         assertEquals("US", info.country)
-        assertEquals("Hi-Res · Lossless · Atmos", info.qualitySummary)
+        assertEquals("Hi-Res · Lossless · Dolby Atmos", info.qualitySummary)
         assertNull(info.displayName)
 
         engine.session = AppleSessionInfo(signedIn = false)

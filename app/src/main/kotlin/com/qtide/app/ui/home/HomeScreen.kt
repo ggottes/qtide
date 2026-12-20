@@ -28,13 +28,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -80,7 +80,6 @@ import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
-import com.qtide.app.ui.components.FlatRow
 import com.qtide.app.ui.components.PillButton
 import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
@@ -139,9 +138,6 @@ fun HomeScreen(
 
     val verifyOkMsg = stringResource(R.string.verify_all_done_ok)
     val installFailedMsg = stringResource(R.string.updates_installer_failed)
-    val copyLabel = stringResource(R.string.copy)
-    val discordTitle = stringResource(R.string.home_discord_title)
-    val discordSub = stringResource(R.string.home_discord_sub)
     val authoritative = context.applicationContext
 
     val dismissedVersion = remember(settingsRevision) { viewModel.settings.updateDismissedVersion }
@@ -223,6 +219,13 @@ fun HomeScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
+            StaggeredAppear(index = 0) {
+                DiscordBadge(
+                    onClick = { openDiscord() },
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+
             if (updateCard != null) {
                 val card = updateCard
                 StaggeredAppear(index = 0) {
@@ -289,27 +292,84 @@ fun HomeScreen(
                     onClick = onOpenDonate,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                FlatRow(
-                    title = discordTitle,
-                    supporting = discordSub,
-                    iconRes = R.drawable.ic_symbol_share,
-                    modifier = Modifier.padding(top = 6.dp),
-                    onClick = { openDiscord() },
-                    trailingContent = {
-                        IconButton(onClick = { copyAction.copy(copyLabel, CommunityLinks.DISCORD_URL) }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_symbol_content_copy),
-                                contentDescription = copyLabel,
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                )
             }
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+/**
+ * Material 3 Expressive Discord badge at the very top of Home: a tonal pill with the Discord
+ * mark, "Join Discord" and an open-in-new glyph. It dips slightly while pressed and opens
+ * the community invite.
+ */
+@Composable
+private fun DiscordBadge(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(150),
+        label = "discordBadgeScale",
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(scheme.primaryContainer)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .background(scheme.onPrimaryContainer.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_brand_discord),
+                contentDescription = null,
+                tint = scheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = stringResource(R.string.home_discord_join),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 20.sp,
+            ),
+            color = scheme.onPrimaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_symbol_open_in_new),
+            contentDescription = null,
+            tint = scheme.onPrimaryContainer,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

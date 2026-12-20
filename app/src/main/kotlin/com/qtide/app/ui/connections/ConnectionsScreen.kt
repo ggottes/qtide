@@ -13,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -71,6 +69,7 @@ import com.qtide.app.ui.components.CopyAction
 import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.LinkCodeRow
+import com.qtide.app.ui.components.PillSegmentedControl
 import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
@@ -92,14 +91,15 @@ import com.qtide.core.model.Service
 import com.qtide.core.util.LocalHosts
 
 /**
- * The Add-ons root tab (Mockup 1, phone 4): the selected target apps as round open buttons,
- * then one collapsible row per service (Deezer, Tidal, Qobuz; closed by default). A connected
- * service lists its link boxes (one per selected target, leading target tile, whole box copies);
- * BitChord adds a collapsed "BitChord share code" strip inside its box. A service that is not
- * signed in shows a short note and a "Sign in" action. While the server is stopped the link
- * boxes are replaced by a plain "Server is stopped" info row. The guide row stays at the bottom.
+ * The Add-ons root tab (Mockup 1, phone 4) shown per target app: the selected apps at the top
+ * with an app selector and an open button for the chosen app, then one collapsible row per
+ * service (Deezer, Tidal, Qobuz, ...; closed by default) with the link boxes for the chosen
+ * app only (leading app tile, whole box copies); BitChord adds a collapsed "BitChord share
+ * code" strip inside its box. A service that is not signed in shows a short note and a "Sign
+ * in" action. While the server is stopped the link boxes are replaced by a plain "Server is
+ * stopped" info row. The guide row stays at the bottom.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectionsScreen(
     onOpenDiagnostics: () -> Unit = {},
@@ -121,6 +121,7 @@ fun ConnectionsScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
     var guideExpanded by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var chosenApp by rememberSaveable { mutableStateOf<String?>(null) }
     var openServices by rememberSaveable { mutableStateOf(listOf<String>()) }
     var openShareCodes by rememberSaveable { mutableStateOf(listOf<String>()) }
     var scanTick by remember { mutableIntStateOf(0) }
@@ -128,6 +129,9 @@ fun ConnectionsScreen(
     val selectedTargets = remember(state.selectedTargets) {
         TargetApp.entries.filter { it in state.selectedTargets }
     }
+    // The chosen app; falls back to the first selected one when the choice was deselected.
+    val activeTarget = selectedTargets.firstOrNull { it.name == chosenApp } ?: selectedTargets.firstOrNull()
+    val activeTargets = remember(activeTarget) { listOfNotNull(activeTarget) }
     val openFailedMsg = stringResource(R.string.connections_open_failed)
 
     LifecycleResumeEffect(Unit) {
@@ -193,24 +197,27 @@ fun ConnectionsScreen(
                         modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 6.dp),
                     )
                 } else {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 2.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        selectedTargets.forEach { target ->
-                            TargetOpenButton(
-                                target = target,
-                                onClick = {
-                                    val intent = TargetApps.opener(context.packageManager, target)
-                                    val ok = intent != null &&
-                                        runCatching { context.startActivity(intent) }.isSuccess
-                                    if (!ok) copyAction.showMessage(openFailedMsg)
-                                },
-                            )
-                        }
+                    if (selectedTargets.size > 1) {
+                        PillSegmentedControl(
+                            options = selectedTargets.map { it.label },
+                            selectedIndex = selectedTargets.indexOf(activeTarget),
+                            onSelect = { index ->
+                                chosenApp = selectedTargets.getOrNull(index)?.name
+                            },
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    activeTarget?.let { target ->
+                        TargetOpenButton(
+                            target = target,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+                            onClick = {
+                                val intent = TargetApps.opener(context.packageManager, target)
+                                val ok = intent != null &&
+                                    runCatching { context.startActivity(intent) }.isSuccess
+                                if (!ok) copyAction.showMessage(openFailedMsg)
+                            },
+                        )
                     }
                 }
                 QtideDivider(modifier = Modifier.padding(top = 14.dp))
@@ -224,7 +231,7 @@ fun ConnectionsScreen(
                     }
                     ServiceAccordion(
                         service = service,
-                        targets = selectedTargets,
+                        targets = activeTargets,
                         account = state.accounts[service] ?: AccountUiState.SignedOut,
                         pathKey = state.pathKey,
                         host = lanHost,
@@ -262,9 +269,9 @@ fun ConnectionsScreen(
                     onToggle = { guideExpanded = !guideExpanded },
                     modifier = Modifier.padding(top = 6.dp),
                 ) {
-                    GuideSteps(targets = selectedTargets)
+                    GuideSteps(targets = activeTargets)
                 }
-                if (TargetApp.BITCHORD in selectedTargets && viewModel.settings.bitchordAuthEnabled) {
+                if (activeTarget == TargetApp.BITCHORD && viewModel.settings.bitchordAuthEnabled) {
                     Text(
                         text = stringResource(R.string.connections_bitchord_auth_note),
                         style = MaterialTheme.typography.bodySmall,
@@ -283,6 +290,7 @@ fun ConnectionsScreen(
 private fun TargetOpenButton(
     target: TargetApp,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val label = stringResource(
@@ -293,7 +301,7 @@ private fun TargetOpenButton(
         },
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(CircleShape)
             .border(1.dp, scheme.outline, CircleShape)

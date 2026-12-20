@@ -468,7 +468,7 @@ class DeezerAuthTest {
         assertEquals("Ada", info.displayName)
         assertEquals("HiFi", info.plan)
         assertEquals("TR", info.country)
-        assertEquals("HiFi (FLAC)", info.qualitySummary)
+        assertEquals("Lossless", info.qualitySummary)
     }
 
     @Test

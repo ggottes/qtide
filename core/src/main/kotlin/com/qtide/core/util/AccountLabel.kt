@@ -20,6 +20,31 @@ object AccountLabel {
     fun forAccount(service: Service, info: AccountInfo): String =
         format(service, info.displayName, info.plan, info.country)
 
+    /** Service names cached in labels before 1.5.0 ("Qtide Qobuz · Ada"). */
+    private val LEGACY_DISPLAY_NAMES: Map<Service, String> = mapOf(
+        Service.DEEZER to "Qtide Deezer",
+        Service.QOBUZ to "Qtide Qobuz",
+        Service.TIDAL to "Qtide Tidal",
+        Service.APPLE to "Qtide Apple Music",
+        Service.AMAZON to "Qtide Amazon Music",
+    )
+
+    /**
+     * Refreshes a label cached by an older version so its prefix is the current
+     * [Service.displayName]: "Qtide Qobuz · Ada" becomes "Qtide Kobuz · Ada". Labels that do
+     * not start with a legacy prefix are returned trimmed and unchanged.
+     */
+    fun refreshed(service: Service, label: String): String {
+        val trimmed = label.trim()
+        val legacy = LEGACY_DISPLAY_NAMES[service] ?: return trimmed
+        if (legacy == service.displayName) return trimmed
+        return when {
+            trimmed == legacy -> service.displayName
+            trimmed.startsWith("$legacy$SEPARATOR") -> service.displayName + trimmed.substring(legacy.length)
+            else -> trimmed
+        }
+    }
+
     /** Masks an e-mail for display: `j***@example.com`. Non-e-mails are returned trimmed. */
     fun maskEmail(email: String): String {
         val trimmed = email.trim()

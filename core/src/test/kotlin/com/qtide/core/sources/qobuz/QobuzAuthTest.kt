@@ -52,7 +52,7 @@ class QobuzAuthTest {
         }
         val hires = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), hiresHttp)!!
         assertEquals("Studio", hires.plan)
-        assertEquals("Hi-Res (up to 24-bit/192 kHz) · Lossless (CD 16-bit)", hires.qualitySummary)
+        assertEquals("Hi-Res · Lossless", hires.qualitySummary)
 
         val losslessHttp = FakeHttpClient().apply {
             enqueueJson(
@@ -62,7 +62,7 @@ class QobuzAuthTest {
         }
         val lossless = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), losslessHttp)!!
         assertEquals("Sublime+", lossless.plan)
-        assertEquals("Lossless (CD 16-bit)", lossless.qualitySummary)
+        assertEquals("Lossless", lossless.qualitySummary)
 
         val mp3Http = FakeHttpClient().apply {
             enqueueJson(
@@ -81,7 +81,7 @@ class QobuzAuthTest {
             )
         }
         val purchases = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), purchasesHttp)!!
-        assertEquals("Hi-Res (purchased albums)", purchases.qualitySummary)
+        assertEquals("Hi-Res", purchases.qualitySummary)
     }
 
     @Test

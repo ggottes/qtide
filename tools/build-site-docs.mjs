@@ -69,6 +69,17 @@ function rewriteUrl(url) {
   return url;
 }
 
+const QUALITY_ICONS = {
+  'Hi-Res': { symbol: 'lossless', glyph: 'wave' },
+  'Lossless': { symbol: 'lossless', glyph: 'wave' },
+  'Dolby Atmos': { symbol: 'atmos', glyph: 'atmos' },
+};
+
+function qualityWord(word) {
+  const { symbol, glyph } = QUALITY_ICONS[word];
+  return `<svg class="q-ic q-ic--${glyph}" aria-hidden="true" focusable="false"><use href="assets/quality-icons.svg#q-${symbol}"></use></svg>${word}`;
+}
+
 function renderInline(text) {
   const codeSpans = [];
   let out = text.replace(/`([^`]+)`/g, (_, code) => {
@@ -83,6 +94,9 @@ function renderInline(text) {
     return `<a href="${escapeHtml(url)}"${attrs}>${label}</a>`;
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Quality words carry their glyph on the left (the same wave and double-D as the app):
+  // the lossless wave before "Hi-Res" and "Lossless", Dolby's double-D before "Dolby Atmos".
+  out = out.replace(/\b(Dolby Atmos|Hi-Res|Lossless)\b/g, (word) => qualityWord(word));
   out = out.replace(/\u0000(\d+)\u0000/g, (_, index) => codeSpans[Number(index)]);
   return out;
 }

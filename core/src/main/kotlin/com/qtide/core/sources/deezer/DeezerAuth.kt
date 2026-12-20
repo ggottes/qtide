@@ -1,6 +1,7 @@
 package com.qtide.core.sources.deezer
 
 import com.qtide.core.model.AccountInfo
+import com.qtide.core.model.QualitySummary
 import com.qtide.core.model.SecretSource
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.HttpResult
@@ -439,8 +440,8 @@ object DeezerAuth {
         }
         val who = session.who.trim().takeIf { it.isNotEmpty() }
         val quality = when {
-            session.canLossless -> "HiFi (FLAC)"
-            session.canStream -> "MP3"
+            session.canLossless -> QualitySummary.LOSSLESS
+            session.canStream -> QualitySummary.MP3
             else -> null
         }
         return AccountInfo(

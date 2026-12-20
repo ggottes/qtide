@@ -2,6 +2,7 @@ package com.qtide.app.ui.service
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +54,8 @@ import com.qtide.app.ui.components.FlatRow
 import com.qtide.app.ui.components.FullWidthButton
 import com.qtide.app.ui.components.PillButton
 import com.qtide.app.ui.components.QtideDivider
+import com.qtide.app.ui.components.QualityTags
+import com.qtide.app.ui.components.qualityTags
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.StaggeredAppear
@@ -189,6 +192,7 @@ fun ServiceDetailScreen(
                     DetailRow(
                         label = stringResource(R.string.service_detail_label_quality),
                         value = signedDetails.qualitySummary?.takeIf { it.isNotBlank() } ?: DASH,
+                        qualitySummary = signedDetails.qualitySummary,
                     )
                     QtideDivider()
                     DetailRow(
@@ -390,9 +394,23 @@ private fun requestTargetsService(message: String, service: Service): Boolean {
         message.contains("/lw/$slug")
 }
 
-/** Flat label/value row (mockup `.kv`): 15 sp label on the left, 15 sp Medium muted value. */
+/**
+ * Flat label/value row (mockup `.kv`): 15 sp label on the left, 15 sp Medium muted value.
+ * The label keeps its natural width and the value takes the rest, so a long value wraps on
+ * the right instead of squeezing the label one character per line. [qualitySummary] swaps
+ * the text value for the quality badges (glyph + word).
+ */
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailRow(
+    label: String,
+    value: String,
+    qualitySummary: String? = null,
+) {
+    val valueStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.Medium,
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -408,19 +426,26 @@ private fun DetailRow(label: String, value: String) {
                 lineHeight = 20.sp,
             ),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            if (qualitySummary != null && qualityTags(qualitySummary).isNotEmpty()) {
+                QualityTags(summary = qualitySummary, style = valueStyle)
+            } else {
+                Text(
+                    text = value,
+                    style = valueStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }

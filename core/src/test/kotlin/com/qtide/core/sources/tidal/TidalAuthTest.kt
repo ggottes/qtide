@@ -184,6 +184,7 @@ class TidalAuthTest {
         enqueueSession(http, country = "TR")
         val info = TidalAuth.verify(SecretSource.of(mapOf(SecretSource.TIDAL_REFRESH_TOKEN to "rt-1")), http)!!
         assertEquals("TR", info.country)
+        assertEquals("Hi-Res · Lossless · Dolby Atmos", info.qualitySummary)
         assertNull(info.plan)
         assertNull(info.displayName)
 

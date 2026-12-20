@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.qtide.app.util.AppLocale
 import com.qtide.core.model.Service
 import com.qtide.core.search.ExplicitPolicy
+import com.qtide.core.util.AccountLabel
 import com.qtide.core.util.Hash
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -186,7 +187,8 @@ class SettingsStore(context: Context) {
     fun storedAccount(service: Service): StoredAccount? {
         val label = prefs.getString(accountKey(service, "label"), null)?.takeIf { it.isNotBlank() } ?: return null
         return StoredAccount(
-            label = label,
+            // Labels cached before 1.5.0 still carry the old service name ("Qtide Qobuz ...").
+            label = AccountLabel.refreshed(service, label),
             plan = prefs.getString(accountKey(service, "plan"), null),
             country = prefs.getString(accountKey(service, "country"), null),
             qualitySummary = prefs.getString(accountKey(service, "quality"), null),

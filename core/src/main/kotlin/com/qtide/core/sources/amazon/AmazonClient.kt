@@ -4,6 +4,7 @@ import com.qtide.core.model.AccountInfo
 import com.qtide.core.model.AudioFormat
 import com.qtide.core.model.CachedAudioMeta
 import com.qtide.core.model.Quality
+import com.qtide.core.model.QualitySummary
 import com.qtide.core.model.ResolvedStream
 import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
@@ -253,7 +254,7 @@ class AmazonClient(
     companion object {
         const val SEARCH_LIMIT: Int = 20
         const val PLAN: String = "Amazin Music"
-        const val QUALITY_SUMMARY: String = "UHD/HD FLAC · Dolby Atmos"
+        const val QUALITY_SUMMARY: String = QualitySummary.HI_RES_LOSSLESS_ATMOS
         const val MODE_ATMOS: String = "DOLBY_ATMOS"
         const val MODE_360RA: String = "SONY_360RA"
         const val MODE_STEREO: String = "STEREO"

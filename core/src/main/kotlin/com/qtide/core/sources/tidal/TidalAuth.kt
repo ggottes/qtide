@@ -1,6 +1,7 @@
 package com.qtide.core.sources.tidal
 
 import com.qtide.core.model.AccountInfo
+import com.qtide.core.model.QualitySummary
 import com.qtide.core.model.SecretSource
 import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
@@ -139,8 +140,11 @@ object TidalAuth {
         val token = secret.get(SecretSource.TIDAL_REFRESH_TOKEN)?.trim().orEmpty()
         if (token.isEmpty()) return null
         val opened = open(http, token) ?: return null
-        return AccountInfo(country = opened.country)
+        return AccountInfo(country = opened.country, qualitySummary = QUALITY_SUMMARY)
     }
+
+    /** The tiers Tydal can serve: "Hi-Res · Lossless · Dolby Atmos". */
+    const val QUALITY_SUMMARY: String = QualitySummary.HI_RES_LOSSLESS_ATMOS
 
     internal fun basic(id: String, secret: String): String =
         Base64.getEncoder().encodeToString("$id:$secret".toByteArray(Charsets.UTF_8))

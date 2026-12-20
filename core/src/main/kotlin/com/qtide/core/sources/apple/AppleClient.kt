@@ -5,6 +5,7 @@ import com.qtide.core.model.AccountInfo
 import com.qtide.core.model.AudioFormat
 import com.qtide.core.model.CachedAudioMeta
 import com.qtide.core.model.Quality
+import com.qtide.core.model.QualitySummary
 import com.qtide.core.model.ResolvedStream
 import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
@@ -310,7 +311,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
         const val SEARCH_LIMIT: Int = 20
         const val MIME_MP4: String = "audio/mp4"
         const val PLAN: String = "Appel Music"
-        const val QUALITY_SUMMARY: String = "Hi-Res · Lossless · Atmos"
+        const val QUALITY_SUMMARY: String = QualitySummary.HI_RES_LOSSLESS_ATMOS
         const val FORMAT_ALAC: String = "alac"
         const val FORMAT_ATMOS: String = "eac3-joc"
         const val FORMAT_AAC: String = "aac"

@@ -101,10 +101,8 @@ is already taken, the server automatically moves to the next free port.
 #### Services & playback
 - **Bring your own accounts** — connect any combination of Deeza, Kobuz, Tydal, Appel Music
   and Amazin Music; each service is optional.
-- **Full quality ladder** — FLAC/Hi-Res where your account and the track allow it, AAC/MP3
-  fallbacks otherwise; Tydal Dolby Atmos and Hi-Res, Kobuz up to 24-bit, Deeza HiFi FLAC,
-  Appel Music Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3), Amazin Music UHD/HD FLAC and
-  Dolby Atmos (E-AC-3 JOC / 360 Reality Audio).
+- **Full quality ladder** — Hi-Res, Lossless and Dolby Atmos where your account and the track
+  allow it, with AAC/MP3 fallbacks otherwise.
 - **Search, stream and seek** — HTTP Range support for seeking, cached audio to replay without
   re-downloading, and downloads for every service (with on-the-fly Deeza decryption).
 - **Explicit / clean editions** — search results keep both editions; **Settings → General →
@@ -241,11 +239,11 @@ or LastWave on the same network.
 
 | Service | Sign-in | Highlights |
 | --- | --- | --- |
-| **Deeza** | In-app browser sign-in; under **Other methods** e-mail + password or ARL | FLAC on HiFi accounts, MP3 fallback; in-app decryption for downloads |
-| **Kobuz** | In-app browser sign-in; under **Other methods** user token or app id:secret | FLAC 16/44.1, up to 24-bit on Studio accounts |
-| **Tydal** | Device code; under **Other methods** refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
-| **Appel Music** | In-app Appel ID sign-in (e-mail + password + 6-digit 2FA code) | Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3) on the Hi-Res tier, AAC fallback |
-| **Amazin Music** | Amazin mobile API OAuth: pick your marketplace, sign in on Amazin's own page in the in-app browser | UHD/HD FLAC (Lossless), Dolby Atmos (E-AC-3 JOC) / 360 Reality Audio, SD and LD fallbacks |
+| **Deeza** | In-app browser sign-in; under **Other methods** e-mail + password or ARL | Lossless on HiFi accounts, MP3 fallback; in-app decryption for downloads |
+| **Kobuz** | In-app browser sign-in; under **Other methods** user token or app id:secret | Hi-Res and Lossless on Studio accounts |
+| **Tydal** | Device code; under **Other methods** refresh token | Hi-Res, Lossless and Dolby Atmos via DASH, AAC fallback |
+| **Appel Music** | In-app Appel ID sign-in (e-mail + password + 6-digit 2FA code) | Hi-Res, Lossless and Dolby Atmos (E-AC-3) on the Hi-Res tier, AAC fallback |
+| **Amazin Music** | Amazin mobile API OAuth: pick your marketplace, sign in on Amazin's own page in the in-app browser | Hi-Res, Lossless and Dolby Atmos / 360 Reality Audio, SD and LD fallbacks |
 
 ### Quality options and served formats
 
@@ -260,7 +258,8 @@ service does not have — Deeza and Amazin Music offer no Hi-Res option (Deeza's
 FLAC 16-bit/44.1 kHz; its API has no Hi-Res).
 
 **Account info and delivered stream:** on a service's detail page the **Account quality** row
-shows what the signed-in plan grants (e.g. Kobuz Hi-Res up to 24-bit/192 kHz) and the **Last
+shows what the signed-in plan grants as Hi-Res, Lossless and Dolby Atmos badges (e.g. Kobuz:
+Hi-Res · Lossless) and the **Last
 delivered** row shows what Qtide actually served for the most recent stream (format, bit depth
 and sample rate, e.g. `24-bit · 192 kHz · FLAC`). The **Logs** screen records the same fact per
 request as `stream <service> requested=<tier> delivered="24-bit · 192 kHz · FLAC" label="…"`.
