@@ -20,10 +20,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,15 +38,18 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -82,13 +86,17 @@ import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FullWidthButton
 import com.qtide.app.ui.components.PillButton
-import com.qtide.app.ui.components.QtideDivider
+import com.qtide.app.ui.components.QtideAppIcon
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
 import com.qtide.app.ui.components.SectionHeader
+import com.qtide.app.ui.components.ServiceCardGrid
+import com.qtide.app.ui.components.ServiceCompactCard
 import com.qtide.app.ui.components.ServiceUiOrder
+import com.qtide.app.ui.components.ServiceWideCard
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatTile
 import com.qtide.app.ui.components.StatusPill
@@ -96,6 +104,7 @@ import com.qtide.app.ui.components.StatusTone
 import com.qtide.app.ui.components.TextActionButton
 import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountTone
+import com.qtide.app.ui.components.emphasizedColors
 import com.qtide.app.ui.components.formatBytes
 import com.qtide.app.ui.components.formatUptimeClock
 import com.qtide.app.ui.components.rememberCopyAction
@@ -107,14 +116,16 @@ import com.qtide.app.util.LinkFactory
 import com.qtide.core.model.Service
 import com.qtide.core.server.ServerStatsSnapshot
 import com.qtide.core.util.LocalHosts
+import com.qtide.core.util.QtideVersion
 
 private const val DASH = "\u2014"
 
 /**
  * The Home root tab (Mockup 1, phones 1-2): the Discord and Support Qtide badges side by
- * side at the top, then one server hero card with status pill, copyable IP chip, target
- * logos, three live stats and a fixed Start/Stop + Run-all-tests action row; below it the
- * connected services as flat rows. Signed-out, needs-reauth and error services are not
+ * side at the top, then a compact server card with status pill, copyable IP chip, target
+ * logos, three live stats and a Start/Stop + Run-all-tests action row; below it the
+ * connected services as a card grid. When an update is available it appears as a bottom
+ * sheet instead of an inline card. Signed-out, needs-reauth and error services are not
  * listed here (they live in the Services tab).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -146,6 +157,9 @@ fun HomeScreen(
     val dismissedVersion = remember(settingsRevision) { viewModel.settings.updateDismissedVersion }
     val updateCard = HomeUpdateCards.model(updateState, dismissedVersion)
     var canInstall by remember { mutableStateOf(viewModel.canInstallUpdate()) }
+    // Bottom sheet dismissal per update state: "Later", a swipe or the details action hide
+    // the sheet for that version/state; a state change (e.g. download finished) shows it again.
+    var hiddenUpdateKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.refresh()
@@ -227,7 +241,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 10.dp),
+                        .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     HomeBadge(
@@ -245,22 +259,6 @@ fun HomeScreen(
                         content = scheme.onTertiaryContainer,
                         onClick = onOpenDonate,
                         modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            if (updateCard != null) {
-                val card = updateCard
-                StaggeredAppear(index = 0) {
-                    HomeUpdateCardView(
-                        model = card,
-                        canInstall = canInstall,
-                        onDownload = { viewModel.downloadUpdate() },
-                        onCancel = { viewModel.cancelUpdate() },
-                        onInstall = { if (!viewModel.installUpdate()) copyAction.showMessage(installFailedMsg) },
-                        onOpenSettings = { viewModel.openInstallSettings() },
-                        onLater = { viewModel.dismissUpdate(card.version) },
-                        onDetails = onOpenUpdates,
                     )
                 }
             }
@@ -284,7 +282,7 @@ fun HomeScreen(
                 BatterySetupCard(modifier = Modifier.padding(top = 10.dp))
             }
 
-            StaggeredAppear(index = 1) {
+            StaggeredAppear(index = 2) {
                 SectionHeader(
                     title = stringResource(R.string.home_services_section),
                     action = {
@@ -297,21 +295,78 @@ fun HomeScreen(
                         )
                     },
                 )
-                connected.forEachIndexed { index, service ->
-                    ConnectedServiceRow(
-                        service = service,
-                        account = state.accounts[service] ?: AccountUiState.SignedOut,
-                        verifying = service in state.verifying,
-                        onClick = { onOpenService(service) },
-                    )
-                    if (index < connected.lastIndex) {
-                        QtideDivider()
+                if (connected.isEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.connections_services_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextActionButton(
+                            text = stringResource(R.string.tab_services),
+                            onClick = { onSelectTab(RootTab.SERVICES) },
+                        )
                     }
+                } else {
+                    ServiceCardGrid(
+                        items = connected,
+                        modifier = Modifier.padding(top = 4.dp),
+                        wideCard = { service ->
+                            ServiceWideCard(
+                                title = service.brandName,
+                                glyph = BrandGlyph.of(service),
+                                account = state.accounts[service] ?: AccountUiState.SignedOut,
+                                verifying = service in state.verifying,
+                                onClick = { onOpenService(service) },
+                            )
+                        },
+                        compactCard = { service ->
+                            ServiceCompactCard(
+                                title = service.brandName,
+                                glyph = BrandGlyph.of(service),
+                                account = state.accounts[service] ?: AccountUiState.SignedOut,
+                                verifying = service in state.verifying,
+                                onClick = { onOpenService(service) },
+                            )
+                        },
+                    )
                 }
             }
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    val card = updateCard
+    val cardKey = card?.let { "${it.version}:${it.kind}" }
+    if (card != null && cardKey != hiddenUpdateKey) {
+        val hideSheet: (Boolean) -> Unit = { persistLater ->
+            hiddenUpdateKey = cardKey
+            if (persistLater && (card.kind == HomeUpdateKind.AVAILABLE || card.kind == HomeUpdateKind.FAILED)) {
+                viewModel.dismissUpdate(card.version)
+            }
+        }
+        HomeUpdateSheet(
+            model = card,
+            canInstall = canInstall,
+            onDownload = { viewModel.downloadUpdate() },
+            onCancel = { viewModel.cancelUpdate() },
+            onInstall = { if (!viewModel.installUpdate()) copyAction.showMessage(installFailedMsg) },
+            onOpenSettings = { viewModel.openInstallSettings() },
+            onLater = { hideSheet(true) },
+            onDismiss = { hideSheet(true) },
+            onDetails = {
+                hideSheet(false)
+                onOpenUpdates()
+            },
+        )
     }
 }
 
@@ -390,10 +445,17 @@ private fun ServerHero(
     onRunAllTests: () -> Unit,
 ) {
     val running = server is ServerState.Running
-    EmphasizedCard(tone = EmphasizedTone.HERO) {
-        Column(
+    // Compact hero: status pill and target tiles share the top row, the IP chip, stats and
+    // action row are tighter so the service cards below fit on one screen.
+    EmphasizedCard(
+        tone = EmphasizedTone.HERO,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AnimatedContent(
                 targetState = server,
@@ -409,23 +471,27 @@ private fun ServerHero(
                     loading = current is ServerState.Starting,
                 )
             }
-            val detail = when (server) {
-                is ServerState.PortBusy -> stringResource(R.string.notification_text_port_busy, server.port)
-                is ServerState.Error -> server.message
-                else -> null
-            }
-            if (detail != null) {
-                Text(
-                    text = detail,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Spacer(Modifier.weight(1f))
+            if (selectedTargets.isNotEmpty()) {
+                TargetTiles(targets = selectedTargets, running = running, tileSize = 26.dp, spacing = 5.dp)
             }
         }
+        val detail = when (server) {
+            is ServerState.PortBusy -> stringResource(R.string.notification_text_port_busy, server.port)
+            is ServerState.Error -> server.message
+            else -> null
+        }
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
-        IpChip(address = address, running = running, onClick = onCopyAddress)
+        IpChip(address = address, running = running, onClick = onCopyAddress, compact = true)
 
         if (lanNotice != null) {
             Text(
@@ -433,21 +499,15 @@ private fun ServerHero(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 2.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
-        if (selectedTargets.isNotEmpty()) {
-            TargetTiles(targets = selectedTargets, running = running)
-        }
-
-        QtideDivider(modifier = Modifier.padding(vertical = 2.dp))
-
-        HeroStats(stats = stats, running = running)
+        HeroStats(stats = stats, running = running, compact = true)
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -511,9 +571,10 @@ private fun IpChip(
     address: String,
     running: Boolean,
     onClick: () -> Unit,
+    compact: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(if (compact) 14.dp else 16.dp)
     val textColor by animateColorAsState(
         targetValue = if (running) scheme.onSurface else scheme.onSurfaceVariant,
         animationSpec = tween(250),
@@ -533,12 +594,17 @@ private fun IpChip(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = if (compact) 38.dp else 48.dp)
             .clip(shape)
             .background(scheme.surfaceContainerLowest)
             .border(1.dp, scheme.outlineVariant, shape)
             .clickable(onClickLabel = copyLabel, role = Role.Button, onClick = onClick)
-            .padding(start = 16.dp, top = 4.dp, end = 5.dp, bottom = 4.dp),
+            .padding(
+                start = if (compact) 12.dp else 16.dp,
+                top = if (compact) 2.dp else 4.dp,
+                end = if (compact) 4.dp else 5.dp,
+                bottom = if (compact) 2.dp else 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -547,7 +613,7 @@ private fun IpChip(
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = FontFamily.Monospace,
-                fontSize = 14.5.sp,
+                fontSize = if (compact) 13.5.sp else 14.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.2.sp,
                 fontFeatureSettings = "tnum",
@@ -558,7 +624,7 @@ private fun IpChip(
         )
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(if (compact) 28.dp else 38.dp)
                 .background(glyphContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -566,7 +632,7 @@ private fun IpChip(
                 painter = painterResource(R.drawable.ic_symbol_content_copy),
                 contentDescription = null,
                 tint = glyphContent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(if (compact) 14.dp else 18.dp),
             )
         }
     }
@@ -576,6 +642,8 @@ private fun IpChip(
 private fun TargetTiles(
     targets: List<TargetApp>,
     running: Boolean,
+    tileSize: Dp = 36.dp,
+    spacing: Dp = 8.dp,
 ) {
     val dim by animateFloatAsState(
         targetValue = if (running) 1f else 0.55f,
@@ -588,10 +656,10 @@ private fun TargetTiles(
             .alpha(dim)
             .semantics { contentDescription = names },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
     ) {
         targets.forEach { target ->
-            BrandTile(glyph = BrandGlyph.of(target), size = 36.dp)
+            BrandTile(glyph = BrandGlyph.of(target), size = tileSize)
         }
     }
 }
@@ -600,6 +668,7 @@ private fun TargetTiles(
 private fun HeroStats(
     stats: ServerStatsSnapshot,
     running: Boolean,
+    compact: Boolean = false,
 ) {
     // The one-second tick lives in this leaf so only the three stats recompose each second.
     val now = rememberNow(1_000L, enabled = running)
@@ -612,67 +681,29 @@ private fun HeroStats(
             value = if (running) formatUptimeClock(stats.uptimeMs(now)) else DASH,
             modifier = Modifier.weight(1.3f),
             dimmed = !running,
+            compact = compact,
         )
         StatTile(
             label = stringResource(R.string.home_stat_requests),
             value = if (running) stats.totalRequests.toString() else DASH,
             modifier = Modifier.weight(1f),
             dimmed = !running,
+            compact = compact,
         )
         StatTile(
             label = stringResource(R.string.home_stat_sent),
             value = if (running) formatBytes(stats.bytesSent) else DASH,
             modifier = Modifier.weight(1f),
             dimmed = !running,
+            compact = compact,
         )
     }
 }
 
+/** Bottom sheet shown on Home whenever an update is available, downloading or ready. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ConnectedServiceRow(
-    service: Service,
-    account: AccountUiState,
-    verifying: Boolean,
-    onClick: () -> Unit,
-) {
-    val checking = account is AccountUiState.Checking
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        BrandTile(glyph = BrandGlyph.of(service), size = 40.dp)
-        Text(
-            text = service.brandName,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        StatusPill(
-            text = accountStatusLabel(account),
-            tone = accountTone(account),
-            loading = checking || verifying,
-            small = true,
-        )
-        Icon(
-            painter = painterResource(R.drawable.ic_symbol_chevron_right),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun HomeUpdateCardView(
+private fun HomeUpdateSheet(
     model: HomeUpdateCardModel,
     canInstall: Boolean,
     onDownload: () -> Unit,
@@ -681,99 +712,150 @@ private fun HomeUpdateCardView(
     onOpenSettings: () -> Unit,
     onLater: () -> Unit,
     onDetails: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isError = model.kind == HomeUpdateKind.FAILED
     val title = when (model.kind) {
         HomeUpdateKind.AVAILABLE -> stringResource(R.string.home_update_available_title, model.version)
         HomeUpdateKind.DOWNLOADING -> stringResource(R.string.home_update_downloading_title, model.version)
         HomeUpdateKind.DOWNLOADED -> stringResource(R.string.home_update_downloaded_title, model.version)
         HomeUpdateKind.FAILED -> stringResource(R.string.home_update_failed_title, model.version)
     }
-    EmphasizedCard(
-        modifier = Modifier.padding(top = 8.dp),
-        tone = if (model.kind == HomeUpdateKind.FAILED) EmphasizedTone.ERROR else EmphasizedTone.PRIMARY,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
-                fontWeight = FontWeight(650),
-                lineHeight = 20.sp,
-            ),
+    val subtitle = when {
+        model.sizeBytes > 0L && model.kind != HomeUpdateKind.DOWNLOADING -> stringResource(
+            R.string.updates_version_transition,
+            QtideVersion.MANIFEST,
+            model.version,
+            formatBytes(model.sizeBytes),
         )
-        when (model.kind) {
-            HomeUpdateKind.DOWNLOADING -> {
-                val fraction = if (model.totalBytes > 0L) {
-                    (model.bytesRead.toFloat() / model.totalBytes.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-                LinearProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = if (model.totalBytes > 0L) {
-                        stringResource(R.string.updates_progress_bytes, formatBytes(model.bytesRead), formatBytes(model.totalBytes))
-                    } else {
-                        stringResource(R.string.updates_progress_downloaded, formatBytes(model.bytesRead))
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                )
-            }
-            HomeUpdateKind.DOWNLOADED -> Text(
-                text = stringResource(if (canInstall) R.string.updates_ready else R.string.updates_install_permission),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-            )
-            HomeUpdateKind.FAILED -> Text(
-                text = stringResource(R.string.updates_status_download_failed),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
-            )
-            HomeUpdateKind.AVAILABLE -> Unit
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        else -> stringResource(
+            R.string.updates_available_support_no_size,
+            QtideVersion.MANIFEST,
+            model.version,
+        )
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = scheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                QtideAppIcon(size = 52.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight(650),
+                            lineHeight = 20.sp,
+                        ),
+                        color = if (isError) scheme.error else scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             when (model.kind) {
-                HomeUpdateKind.AVAILABLE -> PillButton(
+                HomeUpdateKind.DOWNLOADING -> {
+                    val fraction = if (model.totalBytes > 0L) {
+                        (model.bytesRead.toFloat() / model.totalBytes.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = if (model.totalBytes > 0L) {
+                            stringResource(R.string.updates_progress_bytes, formatBytes(model.bytesRead), formatBytes(model.totalBytes))
+                        } else {
+                            stringResource(R.string.updates_progress_downloaded, formatBytes(model.bytesRead))
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                HomeUpdateKind.DOWNLOADED -> Text(
+                    text = stringResource(if (canInstall) R.string.updates_ready else R.string.updates_install_permission),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                HomeUpdateKind.FAILED -> Text(
+                    text = stringResource(R.string.updates_status_download_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.error,
+                )
+                HomeUpdateKind.AVAILABLE -> Unit
+            }
+            when (model.kind) {
+                HomeUpdateKind.AVAILABLE -> FullWidthButton(
                     text = stringResource(R.string.updates_action_download),
                     onClick = onDownload,
                     iconRes = R.drawable.ic_symbol_download,
                 )
-                HomeUpdateKind.DOWNLOADING -> PillButton(
+                HomeUpdateKind.DOWNLOADING -> FullWidthButton(
                     text = stringResource(R.string.updates_action_cancel),
                     onClick = onCancel,
                     variant = ButtonVariant.OUTLINE,
                 )
-                HomeUpdateKind.DOWNLOADED -> PillButton(
-                    text = stringResource(R.string.updates_action_install),
-                    onClick = onInstall,
-                    iconRes = R.drawable.ic_symbol_download,
-                )
-                HomeUpdateKind.FAILED -> PillButton(
+                HomeUpdateKind.DOWNLOADED -> if (canInstall) {
+                    FullWidthButton(
+                        text = stringResource(R.string.updates_action_install),
+                        onClick = onInstall,
+                        iconRes = R.drawable.ic_symbol_download,
+                    )
+                } else {
+                    FullWidthButton(
+                        text = stringResource(R.string.updates_open_settings),
+                        onClick = onOpenSettings,
+                    )
+                }
+                HomeUpdateKind.FAILED -> FullWidthButton(
                     text = stringResource(R.string.updates_action_retry),
                     onClick = onDownload,
                 )
             }
-            TextActionButton(
-                text = stringResource(R.string.home_update_details),
-                onClick = onDetails,
-            )
-            if (model.kind == HomeUpdateKind.AVAILABLE || model.kind == HomeUpdateKind.FAILED) {
-                TextActionButton(
-                    text = stringResource(R.string.home_update_later),
-                    onClick = onLater,
-                )
-            }
-            if (model.kind == HomeUpdateKind.DOWNLOADED && !canInstall) {
-                TextActionButton(
-                    text = stringResource(R.string.updates_open_settings),
-                    onClick = onOpenSettings,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextActionButton(
+                        text = stringResource(R.string.home_update_details),
+                        onClick = onDetails,
+                    )
+                    if (model.kind == HomeUpdateKind.AVAILABLE || model.kind == HomeUpdateKind.FAILED) {
+                        TextActionButton(
+                            text = stringResource(R.string.home_update_later),
+                            onClick = onLater,
+                        )
+                    }
+                }
             }
         }
     }

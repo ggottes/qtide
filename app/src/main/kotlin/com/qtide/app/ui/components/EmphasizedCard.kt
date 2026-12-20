@@ -3,6 +3,7 @@ package com.qtide.app.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,8 @@ fun EmphasizedCard(
     onClick: (() -> Unit)? = null,
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
+    contentPadding: PaddingValues = PaddingValues(20.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = emphasizedColors(tone)
@@ -60,7 +63,7 @@ fun EmphasizedCard(
             color = resolvedContainer,
             contentColor = resolvedContent,
         ) {
-            CardColumn(content = content)
+            CardColumn(contentPadding, verticalArrangement, content = content)
         }
     } else {
         Surface(
@@ -69,16 +72,20 @@ fun EmphasizedCard(
             color = resolvedContainer,
             contentColor = resolvedContent,
         ) {
-            CardColumn(content = content)
+            CardColumn(contentPadding, verticalArrangement, content = content)
         }
     }
 }
 
 @Composable
-private fun CardColumn(content: @Composable ColumnScope.() -> Unit) {
+private fun CardColumn(
+    contentPadding: PaddingValues,
+    verticalArrangement: Arrangement.Vertical,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = Modifier.padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(contentPadding),
+        verticalArrangement = verticalArrangement,
         content = content,
     )
 }

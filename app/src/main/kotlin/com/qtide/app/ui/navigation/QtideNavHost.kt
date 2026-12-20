@@ -296,13 +296,11 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 onOpenServer = { nav.navigate(Routes.SETTINGS_SERVER) },
                 onOpenData = { nav.navigate(Routes.SETTINGS_DATA) },
                 onOpenAbout = { nav.navigate(Routes.SETTINGS_ABOUT) },
+                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
             )
         }
         composable(Routes.SETTINGS_GENERAL) {
-            SettingsGeneralPage(
-                onBack = { nav.popBackStack() },
-                onOpenUpdates = { nav.navigate(Routes.UPDATES) },
-            )
+            SettingsGeneralPage(onBack = { nav.popBackStack() })
         }
         composable(Routes.SETTINGS_SERVER) {
             SettingsServerPage(

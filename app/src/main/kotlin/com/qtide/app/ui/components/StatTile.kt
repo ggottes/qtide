@@ -22,13 +22,14 @@ fun StatTile(
     value: String,
     modifier: Modifier = Modifier,
     dimmed: Boolean = false,
+    compact: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 3.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.5.sp,
+                fontSize = if (compact) 10.5.sp else 11.5.sp,
                 fontWeight = FontWeight.Medium,
             ),
             color = scheme.onSurfaceVariant,
@@ -38,10 +39,10 @@ fun StatTile(
         Text(
             text = value,
             style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = 19.sp,
+                fontSize = if (compact) 16.5.sp else 19.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.2.sp,
-                lineHeight = 23.sp,
+                lineHeight = if (compact) 20.sp else 23.sp,
                 fontFeatureSettings = "tnum",
                 fontFamily = FontFamily.Default,
             ),

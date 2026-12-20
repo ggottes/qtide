@@ -3,6 +3,36 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.5.3 - 20.12.2026
+
+Version `1.5.3` / `versionCode 23` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Home cards:** the server card is more compact (status pill, target tiles, IP chip, three
+  stats and Start/Stop + Run-all-tests in one tighter card) and the connected services below
+  are cards instead of rows: one wide card on top when the count is odd, the rest two by two,
+  so all five services fit on one screen.
+- **Update sheet on Home:** an available, downloading or ready update now opens as a bottom
+  sheet instead of an inline card; "Later" or a swipe hides it for that version and a state
+  change (e.g. download finished) shows it again.
+- **Services tab:** the same card grid as Home, with the summary and "Verify all" above it;
+  each card shows the brand tile, the status pill and the last check (or "Sign in").
+- **Add-ons tab:** a wide target card leads the page (brand tile, "Change", a switcher when
+  several apps are selected, "Open <app>"); signed-in services sit in the same card grid and
+  tapping one opens a bottom sheet with the copyable links (BitChord keeps its share code).
+- **Service detail (account check centre):** rebuilt from cards: hero card with the account
+  and status pill, an "Account details" card (plan, country, quality, last delivered, last
+  check), an action card ("Verify account" + "Sign out", or the problem message and
+  "Sign in"), and cards for Appel devices, the quality explainer, recent activity and
+  diagnostics.
+- **Settings:** the update entry is now embedded in the Settings root as a card with the
+  Qtide app icon, version and live update status (tap opens the Updates page); About stays
+  at the bottom and "General" no longer lists Updates.
+- **Updates page:** a hero card with the app icon, name, version and status pill, the state
+  card, the "What's new" notes and the auto-check / GitHub card.
+- **Strings:** added the missing English/Turkish strings and fixed the Turkish LAN notes
+  where Turkish characters had been replaced by "?".
+
 ## 1.5.2 - 20.12.2026
 
 Version `1.5.2` / `versionCode 22` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

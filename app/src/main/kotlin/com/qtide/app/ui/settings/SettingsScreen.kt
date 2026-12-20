@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -55,7 +56,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtide.app.AppContainer
@@ -64,15 +67,20 @@ import com.qtide.app.data.SettingsStore
 import com.qtide.app.service.ServerController
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
+import com.qtide.app.ui.components.EmphasizedCard
+import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpressiveTopBar
 import com.qtide.app.ui.components.FlatRow
 import com.qtide.app.ui.components.PillSegmentedControl
+import com.qtide.app.ui.components.QtideAppIcon
 import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.BatterySetupCard
 import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.SettingRow
+import com.qtide.app.ui.components.StatusPill
+import com.qtide.app.ui.components.StatusTone
 import com.qtide.app.ui.components.StepperRow
 import com.qtide.app.ui.components.SwitchRow
 import com.qtide.app.ui.components.SymbolIcon
@@ -85,9 +93,10 @@ import com.qtide.core.search.ExplicitPolicy
 import com.qtide.core.util.QtideVersion
 
 /**
- * Settings: a short grouped list of categories. Each category opens its own full-screen
- * page (back arrow in the top bar) with flat rows, switches and section headers — the four
- * mockup areas (General, Server, Data, About) are pages instead of tabs.
+ * Settings: the updates card at the top (app icon, name and live update status — tapping it
+ * opens the Updates page), then a short grouped list of categories. Each category opens its
+ * own full-screen page (back arrow in the top bar) with flat rows, switches and section
+ * headers; About stays at the very bottom of the list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +106,7 @@ fun SettingsScreen(
     onOpenServer: () -> Unit,
     onOpenData: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenUpdates: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
@@ -122,6 +132,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                SettingsUpdateCard(onClick = onOpenUpdates)
                 SettingsCategoryRow(
                     iconRes = R.drawable.ic_symbol_settings,
                     title = stringResource(R.string.settings_general_title),
@@ -148,6 +159,124 @@ fun SettingsScreen(
                 )
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/**
+ * Embedded update entry on the Settings root: the Qtide app icon, the app name and version
+ * and a live status pill (or a short hint before the first check). The whole card opens the
+ * Updates page.
+ */
+@Composable
+private fun SettingsUpdateCard(onClick: () -> Unit) {
+    val context = LocalContext.current
+    val container = remember { AppContainer.from(context) }
+    val updateState by container.updates.state.collectAsStateWithLifecycle()
+    val versionCode = remember { appVersionCode(context) }
+    val statusText: String?
+    val statusTone: StatusTone
+    val statusLoading: Boolean
+    when (val s = updateState) {
+        UpdateState.Idle -> {
+            statusText = null
+            statusTone = StatusTone.INFO
+            statusLoading = false
+        }
+        UpdateState.Checking -> {
+            statusText = stringResource(R.string.updates_status_checking)
+            statusTone = StatusTone.STARTING
+            statusLoading = true
+        }
+        is UpdateState.UpToDate -> {
+            statusText = stringResource(R.string.updates_status_up_to_date)
+            statusTone = StatusTone.RUNNING
+            statusLoading = false
+        }
+        is UpdateState.Available -> {
+            statusText = stringResource(R.string.updates_status_available)
+            statusTone = StatusTone.WARNING
+            statusLoading = false
+        }
+        is UpdateState.Downloading -> {
+            statusText = stringResource(R.string.updates_downloading)
+            statusTone = StatusTone.WARNING
+            statusLoading = false
+        }
+        is UpdateState.Downloaded -> {
+            statusText = stringResource(R.string.updates_ready)
+            statusTone = StatusTone.RUNNING
+            statusLoading = false
+        }
+        is UpdateState.DownloadFailed -> {
+            statusText = stringResource(R.string.updates_status_download_failed)
+            statusTone = StatusTone.ERROR
+            statusLoading = false
+        }
+        is UpdateState.CheckFailed -> {
+            statusText = stringResource(R.string.updates_status_check_failed)
+            statusTone = StatusTone.ERROR
+            statusLoading = false
+        }
+    }
+    val muted = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+    EmphasizedCard(
+        tone = EmphasizedTone.PRIMARY,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            QtideAppIcon(size = 52.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 24.sp,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_about_version,
+                        "${QtideVersion.MANIFEST} ($versionCode)",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_symbol_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        if (statusText != null) {
+            StatusPill(
+                text = statusText,
+                tone = statusTone,
+                loading = statusLoading,
+                small = true,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.settings_update_tap_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+            )
         }
     }
 }
@@ -257,12 +386,9 @@ private fun policyLabel(policy: ExplicitPolicy): String = stringResource(
     },
 )
 
-/** "General" page: Appearance (theme, dynamic color, language) and App (updates). */
+/** "General" page: Appearance (theme, dynamic color, language) and App (explicit policy). */
 @Composable
-fun SettingsGeneralPage(
-    onBack: () -> Unit,
-    onOpenUpdates: () -> Unit,
-) {
+fun SettingsGeneralPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val settings = container.settings
@@ -272,19 +398,8 @@ fun SettingsGeneralPage(
     val themeMode = remember(revision) { settings.themeMode }
     val dynamicColor = remember(revision) { settings.dynamicColor }
     val language = remember(revision) { settings.language }
-    val updateState by container.updates.state.collectAsStateWithLifecycle()
     var languageOpen by rememberSaveable { mutableStateOf(false) }
     var pendingLanguage by rememberSaveable { mutableStateOf(AppLocale.ENGLISH) }
-
-    val updateStatus = when (val s = updateState) {
-        is UpdateState.Available, is UpdateState.Downloading, is UpdateState.Downloaded,
-        is UpdateState.DownloadFailed,
-        -> stringResource(R.string.updates_status_available)
-        is UpdateState.UpToDate -> stringResource(R.string.updates_status_up_to_date)
-        UpdateState.Checking -> stringResource(R.string.updates_status_checking)
-        is UpdateState.CheckFailed -> stringResource(R.string.updates_status_check_failed)
-        UpdateState.Idle -> null
-    }
 
     SettingsSubPage(title = stringResource(R.string.settings_general_title), onBack = onBack) {
         SectionHeader(title = stringResource(R.string.settings_appearance_section))
@@ -340,13 +455,6 @@ fun SettingsGeneralPage(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-        )
-        SettingRow(
-            title = stringResource(R.string.updates_title),
-            iconRes = R.drawable.ic_symbol_download,
-            trailingText = updateStatus,
-            trailingIconRes = R.drawable.ic_symbol_chevron_right,
-            onClick = onOpenUpdates,
         )
     }
 

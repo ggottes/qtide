@@ -8,11 +8,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -21,15 +21,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,11 +65,15 @@ import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
+import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.CodeRow
 import com.qtide.app.ui.components.CopyAction
+import com.qtide.app.ui.components.EmphasizedCard
+import com.qtide.app.ui.components.EmphasizedTone
 import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
+import com.qtide.app.ui.components.FullWidthButton
 import com.qtide.app.ui.components.LinkCodeRow
 import com.qtide.app.ui.components.PillSegmentedControl
 import com.qtide.app.ui.components.QtideDivider
@@ -75,7 +81,10 @@ import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
 import com.qtide.app.ui.components.RootTopBarActions
 import com.qtide.app.ui.components.SectionHeader
+import com.qtide.app.ui.components.ServiceCardGrid
+import com.qtide.app.ui.components.ServiceCompactCard
 import com.qtide.app.ui.components.ServiceUiOrder
+import com.qtide.app.ui.components.ServiceWideCard
 import com.qtide.app.ui.components.StaggeredAppear
 import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.TargetPickerSheet
@@ -91,13 +100,14 @@ import com.qtide.core.model.Service
 import com.qtide.core.util.LocalHosts
 
 /**
- * The Add-ons root tab (Mockup 1, phone 4) shown per target app: the selected apps at the top
- * with an app selector and an open button for the chosen app, then one collapsible row per
- * signed-in service (Deezer, Tidal, Qobuz, ...; closed by default) with the link boxes for
- * the chosen app only (leading app tile, whole box copies); BitChord adds a collapsed
- * "BitChord share code" strip inside its box. Signed-out services are not listed here. While
- * the server is stopped the link boxes are replaced by a plain "Server is stopped" info row.
- * The guide row stays at the bottom.
+ * The Add-ons root tab. It leads with one wide target card: the chosen app (brand tile and
+ * name), a "Change" action that opens the target picker, a segmented control when several
+ * apps are selected and a full-width "Open <app>" button. Below it the signed-in services sit
+ * in the same card grid as Home and Services (wide card on top, two by two underneath); tapping
+ * a card opens a bottom sheet with the copyable link boxes for the chosen app (BitChord adds
+ * its expandable share-code strip inside the sheet). Signed-out services are not listed. While
+ * the server is stopped the sheet shows a plain "Server is stopped" info row. The guide row
+ * stays at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -122,8 +132,7 @@ fun ConnectionsScreen(
     var guideExpanded by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var chosenApp by rememberSaveable { mutableStateOf<String?>(null) }
-    var openServices by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var openShareCodes by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var sheetSlug by rememberSaveable { mutableStateOf<String?>(null) }
     var scanTick by remember { mutableIntStateOf(0) }
     val installed = remember(scanTick) { TargetApps.scan(context.packageManager) }
     val selectedTargets = remember(state.selectedTargets) {
@@ -139,10 +148,19 @@ fun ConnectionsScreen(
         }
     }
     val openFailedMsg = stringResource(R.string.connections_open_failed)
+    val serverRunning = state.server is ServerState.Running
+    val configuredPort = remember(settingsRevision) { viewModel.settings.port }
+    val livePort = (state.server as? ServerState.Running)?.port ?: configuredPort
 
     LifecycleResumeEffect(Unit) {
         scanTick += 1
         onPauseOrDispose { }
+    }
+
+    fun openTarget(target: TargetApp) {
+        val intent = TargetApps.opener(context.packageManager, target)
+        val ok = intent != null && runCatching { context.startActivity(intent) }.isSuccess
+        if (!ok) copyAction.showMessage(openFailedMsg)
     }
 
     if (pickerOpen) {
@@ -155,6 +173,26 @@ fun ConnectionsScreen(
                 viewModel.setTargets(targets)
                 pickerOpen = false
             },
+        )
+    }
+
+    val sheetService = remember(sheetSlug) { sheetSlug?.let { Service.fromSlug(it) } }
+    if (sheetService != null) {
+        ServiceLinksSheet(
+            service = sheetService,
+            targets = activeTargets,
+            account = state.accounts[sheetService] ?: AccountUiState.SignedOut,
+            pathKey = state.pathKey,
+            host = lanHost,
+            port = livePort,
+            serverRunning = serverRunning,
+            copyAction = copyAction,
+            onCopied = { viewModel.settings.connectionsOnboarded = true },
+            onSignIn = {
+                sheetSlug = null
+                onSignIn(sheetService)
+            },
+            onDismiss = { sheetSlug = null },
         )
     }
 
@@ -181,56 +219,16 @@ fun ConnectionsScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding),
         ) {
-            val serverRunning = state.server is ServerState.Running
-    val configuredPort = remember(settingsRevision) { viewModel.settings.port }
-    val livePort = (state.server as? ServerState.Running)?.port ?: configuredPort
-
             StaggeredAppear(index = 0) {
-                SectionHeader(
-                    title = stringResource(R.string.connections_target_section),
-                    action = {
-                        TextActionButton(
-                            text = stringResource(R.string.connections_targets_change),
-                            onClick = { pickerOpen = true },
-                        )
-                    },
+                TargetHeroCard(
+                    selectedTargets = selectedTargets,
+                    activeTarget = activeTarget,
+                    onSelectTarget = { chosenApp = it.name },
+                    onChange = { pickerOpen = true },
+                    onOpen = { openTarget(it) },
                 )
-                if (selectedTargets.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.connections_targets_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 6.dp),
-                    )
-                } else {
-                    if (selectedTargets.size > 1) {
-                        PillSegmentedControl(
-                            options = selectedTargets.map { it.label },
-                            selectedIndex = selectedTargets.indexOf(activeTarget),
-                            onSelect = { index ->
-                                chosenApp = selectedTargets.getOrNull(index)?.name
-                            },
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                    activeTarget?.let { target ->
-                        TargetOpenButton(
-                            target = target,
-                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
-                            onClick = {
-                                val intent = TargetApps.opener(context.packageManager, target)
-                                val ok = intent != null &&
-                                    runCatching { context.startActivity(intent) }.isSuccess
-                                if (!ok) copyAction.showMessage(openFailedMsg)
-                            },
-                        )
-                    }
-                }
-                QtideDivider(modifier = Modifier.padding(top = 14.dp))
-            }
-
-            if (connectedServices.isEmpty()) {
-                StaggeredAppear(index = 1) {
+                SectionHeader(title = stringResource(R.string.connections_links_section))
+                if (connectedServices.isEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -249,48 +247,33 @@ fun ConnectionsScreen(
                             onClick = { onSelectTab(RootTab.SERVICES) },
                         )
                     }
-                }
-            }
-
-            connectedServices.forEachIndexed { index, service ->
-                val slug = service.slug
-                StaggeredAppear(index = index + 1) {
-                    if (index > 0) {
-                        QtideDivider(modifier = Modifier.padding(top = 14.dp))
-                    }
-                    ServiceAccordion(
-                        service = service,
-                        targets = activeTargets,
-                        account = state.accounts[service] ?: AccountUiState.SignedOut,
-                        pathKey = state.pathKey,
-                        host = lanHost,
-                        port = livePort,
-                        serverRunning = serverRunning,
-                        expanded = slug in openServices,
-                        onToggle = {
-                            if (slug in openServices) {
-                                openServices = openServices - slug
-                                openShareCodes = openShareCodes - slug
-                            } else {
-                                openServices = openServices + slug
-                            }
+                } else {
+                    ServiceCardGrid(
+                        items = connectedServices,
+                        modifier = Modifier.padding(top = 4.dp),
+                        wideCard = { service ->
+                            ServiceWideCard(
+                                title = service.brandName,
+                                glyph = BrandGlyph.of(service),
+                                account = state.accounts[service] ?: AccountUiState.SignedOut,
+                                verifying = service in state.verifying,
+                                onClick = { sheetSlug = service.slug },
+                            )
                         },
-                        shareCodeOpen = slug in openShareCodes,
-                        onToggleShareCode = {
-                            openShareCodes = if (slug in openShareCodes) {
-                                openShareCodes - slug
-                            } else {
-                                openShareCodes + slug
-                            }
+                        compactCard = { service ->
+                            ServiceCompactCard(
+                                title = service.brandName,
+                                glyph = BrandGlyph.of(service),
+                                account = state.accounts[service] ?: AccountUiState.SignedOut,
+                                verifying = service in state.verifying,
+                                onClick = { sheetSlug = service.slug },
+                            )
                         },
-                        onCopied = { viewModel.settings.connectionsOnboarded = true },
-                        onSignIn = { onSignIn(service) },
-                        copyAction = copyAction,
                     )
                 }
             }
 
-            StaggeredAppear(index = connectedServices.size + 1) {
+            StaggeredAppear(index = 1) {
                 QtideDivider(modifier = Modifier.padding(top = 14.dp))
                 ExpandableRow(
                     title = stringResource(R.string.connections_guide_title),
@@ -308,51 +291,130 @@ fun ConnectionsScreen(
                         modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
                     )
                 }
+                Spacer(Modifier.height(16.dp))
             }
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
+/**
+ * Top card of the Add-ons tab: the active target app, the target picker entry, the app
+ * switcher when several targets are selected and the "Open <app>" button.
+ */
 @Composable
-private fun TargetOpenButton(
-    target: TargetApp,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun TargetHeroCard(
+    selectedTargets: List<TargetApp>,
+    activeTarget: TargetApp?,
+    onSelectTarget: (TargetApp) -> Unit,
+    onChange: () -> Unit,
+    onOpen: (TargetApp) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val label = stringResource(
-        when (target) {
-            TargetApp.MOCHY -> R.string.target_open_mochy
-            TargetApp.BITCHORD -> R.string.target_open_bitchord
-            TargetApp.LASTWAVE -> R.string.target_open_lastwave
-        },
-    )
-    Row(
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(CircleShape)
-            .border(1.dp, scheme.outline, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    EmphasizedCard(
+        tone = EmphasizedTone.HERO,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BrandTile(glyph = BrandGlyph.of(target), size = 28.dp)
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = 16.sp,
-            color = scheme.onSurface,
-            maxLines = 1,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (activeTarget != null) {
+                BrandTile(glyph = BrandGlyph.of(activeTarget), size = 40.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.connections_target_section),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = activeTarget.label,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 25.sp,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = scheme.surfaceContainerHighest,
+                    contentColor = scheme.onSurfaceVariant,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_symbol_apps),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.connections_target_section),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextActionButton(
+                text = stringResource(R.string.connections_targets_change),
+                onClick = onChange,
+            )
+        }
+
+        if (selectedTargets.isEmpty()) {
+            Text(
+                text = stringResource(R.string.connections_targets_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        } else {
+            if (selectedTargets.size > 1) {
+                PillSegmentedControl(
+                    options = selectedTargets.map { it.label },
+                    selectedIndex = selectedTargets.indexOf(activeTarget),
+                    onSelect = { index -> selectedTargets.getOrNull(index)?.let(onSelectTarget) },
+                )
+            }
+            activeTarget?.let { target ->
+                FullWidthButton(
+                    text = stringResource(openLabelRes(target)),
+                    onClick = { onOpen(target) },
+                    iconRes = BrandGlyph.of(target).iconRes,
+                )
+            }
+        }
     }
 }
 
+private fun openLabelRes(target: TargetApp): Int = when (target) {
+    TargetApp.MOCHY -> R.string.target_open_mochy
+    TargetApp.BITCHORD -> R.string.target_open_bitchord
+    TargetApp.LASTWAVE -> R.string.target_open_lastwave
+}
+
+/**
+ * Bottom sheet with the copyable link boxes of one service for the chosen target app. Keeps
+ * the link cards full width so the URLs stay readable; BitChord shows its share code in an
+ * expandable strip inside the sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ServiceAccordion(
+private fun ServiceLinksSheet(
     service: Service,
     targets: List<TargetApp>,
     account: AccountUiState,
@@ -360,22 +422,12 @@ private fun ServiceAccordion(
     host: String,
     port: Int,
     serverRunning: Boolean,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    shareCodeOpen: Boolean,
-    onToggleShareCode: () -> Unit,
+    copyAction: CopyAction,
     onCopied: () -> Unit,
     onSignIn: () -> Unit,
-    copyAction: CopyAction,
+    onDismiss: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val angle by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(220),
-        label = "serviceChevron",
-    )
-    val expandedState = stringResource(R.string.expandable_state_expanded)
-    val collapsedState = stringResource(R.string.expandable_state_collapsed)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val connected = account is AccountUiState.SignedIn || account is AccountUiState.Checking
     val links = remember(pathKey, service, host, port) {
         LinkFactory.serviceLinks(pathKey, service, port = port, host = host)
@@ -383,61 +435,55 @@ private fun ServiceAccordion(
     val linkCopiedMsg = stringResource(R.string.connections_link_copied, service.brandName)
     val shareCopiedMsg = stringResource(R.string.connections_share_code_copied, service.brandName)
     val shareLabel = stringResource(R.string.connections_bit_chord_code)
+    var shareCodeOpen by remember(service) { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 56.dp)
-                .semantics { stateDescription = if (expanded) expandedState else collapsedState }
-                .clickable(role = Role.Button, onClick = onToggle)
-                .padding(horizontal = 4.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            BrandTile(glyph = BrandGlyph.of(service), size = 40.dp)
-            Text(
-                text = service.brandName,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            StatusPill(
-                text = accountStatusLabel(account),
-                tone = accountTone(account),
-                loading = account is AccountUiState.Checking,
-                small = true,
-            )
-            Icon(
-                painter = painterResource(R.drawable.ic_symbol_keyboard_arrow_down),
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(22.dp)
-                    .rotate(angle),
-            )
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-            exit = shrinkVertically(tween(200)) + fadeOut(tween(160)),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                when {
-                    !connected -> UnconnectedServiceBody(service = service, onSignIn = onSignIn)
-                    !serverRunning -> ServerStoppedRow()
-                    targets.isEmpty() -> ServiceBodyNote(text = stringResource(R.string.connections_targets_empty))
-                    else -> targets.forEach { target ->
+                BrandTile(glyph = BrandGlyph.of(service), size = 42.dp)
+                Text(
+                    text = service.brandName,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 25.sp,
+                    ),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                StatusPill(
+                    text = accountStatusLabel(account),
+                    tone = accountTone(account),
+                    loading = account is AccountUiState.Checking,
+                    small = true,
+                )
+            }
+            when {
+                !connected -> UnconnectedServiceBody(service = service, onSignIn = onSignIn)
+                !serverRunning -> ServerStoppedRow()
+                targets.isEmpty() -> ServiceBodyNote(text = stringResource(R.string.connections_targets_empty))
+                else -> {
+                    Text(
+                        text = stringResource(R.string.connections_sheet_hint, targets.first().label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    targets.forEach { target ->
                         val link = when (target) {
                             TargetApp.MOCHY -> links.mochy
                             TargetApp.BITCHORD -> links.bitchord
@@ -456,7 +502,7 @@ private fun ServiceAccordion(
                                 linkOnClickLabel = copyLinkLabel,
                                 shareOnClickLabel = stringResource(R.string.connections_copy_share_code),
                                 expanded = shareCodeOpen,
-                                onToggle = onToggleShareCode,
+                                onToggle = { shareCodeOpen = !shareCodeOpen },
                                 onCopyLink = copyLink,
                                 onCopyShare = {
                                     copyAction.copyWithMessage(links.shareCode, shareCopiedMsg)
@@ -486,7 +532,7 @@ private fun UnconnectedServiceBody(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -511,7 +557,7 @@ private fun ServerStoppedRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
+            .padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -542,7 +588,7 @@ private fun ServiceBodyNote(text: String) {
             lineHeight = 18.sp,
         ),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
     )
 }
 

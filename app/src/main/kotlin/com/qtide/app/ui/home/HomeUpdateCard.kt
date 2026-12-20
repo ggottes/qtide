@@ -9,6 +9,7 @@ data class HomeUpdateCardModel(
     val version: String,
     val bytesRead: Long = 0L,
     val totalBytes: Long = 0L,
+    val sizeBytes: Long = 0L,
 )
 
 /**
@@ -24,17 +25,30 @@ object HomeUpdateCards {
     fun model(state: UpdateState, dismissedVersion: String?): HomeUpdateCardModel? = when (state) {
         is UpdateState.Available ->
             if (dismissedVersion == state.info.version) null
-            else HomeUpdateCardModel(HomeUpdateKind.AVAILABLE, state.info.version)
+            else HomeUpdateCardModel(
+                HomeUpdateKind.AVAILABLE,
+                state.info.version,
+                sizeBytes = state.info.apk?.size ?: 0L,
+            )
         is UpdateState.Downloading -> HomeUpdateCardModel(
             HomeUpdateKind.DOWNLOADING,
             state.info.version,
             state.bytesRead,
             state.totalBytes,
+            sizeBytes = state.info.apk?.size ?: 0L,
         )
-        is UpdateState.Downloaded -> HomeUpdateCardModel(HomeUpdateKind.DOWNLOADED, state.info.version)
+        is UpdateState.Downloaded -> HomeUpdateCardModel(
+            HomeUpdateKind.DOWNLOADED,
+            state.info.version,
+            sizeBytes = state.info.apk?.size ?: 0L,
+        )
         is UpdateState.DownloadFailed ->
             if (dismissedVersion == state.info.version) null
-            else HomeUpdateCardModel(HomeUpdateKind.FAILED, state.info.version)
+            else HomeUpdateCardModel(
+                HomeUpdateKind.FAILED,
+                state.info.version,
+                sizeBytes = state.info.apk?.size ?: 0L,
+            )
         else -> null
     }
 
