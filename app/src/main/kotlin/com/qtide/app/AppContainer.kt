@@ -7,11 +7,13 @@ import com.qtide.app.data.AppLog
 import com.qtide.app.data.SecretNames
 import com.qtide.app.data.SecretStore
 import com.qtide.app.data.SettingsStore
+import com.qtide.app.server.ChaquopyAmazonEngine
 import com.qtide.app.server.ChaquopyAppleEngine
 import com.qtide.core.model.SecretSource
 import com.qtide.core.model.Service
 import com.qtide.app.update.UpdateManager
 import com.qtide.core.server.ServerStats
+import com.qtide.core.sources.amazon.AmazonEngine
 import com.qtide.core.sources.apple.AppleEngine
 import java.io.File
 
@@ -45,6 +47,15 @@ class AppContainer(context: Context) {
     val appleStateDir: File = File(app.filesDir, "apple_state")
     val appleEngine: AppleEngine by lazy {
         ChaquopyAppleEngine(app, appleStateDir) { message -> log.warn("apple", message) }
+    }
+
+    /**
+     * Embedded Amazon Music runtime (Chaquopy): OAuth device registration, catalogue
+     * search, DASH selection, Widevine L3 licensing and CENC decrypt/remux. Credentials are
+     * not kept by the engine; they live in the encrypted [SecretStore].
+     */
+    val amazonEngine: AmazonEngine by lazy {
+        ChaquopyAmazonEngine(app) { message -> log.warn("amazon", message) }
     }
 
     /** Session-scoped server counters (uptime, requests, bytes sent, last request). */
@@ -86,6 +97,10 @@ class AppContainer(context: Context) {
                 // while keeping the local device identity so a new slot is not consumed.
                 clearAppleSession()
             }
+            Service.AMAZON -> {
+                secrets.remove(SecretNames.AMAZON_CREDENTIALS)
+                clearAmazonSession()
+            }
         }
         settings.clearAccount(service)
         accountHealth.clear(service)
@@ -99,6 +114,11 @@ class AppContainer(context: Context) {
      */
     fun clearAppleSession() {
         runCatching { appleEngine.signOut() }
+    }
+
+    /** Drops the in-process Amazon sessions, pending sign-in state and cached manifests. */
+    fun clearAmazonSession() {
+        runCatching { amazonEngine.signOut() }
     }
 
     fun audioCacheBytes(): Long {

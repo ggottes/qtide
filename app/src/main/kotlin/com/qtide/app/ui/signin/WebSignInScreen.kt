@@ -221,7 +221,7 @@ fun QobuzWebSignInScreen(
 /** Shared browser frame of phones 5–6: intro, locked URL pill, progress, WebView and overlays. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BrowserSignInFrame(
+internal fun BrowserSignInFrame(
     title: String,
     intro: String,
     urlPill: String,

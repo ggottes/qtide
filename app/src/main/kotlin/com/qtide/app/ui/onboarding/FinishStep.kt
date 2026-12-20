@@ -17,17 +17,19 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.qtide.app.AppContainer
 import com.qtide.app.R
 import com.qtide.app.data.OnboardingStep
-import com.qtide.app.data.SettingsStore
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.components.EmphasizedCard
 import com.qtide.app.ui.components.EmphasizedTone
@@ -167,7 +169,9 @@ private fun FinishServerCard(ui: OnboardingUi) {
     val running = finish is OnboardingFinish.Done || server is ServerState.Running
     val waiting = !running &&
         (finish is OnboardingFinish.Waiting || (finish is OnboardingFinish.Idle && server is ServerState.Starting))
-    val port = (server as? ServerState.Running)?.port ?: SettingsStore.DEFAULT_PORT
+    val context = LocalContext.current
+    val settings = remember { AppContainer.from(context).settings }
+    val port = (server as? ServerState.Running)?.port ?: settings.port
 
     val tone = when {
         waiting -> EmphasizedTone.HERO

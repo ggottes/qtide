@@ -114,7 +114,11 @@ class LocalServerService : Service() {
             pathKey = pathKey,
             port = port,
             registry = ServiceRegistry(
-                ServiceRegistry.productionBackends(container.secretSource, appleEngine = container.appleEngine),
+                ServiceRegistry.productionBackends(
+                    container.secretSource,
+                    appleEngine = container.appleEngine,
+                    amazonEngine = container.amazonEngine,
+                ),
             ),
             cache = cache,
             requestLogger = { req, status, bytes, ms ->
@@ -149,7 +153,11 @@ class LocalServerService : Service() {
             p.start()
             protocol = p
             activeCache = cache
-            _state.value = ServerState.Running(port)
+            val actualPort = p.actualPort
+            if (actualPort != port) {
+                container.log.warn("service", "port $port is in use; server moved to $actualPort")
+            }
+            _state.value = ServerState.Running(actualPort)
             idleAutoStop.noteActivity()
             scheduleIdleCheck()
             updateNotification()

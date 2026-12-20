@@ -183,7 +183,8 @@ fun HomeScreen(
     val server = state.server
     val lanEnabled = remember(settingsRevision) { viewModel.settings.lanSharingEnabled }
     val lanIp = remember(settingsRevision, lanEnabled) { if (lanEnabled) LocalHosts.lanIpv4() else null }
-    val port = (server as? ServerState.Running)?.port ?: LinkFactory.DEFAULT_PORT
+    val configuredPort = remember(settingsRevision) { viewModel.settings.port }
+    val port = (server as? ServerState.Running)?.port ?: configuredPort
     val address = if (lanIp != null) "$lanIp:$port" else "127.0.0.1:$port"
     val lanNotice = when {
         !lanEnabled -> null

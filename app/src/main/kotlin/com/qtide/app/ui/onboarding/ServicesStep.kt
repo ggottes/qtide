@@ -40,6 +40,7 @@ internal fun shortServiceName(service: Service): String = stringResource(
         Service.QOBUZ -> R.string.service_short_qobuz
         Service.TIDAL -> R.string.service_short_tidal
         Service.APPLE -> R.string.service_short_apple
+        Service.AMAZON -> R.string.service_short_amazon
     },
 )
 
@@ -160,4 +161,5 @@ private fun serviceDescription(service: Service): Int = when (service) {
     Service.QOBUZ -> R.string.onboarding_service_qobuz_desc
     Service.TIDAL -> R.string.onboarding_service_tidal_desc
     Service.APPLE -> R.string.onboarding_service_apple_desc
+    Service.AMAZON -> R.string.onboarding_service_amazon_desc
 }

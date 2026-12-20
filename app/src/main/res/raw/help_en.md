@@ -1,8 +1,9 @@
 ## Server and connection
 
 ### "Port 8765 is in use by another app"
-- Another app is holding port 8765. Close that app (or restart the phone) and start the server again in Qtide.
-- The port cannot be changed; Mochy, BitChord and LastWave links are tied to this port.
+- If the configured port (default 8765) is already taken, Qtide moves to the next free port automatically (`8766`, `8767`, …, up to 16 tries). Home, the notification, the **Add-ons** links and Diagnostics show the port that was really bound; copy the links again from **Add-ons**.
+- **PortBusy** only appears when all of those ports are taken too. Close the app holding them (or restart the phone) and start the server again in Qtide.
+- To prefer another port, set **Settings → Server → Advanced → Server port** (1024–65535). Saving restarts a running server; links already saved in Mochy, BitChord or LastWave must be copied again with the new port.
 
 ### Server keeps stopping
 - Tap **Start server** on Home. The notification should show "Qtide is running".
@@ -44,6 +45,19 @@
 - Tap **Get new code**. Enter the code at `link.tidal.com` in your browser and approve it; Qtide checks for approval itself. The code must be used within a few minutes.
 - Alternative: paste a refresh token under **Other methods**.
 
+### Amazon Music sign-in fails / the login page does not finish
+- On **Services → Amazon Music → Sign in**, pick the marketplace (country) your Amazon Music account uses, then **Continue with Amazon**. Amazon's own login page opens in the in-app browser; Qtide never sees your password.
+- Finish the Amazon sign-in and any verification step (OTP/2FA). When Amazon returns to its `/ap/maplanding` page after the sign-in, the one-time code is captured automatically; if you land on the Amazon Music home page, tap back once or start the sign-in again.
+- The stored session is encrypted on the device (`amazon.credentials`) and only one Amazon account can be active at a time. **Sign out** deletes it.
+- Four "Could not sign in with Amazon" messages: a country/marketplace problem → choose another marketplace; an expired or rejected authorization → start again; a network error → check the internet connection; a storage error → free some space and try again.
+
+### Amazon Music playback or download fails
+- Amazon Music streams are Widevine L3 DASH streams. The license is exchanged on the device with the embedded L3 device blob; if Amazon's license server reports that the device is blocked or the limit is reached, remove an old device in your Amazon Music account and sign in again. A revoked L3 blob needs an app update (see **Help → About** for the version).
+- **Lossless** asks for UHD/HD FLAC, **High** maps to SD and **Data saver** maps to LD; an Atmos request asks for `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC or 360 Reality Audio) and falls back to stereo when the track or your plan has no spatial version. The delivered codec, mode and label are the real ones.
+- Downloads and streams are single native files: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4` (360 Reality Audio), `.m4a` (AAC fallback). Playback uses a playable MP4 wrapper (`.m4a`, `audio/mp4`).
+- Amazon Music links use `/amazon` (`.../<K>/amazon`, `.../<K>/bc/amazon`, `.../<K>/lw/amazon`) and need a 64-bit device (`arm64-v8a` or `x86_64`).
+- Amazon Music has no Diagnostics row; use **Verify account** on its service page and check **Recent errors**.
+
 ### Account is not "Connected" / "Sign-in required again"
 - On the service page choose **Sign in** again, or **Sign out** and repeat the sign-in.
 - Run **Verify account** on the service page; check **Diagnostics** for the service tests and the **Recent errors** section (it contains no secrets).
@@ -52,7 +66,7 @@
 
 ### Mochy does not connect
 - Mochy → **Settings → Security & privacy → Allow HTTP** must be on.
-- In Qtide's **Add-ons** tab select **Mochy** and copy the link: `http://127.0.0.1:8765/<K>/deezer` (also `/qobuz`, `/tidal` and `/apple`). With LAN sharing on, the LAN address shown on Home works the same way.
+- In Qtide's **Add-ons** tab select **Mochy** and copy the link: `http://127.0.0.1:8765/<K>/deezer` (also `/qobuz`, `/tidal`, `/apple` and `/amazon`). With LAN sharing on, the LAN address shown on Home works the same way (and if the server moved to a fallback port, use the port shown in **Add-ons**).
 - Add it in Mochy → **Settings → Modules → Add a module**.
 
 ### BitChord does not connect
@@ -60,15 +74,15 @@
 - Add it in BitChord → **Settings → Sources → Add an addon**. The link does not work without `/bc`.
 
 ### LastWave does not connect
-- LastWave uses the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`, `tidal` and `apple`). Mochy and BitChord links will not work in LastWave.
+- LastWave uses the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`, `tidal`, `apple` and `amazon`). Mochy and BitChord links will not work in LastWave.
 - In the **Add-ons** tab select **LastWave** and copy the service link.
 - **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → paste the link.
 - **Desktop:** LastWave → **Settings → Sources → Add addon** → paste the link; turn on LAN sharing first and use the LAN address shown on Home.
 - LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is **Running** and copy the link again.
 
 ### Downloaded file has the wrong extension or format
-- Every cached file is served with its real extension and `Content-Type`: `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH becomes one native FLAC), `.eac3` for Tidal and LastWave-download Apple Dolby Atmos, `.alac` for LastWave-download Apple ALAC, `.m4a` for AAC / Apple playback, `.mp3` for MP3.
-- Apple Music playback and BitChord/Mochy downloads get the seekable MP4/fMP4 `.m4a` wrapper; only an explicit LastWave download (`X-LW-Intent: download` or `LastWave-Downloader` user agent) gets native `.eac3` / `.alac`.
+- Every cached file is served with its real extension and `Content-Type`: `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH becomes one native FLAC) and for Amazon Music UHD/HD FLAC, `.eac3` for Tidal, Amazon Music and LastWave-download Apple Dolby Atmos, `.ac4` for Amazon Music 360 Reality Audio, `.alac` for LastWave-download Apple ALAC, `.m4a` for AAC / Apple and Amazon playback, `.mp3` for MP3.
+- Apple Music playback and BitChord/Mochy downloads get the seekable MP4/fMP4 `.m4a` wrapper; only an explicit LastWave download (`X-LW-Intent: download` or `LastWave-Downloader` user agent) gets native `.eac3` / `.alac`. Amazon Music playback gets a playable MP4 wrapper (`.m4a`, `audio/mp4`); downloads get the native file.
 - If Deezer grants MP3 instead of FLAC, the file is labelled and saved as `.mp3`, never as a broken `.flac`.
 
 ### Quality stays low / "Upgrading quality" disappears without an upgrade

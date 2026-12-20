@@ -14,6 +14,9 @@ fun interface SecretSource {
         const val QOBUZ_APP_PAIR = "qobuz.appPair"
         const val TIDAL_REFRESH_TOKEN = "tidal.refreshToken"
 
+        /** Amazon Music mobile-API credentials JSON blob (OAuth refresh token, device serial, region, tier). */
+        const val AMAZON_CREDENTIALS = "amazon.credentials"
+
         /** No credentials stored (signed out / tests). */
         val EMPTY: SecretSource = SecretSource { null }
 

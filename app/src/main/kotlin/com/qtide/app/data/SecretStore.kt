@@ -15,9 +15,16 @@ object SecretNames {
     const val QOBUZ_USER_TOKEN = SecretSource.QOBUZ_USER_TOKEN
     const val QOBUZ_APP_PAIR = SecretSource.QOBUZ_APP_PAIR
     const val TIDAL_REFRESH_TOKEN = SecretSource.TIDAL_REFRESH_TOKEN
+    const val AMAZON_CREDENTIALS = SecretSource.AMAZON_CREDENTIALS
 
     /** Every known secret name, in export order. */
-    val ALL: List<String> = listOf(DEEZER_ARL, QOBUZ_USER_TOKEN, QOBUZ_APP_PAIR, TIDAL_REFRESH_TOKEN)
+    val ALL: List<String> = listOf(
+        DEEZER_ARL,
+        QOBUZ_USER_TOKEN,
+        QOBUZ_APP_PAIR,
+        TIDAL_REFRESH_TOKEN,
+        AMAZON_CREDENTIALS,
+    )
 }
 
 /**

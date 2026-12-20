@@ -74,6 +74,43 @@ class QualityTest {
     }
 
     @Test
+    fun amazonAliases() {
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "lossless"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "UHD"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "hd"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "FLAC"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "atmos"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "hires"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, null))
+        assertEquals(Quality.HIGH, Quality.parse(Service.AMAZON, "high"))
+        assertEquals(Quality.HIGH, Quality.parse(Service.AMAZON, "SD"))
+        assertEquals(Quality.LOW, Quality.parse(Service.AMAZON, "low"))
+        assertEquals(Quality.LOW, Quality.parse(Service.AMAZON, "LD"))
+        assertEquals(Quality.LOW, Quality.parse(Service.AMAZON, "data saver"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "unknown"))
+        assertEquals(listOf(Quality.LOSSLESS, Quality.HIGH, Quality.LOW), Quality.optionsFor(Service.AMAZON))
+        assertEquals(Quality.LOSSLESS, Quality.defaultFor(Service.AMAZON))
+    }
+
+    @Test
+    fun audioFormatKnowsOpusAc4AndMpegH() {
+        assertEquals("opus", AudioFormat.codecKey("opus"))
+        assertEquals("audio/ogg", AudioFormat.mimeFor("opus"))
+        assertEquals("ogg", AudioFormat.containerFor("opus"))
+        assertEquals("ac4", AudioFormat.codecKey("ac-4"))
+        assertEquals("ac4", AudioFormat.codecKey("ac4"))
+        assertEquals("audio/ac4", AudioFormat.mimeFor("ac4"))
+        assertEquals("ac4", AudioFormat.containerFor("ac4"))
+        assertEquals("aac", AudioFormat.codecKey("mha1"))
+        assertEquals("aac", AudioFormat.codecKey("mhm1"))
+        assertEquals("eac3", AudioFormat.codecKey("eac3-joc"))
+        assertEquals("opus", AudioFormat.extensionFor("unknown", "audio/ogg"))
+        assertEquals("ac4", AudioFormat.extensionFor("unknown", "audio/ac4"))
+        assertEquals("audio/ac4", AudioFormat.mimeFor("unknown", "audio/ac4"))
+        assertEquals("aac", AudioFormat.codecKey("aac"))
+    }
+
+    @Test
     fun bitChordDownloadTiersMatchOptionValues() {
         // BitChord sends HIGH / LOW for High/Standard and Low/Saver downloads.
         assertEquals("high", Quality.parse(Service.DEEZER, "HIGH").value)

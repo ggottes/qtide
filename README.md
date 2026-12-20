@@ -7,10 +7,11 @@
 
 ### Your music accounts, bridged to the apps you already use
 
-Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal** and
-**Apple Music** accounts on your phone and serves them to **Mochy**, **BitChord** and
-**LastWave** through a local server on `127.0.0.1:8765` — loopback only by default, with
-optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
+Qtide is a standalone Android app that keeps your **Deezer**, **Qobuz**, **Tidal**,
+**Apple Music** and **Amazon Music** accounts on your phone and serves them to **Mochy**,
+**BitChord** and **LastWave** through a local server on `127.0.0.1:8765` — loopback only by
+default, with optional LAN sharing (`0.0.0.0`, Host-validated) from Settings. If port 8765
+is already taken, the server automatically moves to the next free port.
 
 [![Website](https://img.shields.io/badge/Website-ggottes.github.io%2Fqtide-0A0A0A?style=for-the-badge&labelColor=3D3D3D)](https://ggottes.github.io/qtide/)
 [![License](https://img.shields.io/badge/license-AGPLv3-0A0A0A?style=for-the-badge&labelColor=0A0A0A)](LICENSE)
@@ -38,8 +39,10 @@ optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
 <img src="docs/assets/services/tidal.svg" alt="Tidal" width="48" height="48">
 &nbsp;&nbsp;&nbsp;&nbsp;
 <img src="docs/assets/services/apple.svg" alt="Apple Music" width="48" height="48">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/services/amazon.svg" alt="Amazon Music" width="48" height="48">
 
-<sub><b>Deezer</b> &nbsp;·&nbsp; <b>Qobuz</b> &nbsp;·&nbsp; <b>Tidal</b> &nbsp;·&nbsp; <b>Apple Music</b></sub>
+<sub><b>Deezer</b> &nbsp;·&nbsp; <b>Qobuz</b> &nbsp;·&nbsp; <b>Tidal</b> &nbsp;·&nbsp; <b>Apple Music</b> &nbsp;·&nbsp; <b>Amazon Music</b></sub>
 
 </div>
 
@@ -47,10 +50,10 @@ optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
 
 > [!IMPORTANT]
 > Qtide is an independent project and is not affiliated with, endorsed by or supported by Mochy,
-> BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music. Qtide does not host or provide any
-> content; it only bridges the streams of the services you are signed in to with your own
-> accounts to apps running on your own device. Complying with the terms of service of your
-> accounts is your responsibility.
+> BitChord, LastWave, Deezer, Qobuz, Tidal, Apple Music or Amazon Music. Qtide does not host or
+> provide any content; it only bridges the streams of the services you are signed in to with
+> your own accounts to apps running on your own device. Complying with the terms of service of
+> your accounts is your responsibility.
 
 ---
 
@@ -80,6 +83,11 @@ optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
   requests, with LAN sharing on or off. **Settings → Server → Idle auto-stop → Stop server
   when idle** offers 5 / 10 / 15 / 30 / 60 minutes or **Never**. Active requests, transfers,
   downloads and the wake lock keep it running, and any new request resets the timer.
+- **Port fallback and server port** — if the configured port (default `8765`) is already in
+  use, the server automatically tries the next free ports (`8766`, `8767`, …) instead of
+  stopping; the notification, Home, Add-ons links and Diagnostics show the port that was
+  really bound. **Settings → Server → Advanced → Server port** changes the preferred port
+  (1024–65535) and restarts the server when it is running.
 - **One link per service, per app** — Mochy, BitChord and LastWave each get the link format
   they expect, with the same accounts and quality ladder behind them.
 - **Private path key** — endpoints live under a random 32-character `pathKey` generated on
@@ -91,11 +99,12 @@ optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
     <td width="50%" valign="top">
 
 #### Services & playback
-- **Bring your own accounts** — connect any combination of Deezer, Qobuz, Tidal and Apple
-  Music; each service is optional.
+- **Bring your own accounts** — connect any combination of Deezer, Qobuz, Tidal, Apple Music
+  and Amazon Music; each service is optional.
 - **Full quality ladder** — FLAC/Hi-Res where your account and the track allow it, AAC/MP3
   fallbacks otherwise; Tidal Dolby Atmos and Hi-Res, Qobuz up to 24-bit, Deezer HiFi FLAC,
-  Apple Music Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3).
+  Apple Music Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3), Amazon Music UHD/HD FLAC and
+  Dolby Atmos (E-AC-3 JOC / 360 Reality Audio).
 - **Search, stream and seek** — HTTP Range support for seeking, cached audio to replay without
   re-downloading, and downloads for every service (with on-the-fly Deezer decryption).
 - **Explicit / clean editions** — search results keep both editions; **Settings → General →
@@ -114,8 +123,9 @@ optional LAN sharing (`0.0.0.0`, Host-validated) from Settings.
     <td width="50%" valign="top">
 
 #### Accounts & security
-- **Encrypted secrets** — ARL, Qobuz user token and Tidal tokens are stored with AES-GCM using
-  a key held by Android Keystore; passwords are never stored. The Apple Music session (Hiro)
+- **Encrypted secrets** — ARL, Qobuz user token, Tidal tokens and Amazon Music OAuth session
+  credentials are stored with AES-GCM using a key held by Android Keystore; passwords are
+  never stored. The Apple Music session (Hiro)
   lives in the app-private `filesDir/apple_state/` directory, excluded from backups; sign-out
   clears the session and tokens but keeps the local device identity so the next sign-in reuses
   the same Apple device slot.
@@ -195,8 +205,8 @@ Full step-by-step instructions, including sign-in help for each service:
 ### Requirements
 
 - Android 8.0 (API 26) or newer on a **64-bit device** (`arm64-v8a` or `x86_64`; the embedded
-  Python 3.13 runtime for Apple Music no longer ships 32-bit ABIs)
-- At least one account on Deezer, Qobuz, Tidal or Apple Music
+  Python 3.13 runtime for Apple Music and Amazon Music no longer ships 32-bit ABIs)
+- At least one account on Deezer, Qobuz, Tidal, Apple Music or Amazon Music
 - **Mochy:** Settings → Security & privacy → **Allow HTTP** enabled
 - **BitChord** or **LastWave** installed if you want to connect them (any combination works)
 - **Optional LAN sharing:** another device on the same Wi-Fi/Ethernet network running desktop
@@ -216,7 +226,7 @@ Full step-by-step instructions, including sign-in help for each service:
 | **BitChord** | `http://127.0.0.1:8765/<K>/bc/<service>` (+ share code) | BitChord → Settings → Sources → Add an addon |
 | **LastWave** | `http://127.0.0.1:8765/<K>/lw/<service>` | Android: Provider Modules → Addon URL → Test connection · Desktop: Settings → Sources → Add addon |
 
-`<service>` is `deezer`, `qobuz`, `tidal` or `apple`; `<K>` is your local `pathKey`.
+`<service>` is `deezer`, `qobuz`, `tidal`, `apple` or `amazon`; `<K>` is your local `pathKey`.
 The `/health` endpoint needs no key and only reports that the server is running. The root
 page `http://<host>:8765/` (no key in its URL) is a small HTML page listing every Mochy,
 BitChord and LastWave link plus the BitChord share codes, built from the address you opened
@@ -235,6 +245,7 @@ or LastWave on the same network.
 | **Qobuz** | In-app browser sign-in (qobuz.com); under **Other methods** user token or app id:secret | FLAC 16/44.1, up to 24-bit on Studio accounts |
 | **Tidal** | Device code (link.tidal.com); under **Other methods** refresh token | FLAC/Hi-Res, Dolby Atmos via DASH, AAC fallback |
 | **Apple Music** | In-app Apple ID sign-in (e-mail + password + 6-digit 2FA code) | Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3) on the Hi-Res tier, AAC fallback |
+| **Amazon Music** | Amazon mobile API OAuth: pick your marketplace, sign in on Amazon's own page in the in-app browser | UHD/HD FLAC (Lossless), Dolby Atmos (E-AC-3 JOC) / 360 Reality Audio, SD and LD fallbacks |
 
 ### Quality options and served formats
 
@@ -250,6 +261,7 @@ FLAC.
 | **Qobuz** | Hi-Res (`hires`), Lossless (`lossless`) | `hi_res`, `lossless` | FLAC 16/44.1 or Hi-Res 24-bit (`.flac`, header verified); other tiers fall back to lossless |
 | **Tidal** | Hi-Res (`hires`), Lossless (`lossless`), High (`high`), Data saver (`low`) | `atmos`, `hi_res`, `lossless`, `high` | Hi-Res DASH FLAC remuxed to native `.flac` (`fLaC` + STREAMINFO + frames); Dolby Atmos `hi_res` + Atmos request as native `.eac3`; CD FLAC as `.flac`; High AAC 320 / Data saver AAC 96 |
 | **Apple Music** | Hi-Res (`hires`), Lossless (`lossless`), High (`high`) | `atmos`, `hi_res`, `lossless`, `high` | Playback: playable MP4/fMP4 `.m4a` (`audio/mp4`, ALAC or E-AC-3 inside MP4, separate `:play` / `:atmos-play` cache entry) so players can seek; Lossless ALAC 16-bit, High AAC 256; Atmos only on Hi-Res when the track has it |
+| **Amazon Music** | Lossless (`lossless`), High (`high`), Data saver (`low`) | `atmos`, `lossless`, `high`, `low` | `lossless`: UHD/HD FLAC (`.flac`) where the account and track have it; `high`: SD, `low`: LD; `atmos` (or an Atmos hint) requests `SPATIAL_ATMOS`: E-AC-3 JOC (`.eac3`) or 360 Reality Audio, reported with its real codec/mode, otherwise honest stereo fallback |
 
 ### Native downloads
 
@@ -266,6 +278,11 @@ file with the right suffix.
   single-file formats: `.eac3` (`audio/eac3`) for Dolby Atmos and `.alac` (`audio/mp4`) for
   ALAC. Downloads never use a 30-second preview: a preview URL or preview-only response fails
   the job with `preview`.
+- **Amazon Music:** downloads and streams are decrypted from the Widevine L3 DASH stream
+  (CENC AES-CTR) and remuxed on the phone to a single native file: `.flac` for UHD/HD FLAC,
+  `.eac3` for Dolby Atmos (E-AC-3 JOC), `.ac4` for 360 Reality Audio, `.m4a` for AAC
+  fallbacks; playback requests get a playable MP4 wrapper (separate `:play` /
+  `:atmos-play` cache entries). The delivered codec, mode and label are the real ones.
 - **Explicit / clean versions:** both editions are returned by search; the preferred one is
   listed first per **Settings → General → Explicit / clean versions** and both stay available
   for playback and download.
@@ -286,8 +303,9 @@ file with the right suffix.
 
 </div>
 
-- **On-device only.** All account data and session keys stay on the phone: Deezer, Qobuz and
-  Tidal secrets in encrypted storage, the Apple Music session in app-private storage. The server
+- **On-device only.** All account data and session keys stay on the phone: Deezer, Qobuz,
+  Tidal and Amazon Music secrets in encrypted storage, the Apple Music session in app-private
+  storage. The server
   binds to `127.0.0.1` and rejects any other `Host` header unless **LAN sharing** is enabled; in
   that mode it binds `0.0.0.0` and accepts only loopback names and this device's own LAN IPv4
   address (DNS rebinding protection stays on), and Home shows a warning that the links page and
@@ -300,11 +318,13 @@ file with the right suffix.
 - **Strict transport.** Qtide's own outbound traffic uses HTTPS; cleartext HTTP is used only for
   loopback (`127.0.0.1` / `localhost`). When LAN sharing is on, the local server answers cleartext
   HTTP on the phone's LAN address just like the loopback link does.
-- **Safe sign-in.** Sign-in screens block screenshots and recordings; Deezer and Qobuz sign-in
-  open the services' own login pages in a locked-down in-app browser (only `deezer.com` /
-  `qobuz.com` over HTTPS; file access is off and cookies are cleared when you leave). Apple
-  Music signs in in-app with your Apple ID e-mail, password and (when Apple asks) 6-digit code
-  through the embedded Hiro runtime; the password and code are never stored or logged.
+- **Safe sign-in.** Sign-in screens block screenshots and recordings; Deezer, Qobuz and
+  Amazon Music sign-in open the services' own login pages in a locked-down in-app browser
+  (only `deezer.com` / `qobuz.com` / Amazon hosts over HTTPS; file access is off and cookies
+  are cleared when you leave). Apple Music signs in in-app with your Apple ID e-mail, password
+  and (when Apple asks) 6-digit code through the embedded Hiro runtime; the password and code
+  are never stored or logged. Amazon Music's password is only typed on Amazon's page and is
+  never seen by Qtide.
 
 Read the full [Privacy and Security Note](https://ggottes.github.io/qtide/privacy.html).
 
@@ -443,19 +463,19 @@ issues, logs or commits.
 
 - **No affiliation.** Qtide is an independent, community-made project. It is not affiliated
   with, endorsed by, sponsored by or supported by **Mochy**, **BitChord**, **LastWave**,
-  **Deezer**, **Qobuz**, **Tidal**, **Apple Music** or any of their parent companies or
-  affiliates. Any live build, mirror or fork published by someone else is not associated with
-  this repository.
+  **Deezer**, **Qobuz**, **Tidal**, **Apple Music**, **Amazon Music** or any of their parent
+  companies or affiliates. Any live build, mirror or fork published by someone else is not
+  associated with this repository.
 - **No media hosting.** This repository does not contain, host, upload or distribute any
   copyrighted music, audio files, account credentials or streams. Qtide is not a content
   source: it only talks to the service APIs you are signed in to, using your own account, and
   passes the resulting audio to apps running on your own device.
 - **Your accounts, your responsibility.** You need your own active accounts and subscriptions
-  with Deezer, Qobuz, Tidal or Apple Music; available quality, features and limits depend on
+  with Deezer, Qobuz, Tidal, Apple Music or Amazon Music; available quality, features and limits depend on
   your plan and region. You are solely responsible for keeping your credentials private and for
   using Qtide only with accounts you are entitled to use.
-- **Terms of service and copyright.** Your use of Deezer, Qobuz, Tidal, Apple Music, Mochy,
-  BitChord and LastWave is governed by their own terms of service and privacy policies.
+- **Terms of service and copyright.** Your use of Deezer, Qobuz, Tidal, Apple Music, Amazon
+  Music, Mochy, BitChord and LastWave is governed by their own terms of service and privacy policies.
   Depending on your country, downloading, caching or converting audio may be restricted or
   illegal. Use Qtide only for content you are legally entitled to access, and respect the
   rights of artists, authors and rights holders.
@@ -467,9 +487,11 @@ issues, logs or commits.
   content you have not paid for; it is not a tool for mass downloading or redistribution of
   catalogues. Feature availability follows what your own account can legitimately access.
 - **Third-party trademarks and components.** Names and logos of Mochy, BitChord, LastWave,
-  Deezer, Qobuz, Tidal and Apple Music are the property of their respective owners and are used
-  only to identify the supported apps and services. Apple Music support embeds Hiro
-  (AGPL-3.0-only) and Kotone (MIT) unmodified; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+  Deezer, Qobuz, Tidal, Apple Music and Amazon Music are the property of their respective
+  owners and are used only to identify the supported apps and services. Apple Music support
+  embeds Hiro (AGPL-3.0-only) and Kotone (MIT) unmodified; Amazon Music support decrypts the
+  service's own Widevine L3 stream on-device for your signed-in account. See
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **No warranty and limitation of liability.** Qtide is provided **"as is"**, without warranty
   of any kind, express or implied, to the extent permitted by law (see the AGPLv3). The authors
   and contributors are not liable for any misuse, data loss, account restrictions, service

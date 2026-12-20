@@ -1,8 +1,9 @@
 ## Sunucu ve bağlantı
 
 ### "8765 portu başka bir uygulama tarafından kullanılıyor"
-- 8765 portunu başka bir uygulama tutuyor. O uygulamayı kapat (ya da telefonu yeniden başlat) ve sunucuyu Qtide'da yeniden başlat.
-- Port değiştirilemez; Mochy, BitChord ve LastWave bağlantıları bu porta bağlıdır.
+- Ayarı yapılan port (varsayılan 8765) doluysa Qtide sonraki boş porta otomatik geçer (`8766`, `8767`, … en fazla 16 deneme). Ana Sayfa, bildirim, **Eklentiler** bağlantıları ve Tanılama gerçekten bağlanan portu gösterir; bağlantıları **Eklentiler** sekmesinden yeniden kopyala.
+- **PortBusy** yalnızca o portların hepsi de doluysa görünür. Onları tutan uygulamayı kapat (ya da telefonu yeniden başlat) ve sunucuyu Qtide'da yeniden başlat.
+- Başka bir port tercih etmek için **Ayarlar → Sunucu → Gelişmiş → Sunucu portu** (1024–65535) ayarla. Kaydetmek çalışan sunucuyu yeniden başlatır; Mochy, BitChord veya LastWave'de önceden kayıtlı bağlantılar yeni portla yeniden kopyalanmalıdır.
 
 ### Sunucu sürekli duruyor
 - Ana Sayfa'da **Sunucuyu başlat**'a dokun. Bildirimde "Qtide çalışıyor" yazmalı.
@@ -44,6 +45,19 @@
 - **Yeni kod al**'a dokun. Kodu tarayıcıda `link.tidal.com` adresine gir ve onayla; Qtide onayı kendisi kontrol eder. Kod birkaç dakika içinde kullanılmalıdır.
 - Alternatif: **Diğer yöntemler** altından bir yenileme token'ı yapıştır.
 
+### Amazon Music girişi başarısız / giriş sayfası tamamlanmıyor
+- **Servisler → Amazon Music → Giriş yap** ekranında Amazon Music hesabının kullandığı pazaryerini (ülkeyi) seç, sonra **Amazon ile devam et**'e dokun. Amazon'un kendi giriş sayfası uygulama içi tarayıcıda açılır; Qtide parolanı asla görmez.
+- Amazon girişini ve varsa doğrulama adımını (OTP/2FA) tamamla. Amazon girişten sonra `/ap/maplanding` sayfasına döndüğünde tek kullanımlık kod otomatik yakalanır; Amazon Music ana sayfasına düştüysen bir kez geri dön ya da girişi yeniden başlat.
+- Kaydedilen oturum cihazda şifreli tutulur (`amazon.credentials`) ve aynı anda yalnızca bir Amazon hesabı etkin olabilir. **Çıkış yap** bu kaydı siler.
+- Dört "Amazon ile giriş yapılamadı" mesajı: ülke/pazaryeri sorunu → başka bir pazaryeri seç; süresi dolmuş ya da reddedilmiş yetki → yeniden başlat; ağ hatası → internet bağlantısını kontrol et; depolama hatası → biraz yer açıp yeniden dene.
+
+### Amazon Music oynatma ya da indirme başarısız
+- Amazon Music akışları Widevine L3 DASH akışlarıdır. Lisans cihazda gömülü L3 cihaz bilgisiyle alınır; Amazon'un lisans sunucusu cihazın engellendiğini ya da sınıra ulaşıldığını bildirirse Amazon Music hesabından eski bir cihazı kaldır ve yeniden giriş yap. İptal edilen bir L3 bilgisi uygulama güncellemesi gerektirir (sürüm için **Yardım → Hakkında**).
+- **Lossless** UHD/HD FLAC ister, **High** SD'ye, **Veri tasarrufu** LD'ye karşılık gelir; Atmos isteği `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC ya da 360 Reality Audio) ister ve parçada ya da planında uzamsal sürüm yoksa stereoya düşer. Verilen codec, mod ve etiket gerçek olanlardır.
+- İndirmeler ve akışlar tek bir yerel dosyadır: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4` (360 Reality Audio), `.m4a` (AAC yedeği). Oynatma çalınabilir bir MP4 zarfı (`.m4a`, `audio/mp4`) kullanır.
+- Amazon Music bağlantıları `/amazon` kullanır (`.../<K>/amazon`, `.../<K>/bc/amazon`, `.../<K>/lw/amazon`) ve 64-bit cihaz (`arm64-v8a` ya da `x86_64`) gerektirir.
+- Amazon Music'in Tanılama satırı yoktur; servis sayfasında **Hesabı doğrula**'yı çalıştır ve **Son hatalar**'a bak.
+
 ### Hesap "Bağlı" görünmüyor / "Yeniden giriş gerekli"
 - Servis sayfasında yeniden **Giriş yap**'ı seç ya da **Çıkış yap**'ıp girişi yinele.
 - Servis sayfasında **Hesabı doğrula**'yı çalıştır; **Tanılama**'dan ilgili servis testlerini ve **Son hatalar** bölümünü kontrol et (gizli bilgi içermez).
@@ -52,7 +66,7 @@
 
 ### Mochy bağlanmıyor
 - Mochy → **Settings → Security & privacy → Allow HTTP** açık olmalı.
-- Qtide'ın **Eklentiler** sekmesinde **Mochy**'yi seç ve bağlantıyı kopyala: `http://127.0.0.1:8765/<K>/deezer` (`/qobuz`, `/tidal` ve `/apple` için de aynı). LAN paylaşımı açıkken Ana Sayfa'da gösterilen LAN adresi de aynı şekilde çalışır.
+- Qtide'ın **Eklentiler** sekmesinde **Mochy**'yi seç ve bağlantıyı kopyala: `http://127.0.0.1:8765/<K>/deezer` (`/qobuz`, `/tidal`, `/apple` ve `/amazon` için de aynı). LAN paylaşımı açıkken Ana Sayfa'da gösterilen LAN adresi de aynı şekilde çalışır (sunucu yedek porta geçtiyse **Eklentiler**'de görünen portu kullan).
 - Mochy → **Settings → Modules → Add a module** bölümüne ekle.
 
 ### BitChord bağlanmıyor
@@ -60,15 +74,15 @@
 - BitChord → **Settings → Sources → Add an addon** bölümüne ekle. Bağlantı `/bc` olmadan çalışmaz.
 
 ### LastWave bağlanmıyor
-- LastWave `/lw/` önekini kullanır: `http://127.0.0.1:8765/<K>/lw/deezer` (`qobuz`, `tidal` ve `apple` için de aynı). Mochy ve BitChord bağlantıları LastWave'de çalışmaz.
+- LastWave `/lw/` önekini kullanır: `http://127.0.0.1:8765/<K>/lw/deezer` (`qobuz`, `tidal`, `apple` ve `amazon` için de aynı). Mochy ve BitChord bağlantıları LastWave'de çalışmaz.
 - **Eklentiler** sekmesinde **LastWave**'i seç ve servis bağlantısını kopyala.
 - **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → bağlantıyı yapıştır.
 - **Masaüstü:** LastWave → **Settings → Sources → Add addon** → bağlantıyı yapıştır; önce LAN paylaşımını aç ve Ana Sayfa'da gösterilen LAN adresini kullan.
 - LastWave loopback HTTP kabul eder; bağlantı yine de olmuyorsa Qtide sunucusunun **Çalışıyor** olduğunu kontrol et ve bağlantıyı yeniden kopyala.
 
 ### İndirilen dosyanın uzantısı ya da biçimi yanlış
-- Önbellekteki her dosya gerçek uzantısı ve `Content-Type` değeriyle sunulur: Deezer/Qobuz/Tidal FLAC ve Hi-Res için `.flac` (Tidal DASH tek native FLAC olur), Tidal ve LastWave indirmelerindeki Apple Dolby Atmos için `.eac3`, LastWave indirmelerindeki Apple ALAC için `.alac`, AAC / Apple oynatma için `.m4a`, MP3 için `.mp3`.
-- Apple Music oynatma ve BitChord/Mochy indirmeleri aranabilir MP4/fMP4 `.m4a` zarfını alır; yalnızca açık LastWave indirmesi (`X-LW-Intent: download` veya `LastWave-Downloader` user agent) native `.eac3` / `.alac` alır.
+- Önbellekteki her dosya gerçek uzantısı ve `Content-Type` değeriyle sunulur: Deezer/Qobuz/Tidal FLAC ve Hi-Res için `.flac` (Tidal DASH tek native FLAC olur) ve Amazon Music UHD/HD FLAC için `.flac`, Tidal, Amazon Music ve LastWave indirmelerindeki Apple Dolby Atmos için `.eac3`, Amazon Music 360 Reality Audio için `.ac4`, LastWave indirmelerindeki Apple ALAC için `.alac`, AAC / Apple ve Amazon oynatma için `.m4a`, MP3 için `.mp3`.
+- Apple Music oynatma ve BitChord/Mochy indirmeleri aranabilir MP4/fMP4 `.m4a` zarfını alır; yalnızca açık LastWave indirmesi (`X-LW-Intent: download` veya `LastWave-Downloader` user agent) native `.eac3` / `.alac` alır. Amazon Music oynatma çalınabilir bir MP4 zarfı (`.m4a`, `audio/mp4`) alır; indirmeler yerel dosyayı alır.
 - Deezer FLAC yerine MP3 verirse dosya `.mp3` olarak etiketlenir ve kaydedilir, bozuk `.flac` olarak asla.
 
 ### Kalite düşük kalıyor / "Kalite yükseltiliyor" yükseltmeden kayboluyor

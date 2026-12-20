@@ -48,8 +48,13 @@ class SettingsStore(context: Context) {
         return key
     }
 
-    /** Port is fixed in v1; changing it would break every saved Mochy/BitChord link. */
-    val port: Int get() = DEFAULT_PORT
+    /** Local server port (default 8765); changing it rebinds on the next server restart. */
+    var serverPort: Int
+        get() = normalizePort(prefs.getInt(KEY_PORT, DEFAULT_PORT))
+        set(value) = edited { it.putInt(KEY_PORT, normalizePort(value)) }
+
+    /** Port the server tries first. If it is taken the server moves to the next free port. */
+    val port: Int get() = serverPort
 
     /** Start the local server when the UI opens (default on). */
     var serverAutostart: Boolean
@@ -257,6 +262,8 @@ class SettingsStore(context: Context) {
 
     companion object {
         const val DEFAULT_PORT: Int = 8765
+        const val MIN_PORT: Int = 1024
+        const val MAX_PORT: Int = 65535
         const val DEFAULT_CACHE_MB: Int = 500
         const val MIN_CACHE_MB: Int = 100
         const val MAX_CACHE_MB: Int = 2000
@@ -268,12 +275,16 @@ class SettingsStore(context: Context) {
         val IDLE_AUTO_STOP_OPTIONS: List<Int> = listOf(5, 10, 15, 30, 60, 0)
         const val IDLE_AUTO_STOP_NEVER: Int = 0
 
+        fun normalizePort(value: Int): Int =
+            if (value in MIN_PORT..MAX_PORT) value else DEFAULT_PORT
+
         fun normalizeIdleAutoStopMinutes(value: Int): Int =
             if (value in IDLE_AUTO_STOP_OPTIONS) value else DEFAULT_IDLE_AUTO_STOP_MINUTES
 
         private const val PREFS = "qtide_settings"
         private const val KEY_PATH = "path_key"
         private const val KEY_AUTOSTART = "server_autostart"
+        private const val KEY_PORT = "server_port"
         private const val KEY_BOOT = "server_boot"
         private const val KEY_CACHE_MB = "cache_max_mb"
         private const val KEY_CACHE_FILES = "cache_max_files"

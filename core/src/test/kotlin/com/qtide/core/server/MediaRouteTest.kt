@@ -720,6 +720,16 @@ class MediaRouteTest {
                 (malformed.body as HttpResponse.Body.Bytes).bytes.decodeToString(),
             ).jsonObject["url"]!!.jsonPrimitive.content
             assertTrue(malformedUrl.startsWith("http://127.0.0.1:${h.port}/$pathKey/audio/"))
+
+            // After a fallback bind the handlers advertise the port that was really opened.
+            h.router.handlers.updatePort(8799)
+            val movedRes = h.router.handle(
+                HttpRequest.of("GET", "/$pathKey/deezer/stream/dummy-1", mapOf("quality" to "lossless")),
+            )
+            val movedUrl = QtideJson.parseToJsonElement(
+                (movedRes.body as HttpResponse.Body.Bytes).bytes.decodeToString(),
+            ).jsonObject["url"]!!.jsonPrimitive.content
+            assertTrue(movedUrl.startsWith("http://127.0.0.1:8799/$pathKey/audio/"))
         } finally {
             h.close()
         }

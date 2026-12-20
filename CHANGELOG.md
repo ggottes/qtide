@@ -3,6 +3,64 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.8 - 20.12.2026
+
+Version `1.4.8` / `versionCode 18` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Amazon Music support (new service):** Amazon Music accounts can now be connected and
+  served to **Mochy** (`/<K>/amazon`), **BitChord** (`/<K>/bc/amazon`) and **LastWave**
+  (`/<K>/lw/amazon`), with their own manifest (`qtide-amazon`), brand glyph/icon, onboarding
+  and service screens.
+  - **Sign-in:** **Services → Amazon Music → Sign in** picks the marketplace (country
+    defaulted from the device locale) and opens Amazon's own login page in a locked-down
+    in-app browser (Amazon hosts and CDN/asset hosts over HTTPS only; file access, form
+    saving and mixed content off; cookies and storage cleared when leaving). The
+    `/ap/maplanding` callback is recognised only on an Amazon host and with the
+    `openid.oa2.authorization_code=` parameter; the one-time code is exchanged for device
+    credentials on a background thread. One Amazon account is active at a time; sign-out
+    deletes the session.
+  - **Credentials:** the OAuth session (device registration, access/refresh tokens) is stored
+    only as the AES-GCM encrypted `amazon.credentials` secret (Android Keystore key) and is
+    included in `.qtidebak` backup/restore; the in-process session and cached manifests are
+    dropped on sign-out and after a restore.
+  - **Quality:** `lossless` → UHD/HD FLAC, `high` → SD, `low` (Data saver) → LD,
+    `atmos=auto` → `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC or 360 Reality Audio). The
+    delivered codec, spatial mode and label are the real ones and feed ranking; a stereo
+    fallback is reported honestly.
+  - **Streams and downloads:** DASH manifests are resolved per track, the Widevine L3
+    license is exchanged on the device (embedded generic `device.wvd` blob in
+    `qtide_amazon_wv.py`, with the revocation/update note in its docstring, README, privacy
+    note and third-party notices), CENC segments are decrypted and remuxed on the phone into
+    one native file: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4` (360 Reality
+    Audio), `.m4a` (AAC fallback), with matching `Content-Type`/`Content-Disposition`.
+    Playback requests get a playable MP4 wrapper (`.m4a`, separate `:play` / `:atmos-play`
+    cache entries).
+  - **Implementation:** Python modules `qtide_amazon.py`, `qtide_amazon_api.py`,
+    `qtide_amazon_media.py`, `qtide_amazon_remux.py`, `qtide_amazon_wv.py` behind the thin
+    `AmazonEngine` / `ChaquopyAmazonEngine` / `AmazonClient` layer (same pattern as Apple
+    Music); no new pip dependencies. Python tests live outside the app and were run locally
+    (26/26 bridge/pipeline tests, remux validated against the TypeScript addon fixtures).
+- **Port fallback and server port picker:**
+  - If the configured port (default `8765`) is already in use, the server no longer fails:
+    `LoopbackHttpServer` catches `BindException` and tries the next ports (`8766`, `8767`, …,
+    up to 16 attempts), then binds the first free one. Other bind errors still propagate.
+  - Home, the notification, **Add-ons** links, Diagnostics and the onboarding finish card
+    all use the port that was really bound; the log notes `port … is in use; server moved
+    to …`.
+  - **Settings → Server → Advanced → Server port** sets the preferred port (1024–65535;
+    other values are ignored/fall back to 8765). Saving restarts a running server and
+    updates the links.
+- **Docs and help:** README, Setup, Troubleshooting, Privacy note, Help pages (EN/TR), the
+  website (`docs/index.html`, generated `setup.html`, `troubleshooting.html`,
+  `privacy.html`), `docs/icon-sources.md` and `THIRD_PARTY_NOTICES.md` cover Amazon Music,
+  the embedded Widevine L3 notice, port fallback and the port picker.
+- **Tests:** new `AmazonClientTest`, `ManifestBuilderTest`/`QualityTest`/
+  `LastWaveProtocolTest` Amazon cases, `AmazonWebPolicyTest`,
+  `LoopbackHttpServerTest.candidatePortsWalkForwardAndStopAtTheConfiguredLimit` and
+  `fallbackAttemptsZeroKeepsTheOldStrictBehaviourOnEphemeralBind`, the host/port update check
+  in `MediaRouteTest`, and `SettingsIdleTest.serverPortDefaultsTo8765AndAcceptsOnlyUserPorts`.
+
 ## 1.4.7 - 20.12.2026
 
 Version `1.4.7` / `versionCode 17` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

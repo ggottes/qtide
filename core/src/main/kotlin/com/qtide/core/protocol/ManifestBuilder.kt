@@ -39,6 +39,11 @@ object ManifestBuilder {
             OptionSpec(Quality.LOSSLESS, "Lossless", "Lossless (ALAC 16-bit)", "Lossless ALAC 16-bit"),
             OptionSpec(Quality.HIGH, "High", "High (AAC 256)", "AAC 256 kbps"),
         )
+        Service.AMAZON -> listOf(
+            OptionSpec(Quality.LOSSLESS, "Lossless", "Lossless (UHD/HD FLAC)", "UHD/HD FLAC where available, Dolby Atmos when enabled"),
+            OptionSpec(Quality.HIGH, "High", "High (SD)", "SD quality"),
+            OptionSpec(Quality.LOW, "Data saver", "Data saver (LD)", "LD quality (low data)"),
+        )
     }
 
     /** Sanity check: manifest option order equals [Quality.optionsFor]. */
@@ -103,6 +108,8 @@ object ManifestBuilder {
             "is4-ssl.mzstatic.com",
             "is5-ssl.mzstatic.com",
         )
+        // Amazon Music cover art (upgraded to the 1200 px variant by the media layer).
+        Service.AMAZON -> listOf("m.media-amazon.com", "images-na.ssl-images-amazon.com")
     }
 
     /**
@@ -116,8 +123,12 @@ object ManifestBuilder {
     /** Apple Music's module picture lives in Qtide's own Pages assets, not the old module. */
     const val APPLE_ICON: String = "https://ggottes.github.io/qtide/assets/mochy/icon-apple.png"
 
+    /** Amazon Music's module picture, published with Qtide's own Pages assets like Apple's. */
+    const val AMAZON_ICON: String = "https://ggottes.github.io/qtide/assets/mochy/icon-amazon.png"
+
     private fun moduleIcon(service: Service): String = when (service) {
         Service.APPLE -> APPLE_ICON
+        Service.AMAZON -> AMAZON_ICON
         else -> "$ART_WEB_BASE/icon-${service.slug}.png"
     }
 

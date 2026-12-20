@@ -23,11 +23,15 @@ object AudioFormat {
         return when {
             c == "flac" || c.contains("flac") -> "flac"
             c == "alac" || c.contains("alac") -> "alac"
+            c == "opus" || c.contains("opus") -> "opus"
+            c == "ac-4" || c == "ac4" || c.contains("ac-4") || c.contains("ac4") -> "ac4"
             c == "ec-3" || c == "ec3" || c == "eac3" || c == "eac3-joc" || c.contains("ec-3") ||
                 c.contains("eac3") || c.contains("e-ac-3") -> "eac3"
             c == "ac-3" || c == "ac3" -> "ac3"
             c == "mp3" || c == "mpeg" -> "mp3"
             c == "aac" || c == "mp4a" || c == "mp4" || c == "m4a" -> "aac"
+            // MPEG-H (Amazon's 360 Reality Audio / spatial codec) is delivered in MP4.
+            c.startsWith("mha") || c.startsWith("mhm") -> "aac"
             else -> c
         }
     }
@@ -41,11 +45,17 @@ object AudioFormat {
             "ac3" -> "ac3"
             "aac" -> "m4a"
             "mp3" -> "mp3"
+            "opus" -> "opus"
+            "ac4" -> "ac4"
             else -> when {
                 mime?.contains("flac", ignoreCase = true) == true -> "flac"
                 mime?.contains("mpeg", ignoreCase = true) == true -> "mp3"
                 mime?.contains("eac3", ignoreCase = true) == true -> "eac3"
                 mime?.contains("ac3", ignoreCase = true) == true -> "ac3"
+                mime?.contains("ogg", ignoreCase = true) == true ||
+                    mime?.contains("opus", ignoreCase = true) == true -> "opus"
+                mime?.contains("ac4", ignoreCase = true) == true ||
+                    mime?.contains("ac-4", ignoreCase = true) == true -> "ac4"
                 mime?.contains("mp4", ignoreCase = true) == true -> "m4a"
                 else -> "bin"
             }
@@ -60,6 +70,8 @@ object AudioFormat {
             "ac3" -> "audio/ac3"
             "aac" -> "audio/mp4"
             "mp3" -> "audio/mpeg"
+            "opus" -> "audio/ogg"
+            "ac4" -> "audio/ac4"
             else -> fallback?.takeIf { it.isNotBlank() } ?: OCTET_STREAM
         }
     }
@@ -72,6 +84,8 @@ object AudioFormat {
         "ac3" -> "ac3"
         "aac" -> "mp4"
         "mp3" -> "mp3"
+        "opus" -> "ogg"
+        "ac4" -> "ac4"
         else -> "bin"
     }
 }

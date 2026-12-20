@@ -175,6 +175,7 @@
     <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
     <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
     <string name="onboarding_service_apple_desc">Hi-Res ALAC · Lossless · Atmos</string>
+    <string name="onboarding_service_amazon_desc">UHD/HD FLAC · Dolby Atmos</string>
     <string name="onboarding_signin_title">Sign in to your services</string>
     <string name="onboarding_signin_body">Qtide verifies each account after sign-in.</string>
     <string name="onboarding_signin_go">Sign in · %1$s</string>
@@ -218,6 +219,7 @@
     <string name="service_short_qobuz">Qobuz</string>
     <string name="service_short_tidal">Tidal</string>
     <string name="service_short_apple">Apple Music</string>
+    <string name="service_short_amazon">Amazon Music</string>
     <string name="signin_skip_for_now">Skip for now</string>
     <string name="signin_eyebrow">Sign-in %1$d/%2$d · %3$s</string>
 
@@ -248,6 +250,13 @@
     <string name="settings_cache_cleared">Cache cleared (%1$d files)</string>
     <string name="settings_log_file">Write to log file</string>
     <string name="settings_advanced_section">Advanced</string>
+    <string name="settings_port_title">Server port</string>
+    <string name="settings_port_note">Port your add-ons connect to. If it is taken, the server moves to the next free port automatically.</string>
+    <string name="settings_port_dialog_title">Server port</string>
+    <string name="settings_port_label">Port (1024–65535)</string>
+    <string name="settings_port_hint">Changing the port restarts the running server and updates the links.</string>
+    <string name="settings_port_invalid">Enter a number between 1024 and 65535.</string>
+    <string name="settings_port_save">Save</string>
     <string name="settings_lan_sharing">LAN sharing</string>
     <string name="settings_lan_sharing_note">Off by default. When on, the server binds 0.0.0.0 and accepts this device\'s LAN IP; links use the Wi?Fi/Ethernet address and http://&lt;lan-ip&gt;:8765/ shows all add-on links to anyone on the network. Anyone on the same network who opens that page or has a link (pathKey included) can stream through this device.</string>
     <string name="settings_idle_section">Idle auto-stop</string>
@@ -490,6 +499,32 @@
     <string name="signin_apple_error_device_limit">This Apple ID already has too many devices signed in. Open Services &gt; Apple Music &gt; Apple devices to remove an old one, then try again.</string>
     <string name="signin_apple_error_store">Could not save the session on this device. Try again.</string>
     <string name="signin_apple_error_network">Could not reach Apple. Check your internet connection and try again.</string>
+
+    <!-- Amazon Music sign-in -->
+    <string name="signin_amazon_title">Amazon Music sign-in</string>
+    <string name="signin_amazon_head_title">Sign in with your Amazon account</string>
+    <string name="signin_amazon_head_subtitle">Choose your Amazon Music marketplace, then sign in on Amazon\'s own page. Qtide never sees your password.</string>
+    <string name="signin_amazon_country_label">Marketplace</string>
+    <string name="signin_amazon_countries_loading">Loading marketplaces…</string>
+    <string name="signin_amazon_country_picker_title">Choose your marketplace</string>
+    <string name="signin_amazon_country_picker_hint">Amazon Music\'s catalogue and subscription follow this country.</string>
+    <string name="signin_amazon_continue">Continue with Amazon</string>
+    <string name="signin_amazon_opening">Opening Amazon…</string>
+    <string name="signin_amazon_web_title">Sign in with Amazon Music</string>
+    <string name="signin_amazon_web_note">Amazon\'s own login page. Sign-in finishes automatically once Amazon redirects back.</string>
+    <string name="signin_amazon_web_url">amazon.com</string>
+    <string name="signin_amazon_web_host">Sign in to your Amazon account</string>
+    <string name="signin_amazon_web_body">Amazon\'s page opens here; Qtide never sees your password.</string>
+    <string name="signin_amazon_web_error">The Amazon login page could not be opened. Check your connection and try again.</string>
+    <string name="signin_amazon_working">Signing in to Amazon Music…</string>
+    <string name="signin_amazon_retry">Try again</string>
+    <string name="signin_amazon_privacy_note">Your Amazon password is entered only on Amazon\'s own page and is never seen by Qtide. The session is stored encrypted on this device only and used only to talk to Amazon Music.</string>
+    <string name="signin_amazon_error_countries">Could not load the marketplace list. Check your connection and try again.</string>
+    <string name="signin_amazon_error_start">Could not start Amazon sign-in. Check your connection and try again.</string>
+    <string name="signin_amazon_error_rejected">Amazon did not accept the sign-in. Try again.</string>
+    <string name="signin_amazon_error_device_limit">This Amazon account already has too many devices registered. Remove an old device from your Amazon Music account and try again.</string>
+    <string name="signin_amazon_error_store">Could not save the session on this device. Try again.</string>
+    <string name="signin_amazon_error_network">Could not reach Amazon. Check your internet connection and try again.</string>
 
     <!-- Apple Music device slots -->
     <string name="apple_devices_row_title">Apple devices</string>

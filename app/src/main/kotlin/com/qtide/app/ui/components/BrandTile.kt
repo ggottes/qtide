@@ -28,6 +28,7 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
     QOBUZ(R.drawable.ic_brand_qobuz),
     TIDAL(R.drawable.ic_brand_tidal),
     APPLE(R.drawable.ic_brand_apple),
+    AMAZON(R.drawable.ic_brand_amazon),
     ;
 
     companion object {
@@ -36,6 +37,7 @@ enum class BrandGlyph(@param:DrawableRes val iconRes: Int) {
             Service.QOBUZ -> QOBUZ
             Service.TIDAL -> TIDAL
             Service.APPLE -> APPLE
+            Service.AMAZON -> AMAZON
         }
 
         fun of(target: TargetApp): BrandGlyph = when (target) {
@@ -107,6 +109,10 @@ fun BrandTile(
         BrandGlyph.APPLE -> {
             container = scheme.primaryFixedDim
             content = scheme.onPrimaryFixed
+        }
+        BrandGlyph.AMAZON -> {
+            container = scheme.tertiaryContainer
+            content = scheme.onTertiaryContainer
         }
     }
     Surface(

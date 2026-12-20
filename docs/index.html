@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Qtide — Your music, bridged to the apps you already use</title>
-  <meta name="description" content="Qtide keeps your Deezer, Qobuz, Tidal and Apple Music accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server on 127.0.0.1:8765 — loopback by default, optional LAN sharing.">
+  <meta name="description" content="Qtide keeps your Deezer, Qobuz, Tidal, Apple Music and Amazon Music accounts on your phone and serves them to Mochy, BitChord and LastWave through a local server on 127.0.0.1:8765 — loopback by default, optional LAN sharing.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="Qtide — Your music, bridged to the apps you already use">
-  <meta property="og:description" content="Open-source Android app that bridges your own Deezer, Qobuz, Tidal and Apple Music accounts to Mochy, BitChord and LastWave — entirely on your phone.">
+  <meta property="og:description" content="Open-source Android app that bridges your own Deezer, Qobuz, Tidal, Apple Music and Amazon Music accounts to Mochy, BitChord and LastWave - entirely on your phone.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ggottes.github.io/qtide/">
   <meta property="og:image" content="https://ggottes.github.io/qtide/assets/qtide-icon.png">
@@ -94,7 +94,7 @@
 
         <div class="hero__grid">
           <div class="hero__copy">
-            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong>, <strong>Tidal</strong> and <strong>Apple Music</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server on <code>127.0.0.1:8765</code> — loopback-only by default, with optional Host-validated LAN sharing for desktop BitChord/LastWave. Nothing reaches the cloud.</p>
+            <p class="hero__lead">Qtide keeps your <strong>Deezer</strong>, <strong>Qobuz</strong>, <strong>Tidal</strong>, <strong>Apple Music</strong> and <strong>Amazon Music</strong> accounts on your phone and serves them to <strong>Mochy</strong>, <strong>BitChord</strong> and <strong>LastWave</strong> through a local server on <code>127.0.0.1:8765</code> — loopback-only by default, with optional Host-validated LAN sharing for desktop BitChord/LastWave. If port 8765 is busy the server moves to the next free port automatically. Nothing reaches the cloud.</p>
             <div class="hero__actions">
               <a class="btn btn--solid" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_universal.apk"><span class="material-symbols-rounded" aria-hidden="true">download</span>Universal APK</a>
               <a class="btn btn--line" href="https://github.com/ggottes/qtide/releases/latest/download/qtide_arm64-v8a.apk"><span class="material-symbols-rounded" aria-hidden="true">download</span>ARM64 APK</a>
@@ -116,7 +116,7 @@
               <span class="console__bar-r">Live example</span>
             </div>
             <div class="console__body" data-console aria-hidden="true"></div>
-            <p class="sr-only">Example log: the local server signs in to Deezer, Qobuz, Tidal and Apple Music, then answers Mochy, BitChord and LastWave requests for search, FLAC, Hi-Res and Atmos streaming and range requests.</p>
+            <p class="sr-only">Example log: the local server signs in to Deezer, Qobuz, Tidal, Apple Music and Amazon Music, then answers Mochy, BitChord and LastWave requests for search, FLAC, Hi-Res and Atmos streaming and range requests.</p>
           </aside>
         </div>
       </div>
@@ -127,6 +127,8 @@
           <span class="ticker__item">Qobuz <i>×</i> BitChord</span>
           <span class="ticker__item">Tidal <i>×</i> LastWave</span>
           <span class="ticker__item">Apple Music <i>×</i> Mochy</span>
+          <span class="ticker__item">Amazon Music <i>×</i> LastWave</span>
+          <span class="ticker__item">Port fallback</span>
           <span class="ticker__item">Loopback only</span>
           <span class="ticker__item">No cloud</span>
           <span class="ticker__item">Open source <i>—</i> AGPLv3</span>
@@ -141,7 +143,7 @@
           <p class="micro kicker"><span class="kicker__num">01</span><span>The bridge</span></p>
           <p class="micro bridge__hint"><span>Scroll to connect</span><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></p>
         </div>
-        <h2 class="sr-only" id="bridge-heading">The bridge: Deezer, Qobuz, Tidal and Apple Music on the left, Qtide in the middle, Mochy, BitChord and LastWave on the right</h2>
+        <h2 class="sr-only" id="bridge-heading">The bridge: Deezer, Qobuz, Tidal, Apple Music and Amazon Music on the left, Qtide in the middle, Mochy, BitChord and LastWave on the right</h2>
 
         <div class="bridge__stage" data-bridge>
           <svg class="bridge__wires" data-bridge-svg aria-hidden="true" focusable="false"></svg>
@@ -173,6 +175,13 @@
               <span class="bnode__text">
                 <span class="bnode__name"><span class="bnode__led" aria-hidden="true"></span>Apple Music</span>
                 <span class="bnode__sub micro">Apple ID + 2FA</span>
+              </span>
+            </li>
+            <li class="bnode bnode--src" data-bnode="service" data-key="amazon">
+              <span class="bnode__chip"><img src="assets/services/amazon.svg" alt="" width="44" height="44"></span>
+              <span class="bnode__text">
+                <span class="bnode__name"><span class="bnode__led" aria-hidden="true"></span>Amazon Music</span>
+                <span class="bnode__sub micro">Amazon OAuth</span>
               </span>
             </li>
           </ul>
@@ -221,7 +230,7 @@
           <div class="bridge__captions" data-bridge-captions>
             <div class="bcap is-active" data-bcap="0">
               <span class="bcap__num" aria-hidden="true">01</span>
-              <p><em>Bring your own accounts.</em><span>Deezer, Qobuz, Tidal and Apple Music sign in on your phone — passwords and codes are never stored; sessions stay in private storage.</span></p>
+              <p><em>Bring your own accounts.</em><span>Deezer, Qobuz, Tidal, Apple Music and Amazon Music sign in on your phone — passwords and codes are never stored; sessions stay in encrypted or private storage.</span></p>
             </div>
             <div class="bcap" data-bcap="1">
               <span class="bcap__num" aria-hidden="true">02</span>
@@ -255,7 +264,7 @@
             <span class="index__num" aria-hidden="true">01</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Runs on your phone</h3><span class="index__tag" aria-hidden="true">Local</span></div>
-              <p class="index__desc">A foreground service serves a loopback-only HTTP server at <code>127.0.0.1:8765</code>. Nothing is exposed to the internet; only the optional <strong>LAN sharing</strong> switch binds <code>0.0.0.0</code>, and even then only loopback names and this device's own LAN IP are accepted as <code>Host</code>.</p>
+              <p class="index__desc">A foreground service serves a loopback-only HTTP server at <code>127.0.0.1:8765</code>; if that port is already taken it moves to the next free port automatically (<code>8766</code>, <code>8767</code>, …, 16 tries) and the app shows the real port. The preferred port can be changed under <strong>Settings → Server → Advanced → Server port</strong>. Nothing is exposed to the internet; only the optional <strong>LAN sharing</strong> switch binds <code>0.0.0.0</code>, and even then only loopback names and this device's own LAN IP are accepted as <code>Host</code>.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -276,14 +285,14 @@
             <span class="index__num" aria-hidden="true">04</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Full quality ladder</h3><span class="index__tag" aria-hidden="true">Audio</span></div>
-              <p class="index__desc">FLAC and Hi-Res where your account and the track allow it — Tidal Hi-Res and Dolby Atmos, Qobuz up to 24-bit, Deezer HiFi FLAC, Apple Music Hi-Res ALAC, Lossless and Dolby Atmos, with AAC/MP3 fallbacks.</p>
+              <p class="index__desc">FLAC and Hi-Res where your account and the track allow it — Tidal Hi-Res and Dolby Atmos, Qobuz up to 24-bit, Deezer HiFi FLAC, Apple Music Hi-Res ALAC, Lossless and Dolby Atmos, Amazon Music UHD/HD FLAC and Dolby Atmos (E-AC-3 JOC) / 360 Reality Audio, with AAC/MP3 fallbacks.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
             <span class="index__num" aria-hidden="true">05</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Search, stream and seek</h3><span class="index__tag" aria-hidden="true">Stream</span></div>
-              <p class="index__desc">HTTP Range seeking, cached audio to replay without re-downloading, and single-file downloads in real formats for every service (on-the-fly Deezer decryption; Tidal DASH remuxed to native FLAC/E-AC-3). Previews are never played. Explicit and clean editions both stay in the results; <strong>Explicit first</strong> (default), <strong>Clean first</strong> or <strong>No preference</strong> is set in Settings.</p>
+              <p class="index__desc">HTTP Range seeking, cached audio to replay without re-downloading, and single-file downloads in real formats for every service (on-the-fly Deezer decryption; Tidal DASH remuxed to native FLAC/E-AC-3; Amazon Music Widevine L3 DASH decrypted and remuxed to native FLAC/E-AC-3/AC-4 on the phone). Previews are never played. Explicit and clean editions both stay in the results; <strong>Explicit first</strong> (default), <strong>Clean first</strong> or <strong>No preference</strong> is set in Settings.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -297,7 +306,7 @@
             <span class="index__num" aria-hidden="true">06</span>
             <div class="index__main">
               <div class="index__title-row"><h3 class="index__title">Encrypted and device-only</h3><span class="index__tag" aria-hidden="true">Crypto</span></div>
-              <p class="index__desc">Deezer, Qobuz and Tidal secrets are AES-GCM encrypted with a key held by Android Keystore; Apple Music's session stays in app-private storage and is excluded from backups. Logs mask passwords, codes and tokens, and there are no analytics or ads.</p>
+              <p class="index__desc">Deezer, Qobuz, Tidal and Amazon Music secrets are AES-GCM encrypted with a key held by Android Keystore; Apple Music's session stays in app-private storage and is excluded from backups. Logs mask passwords, codes and tokens, and there are no analytics or ads.</p>
             </div>
           </li>
           <li class="index__row" data-reveal>
@@ -333,19 +342,19 @@
           </div>
           <div class="ladder__col" role="listitem" style="--h: 36%; --i: 1">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">02</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">AAC</span><span class="ladder__cap">Apple Music High · Tidal fallback</span></div>
+            <div class="ladder__meta"><span class="ladder__name">AAC</span><span class="ladder__cap">Apple Music High · Tidal fallback · Amazon Music SD / LD</span></div>
           </div>
           <div class="ladder__col" role="listitem" style="--h: 58%; --i: 2">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">03</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">FLAC / ALAC 16/44.1</span><span class="ladder__cap">Deezer HiFi · Qobuz · Tidal · Apple Music Lossless</span></div>
+            <div class="ladder__meta"><span class="ladder__name">FLAC / ALAC 16/44.1</span><span class="ladder__cap">Deezer HiFi · Qobuz · Tidal · Apple Music Lossless · Amazon Music HD</span></div>
           </div>
           <div class="ladder__col" role="listitem" style="--h: 80%; --i: 3">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">04</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">Hi-Res 24-bit</span><span class="ladder__cap">Qobuz Studio · Tidal Hi-Res · Apple Music Hi-Res</span></div>
+            <div class="ladder__meta"><span class="ladder__name">Hi-Res 24-bit</span><span class="ladder__cap">Qobuz Studio · Tidal Hi-Res · Apple Music Hi-Res · Amazon Music UHD</span></div>
           </div>
           <div class="ladder__col" role="listitem" style="--h: 100%; --i: 4">
             <div class="ladder__bar"><span class="ladder__val" aria-hidden="true">05</span><i></i></div>
-            <div class="ladder__meta"><span class="ladder__name">Dolby Atmos</span><span class="ladder__cap">Tidal via DASH · Apple Music</span></div>
+            <div class="ladder__meta"><span class="ladder__name">Dolby Atmos</span><span class="ladder__cap">Tidal via DASH · Apple Music · Amazon Music (E-AC-3 JOC / 360RA)</span></div>
           </div>
         </div>
       </div>
@@ -392,7 +401,7 @@
           </div>
 
           <div class="wiring__col">
-            <h3 class="micro wiring__h"><span>Services — bring your own accounts</span><span>(04)</span></h3>
+            <h3 class="micro wiring__h"><span>Services — bring your own accounts</span><span>(05)</span></h3>
             <ul class="services">
               <li class="service" data-reveal>
                 <div class="service__top"><span class="chip"><img src="assets/services/deezer.svg" alt="" width="56" height="56"></span><span class="service__idx">S/01</span></div>
@@ -417,6 +426,12 @@
                 <h4 class="service__name">Apple Music</h4>
                 <p class="service__desc">Hi-Res ALAC, Lossless and Dolby Atmos (E-AC-3) with AAC fallback. Sign in inside the app with your Apple ID e-mail, password and 6-digit two-factor code.</p>
                 <p class="service__meta">Hi-Res ALAC · Lossless · Atmos</p>
+              </li>
+              <li class="service" data-reveal>
+                <div class="service__top"><span class="chip"><img src="assets/services/amazon.svg" alt="" width="56" height="56"></span><span class="service__idx">S/05</span></div>
+                <h4 class="service__name">Amazon Music</h4>
+                <p class="service__desc">UHD/HD FLAC, Dolby Atmos (E-AC-3 JOC) / 360 Reality Audio and SD/LD fallback. Pick your marketplace, then sign in on Amazon's own page in the in-app browser.</p>
+                <p class="service__meta">UHD/HD FLAC · Dolby Atmos</p>
               </li>
             </ul>
           </div>
@@ -534,7 +549,7 @@
       <div class="wrap legal__grid">
         <h2 class="micro" id="legal-title">Independent project</h2>
         <div>
-          <p class="legal__note">Qtide is not affiliated with, endorsed by or supported by Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music. It does not host or provide any content; it only bridges the streams of the services you are signed in to with your own accounts to apps running on your own device. Complying with the terms of service of your accounts is your responsibility. Apple Music support embeds the unmodified Hiro runtime under AGPL-3.0.</p>
+          <p class="legal__note">Qtide is not affiliated with, endorsed by or supported by Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal, Apple Music or Amazon Music. It does not host or provide any content; it only bridges the streams of the services you are signed in to with your own accounts to apps running on your own device. Complying with the terms of service of your accounts is your responsibility. Apple Music support embeds the unmodified Hiro runtime under AGPL-3.0; Amazon Music support embeds a Widevine L3 device blob (a generic device credential, not a user secret) so its own L3 DASH streams can be decrypted on-device.</p>
           <p class="legal__links">
             <a href="https://github.com/ggottes/qtide/blob/main/README.md#disclaimer--legal" target="_blank" rel="noopener">Full disclaimer</a>
             <a href="privacy.html">Privacy and Security Note</a>
@@ -589,7 +604,7 @@
         </div>
       </div>
       <div class="site-footer__bottom micro">
-        <p>© <span data-year>2026</span> Qtide contributors — AGPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music.</p>
+        <p>© <span data-year>2026</span> Qtide contributors — AGPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal, Apple Music or Amazon Music.</p>
         <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
       </div>
     </div>

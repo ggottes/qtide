@@ -18,6 +18,7 @@ enum class Quality(val value: String) {
             Service.QOBUZ -> HIRES
             Service.TIDAL -> HIRES
             Service.APPLE -> HIRES
+            Service.AMAZON -> LOSSLESS
         }
 
         /** Options offered in the manifest, best first. */
@@ -26,6 +27,7 @@ enum class Quality(val value: String) {
             Service.QOBUZ -> listOf(HIRES, LOSSLESS)
             Service.TIDAL -> listOf(HIRES, LOSSLESS, HIGH, LOW)
             Service.APPLE -> listOf(HIRES, LOSSLESS, HIGH)
+            Service.AMAZON -> listOf(LOSSLESS, HIGH, LOW)
         }
 
         /**
@@ -62,6 +64,13 @@ enum class Quality(val value: String) {
                     "lossless", "cd", "flac", "16", "16bit", "16-bit" -> LOSSLESS
                     "high", "aac", "aac256", "aac_256", "256", "normal", "standard" -> HIGH
                     // No lossy data-saver tier for Apple Music: anything else falls back to the default (Hi-Res).
+                    else -> defaultFor(service)
+                }
+                Service.AMAZON -> when (key) {
+                    // Amazon's mobile tiers: lossless -> UHD/HD FLAC, high -> SD, low -> LD.
+                    "lossless", "lossless-hd", "hd", "uhd", "flac", "atmos", "best", "max", "hires", "hi-res" -> LOSSLESS
+                    "high", "sd" -> HIGH
+                    "low", "ld", "min", "data-saver", "datasaver", "saver" -> LOW
                     else -> defaultFor(service)
                 }
             }

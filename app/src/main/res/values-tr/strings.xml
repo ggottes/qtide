@@ -175,6 +175,7 @@
     <string name="onboarding_service_qobuz_desc">Hi-Res FLAC 24-bit</string>
     <string name="onboarding_service_tidal_desc">Hi-Res · Dolby Atmos</string>
     <string name="onboarding_service_apple_desc">Hi-Res ALAC · Kayıpsız · Atmos</string>
+    <string name="onboarding_service_amazon_desc">UHD/HD FLAC · Dolby Atmos</string>
     <string name="onboarding_signin_title">Servislerine giriş yap</string>
     <string name="onboarding_signin_body">Qtide her hesabı girişten sonra doğrular.</string>
     <string name="onboarding_signin_go">Giriş yap · %1$s</string>
@@ -218,6 +219,7 @@
     <string name="service_short_qobuz">Qobuz</string>
     <string name="service_short_tidal">Tidal</string>
     <string name="service_short_apple">Apple Music</string>
+    <string name="service_short_amazon">Amazon Music</string>
     <string name="signin_skip_for_now">Şimdilik atla</string>
     <string name="signin_eyebrow">Giriş %1$d/%2$d · %3$s</string>
 
@@ -248,6 +250,13 @@
     <string name="settings_cache_cleared">Önbellek temizlendi (%1$d dosya)</string>
     <string name="settings_log_file">Log dosyasına yaz</string>
     <string name="settings_advanced_section">Gelişmiş</string>
+    <string name="settings_port_title">Sunucu portu</string>
+    <string name="settings_port_note">Eklentilerinin bağlandığı port. Doluysa sunucu otomatik olarak bir sonraki boş porta geçer.</string>
+    <string name="settings_port_dialog_title">Sunucu portu</string>
+    <string name="settings_port_label">Port (1024–65535)</string>
+    <string name="settings_port_hint">Portu değiştirmek çalışan sunucuyu yeniden başlatır ve bağlantıları günceller.</string>
+    <string name="settings_port_invalid">1024 ile 65535 arasında bir sayı gir.</string>
+    <string name="settings_port_save">Kaydet</string>
     <string name="settings_lan_sharing">LAN paylaşımı</string>
     <string name="settings_lan_sharing_note">Varsay?lan kapal?d?r. A??ld???nda sunucu 0.0.0.0 adresine ba?lan?r ve bu cihaz?n LAN IP\'sini kabul eder; linkler Wi?Fi/Ethernet adresini kullan?r ve http://&lt;lan-ip&gt;:8765/ adresi t?m eklenti ba?lant?lar?n? a?daki herkese g?sterir. Ayn? a?da bu sayfay? a?an ya da bir ba?lant?y? (pathKey dahil) bilen herkes bu cihaz ?zerinden yay?n yapabilir.</string>
     <string name="settings_idle_section">Boşta otomatik durdurma</string>
@@ -490,6 +499,32 @@
     <string name="signin_apple_error_device_limit">Bu Apple ID için çok fazla cihaz giriş yapmış. Servisler &gt; Apple Music &gt; Apple cihazları bölümünden eski bir cihazı kaldırıp tekrar dene.</string>
     <string name="signin_apple_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
     <string name="signin_apple_error_network">Apple\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+
+    <!-- Amazon Music girişi -->
+    <string name="signin_amazon_title">Amazon Music girişi</string>
+    <string name="signin_amazon_head_title">Amazon hesabınla giriş yap</string>
+    <string name="signin_amazon_head_subtitle">Amazon Music mağazanı seç, ardından Amazon\'un kendi sayfasında giriş yap. Qtide parolanı görmez.</string>
+    <string name="signin_amazon_country_label">Mağaza</string>
+    <string name="signin_amazon_countries_loading">Mağazalar yükleniyor…</string>
+    <string name="signin_amazon_country_picker_title">Mağazanı seç</string>
+    <string name="signin_amazon_country_picker_hint">Amazon Music kataloğu ve aboneliği bu ülkeye göre belirlenir.</string>
+    <string name="signin_amazon_continue">Amazon ile devam et</string>
+    <string name="signin_amazon_opening">Amazon açılıyor…</string>
+    <string name="signin_amazon_web_title">Amazon Music ile giriş yap</string>
+    <string name="signin_amazon_web_note">Amazon\'un kendi giriş sayfası. Amazon geri yönlendirdiğinde giriş otomatik tamamlanır.</string>
+    <string name="signin_amazon_web_url">amazon.com</string>
+    <string name="signin_amazon_web_host">Amazon hesabına giriş yap</string>
+    <string name="signin_amazon_web_body">Amazon\'un sayfası burada açılır; Qtide parolanı görmez.</string>
+    <string name="signin_amazon_web_error">Amazon giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_amazon_working">Amazon Music\'e giriş yapılıyor…</string>
+    <string name="signin_amazon_retry">Tekrar dene</string>
+    <string name="signin_amazon_privacy_note">Amazon parolan yalnızca Amazon\'un kendi sayfasında girilir ve Qtide tarafından hiçbir zaman görülmez. Oturum yalnızca bu cihazda şifreli saklanır ve sadece Amazon Music ile konuşmak için kullanılır.</string>
+    <string name="signin_amazon_error_countries">Mağaza listesi yüklenemedi. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_amazon_error_start">Amazon girişi başlatılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_amazon_error_rejected">Amazon girişi kabul etmedi. Tekrar dene.</string>
+    <string name="signin_amazon_error_device_limit">Bu Amazon hesabında zaten çok fazla cihaz kayıtlı. Amazon Music hesabından eski bir cihazı kaldırıp tekrar dene.</string>
+    <string name="signin_amazon_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
+    <string name="signin_amazon_error_network">Amazon\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
 
     <!-- Apple Music cihaz yuvaları -->
     <string name="apple_devices_row_title">Apple cihazları</string>

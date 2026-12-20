@@ -24,11 +24,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +53,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -400,7 +404,10 @@ fun SettingsServerPage(
     val bitchordAuth = remember(revision) { settings.bitchordAuthEnabled }
     val lanSharing = remember(revision) { settings.lanSharingEnabled }
     val idleMinutes = remember(revision) { settings.idleAutoStopMinutes }
+    val serverPort = remember(revision) { settings.port }
     var idleOpen by rememberSaveable { mutableStateOf(false) }
+    var portOpen by rememberSaveable { mutableStateOf(false) }
+    var portInput by rememberSaveable { mutableStateOf("") }
 
     SettingsSubPage(title = stringResource(R.string.settings_server_section), onBack = onBack) {
         SectionHeader(title = stringResource(R.string.settings_server_section))
@@ -447,6 +454,17 @@ fun SettingsServerPage(
         )
 
         SectionHeader(title = stringResource(R.string.settings_advanced_section))
+        SettingRow(
+            title = stringResource(R.string.settings_port_title),
+            supporting = stringResource(R.string.settings_port_note),
+            trailingText = serverPort.toString(),
+            trailingIconRes = R.drawable.ic_symbol_chevron_right,
+            onClick = {
+                portInput = serverPort.toString()
+                portOpen = true
+            },
+        )
+        QtideDivider()
         SwitchRow(
             title = stringResource(R.string.settings_lan_sharing),
             supporting = stringResource(R.string.settings_lan_sharing_note),
@@ -463,6 +481,61 @@ fun SettingsServerPage(
             supporting = stringResource(R.string.settings_bitchord_auth_note),
             checked = bitchordAuth,
             onCheckedChange = { settings.bitchordAuthEnabled = it },
+        )
+    }
+
+    if (portOpen) {
+        val parsed = portInput.trim().toIntOrNull()
+        val valid = parsed != null && parsed in SettingsStore.MIN_PORT..SettingsStore.MAX_PORT
+        AlertDialog(
+            onDismissRequest = { portOpen = false },
+            title = { Text(stringResource(R.string.settings_port_dialog_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = portInput,
+                        onValueChange = { next -> portInput = next.filter { it.isDigit() }.take(5) },
+                        label = { Text(stringResource(R.string.settings_port_label)) },
+                        singleLine = true,
+                        isError = portInput.isNotEmpty() && !valid,
+                        supportingText = {
+                            Text(
+                                stringResource(
+                                    if (portInput.isNotEmpty() && !valid) {
+                                        R.string.settings_port_invalid
+                                    } else {
+                                        R.string.settings_port_hint
+                                    },
+                                ),
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                        ),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = valid,
+                    onClick = {
+                        portOpen = false
+                        if (parsed != null && parsed != settings.port) {
+                            settings.serverPort = parsed
+                            // Port is read at bind time: rebind the running server now.
+                            ServerController.restartIfActive(context)
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_port_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { portOpen = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
         )
     }
 

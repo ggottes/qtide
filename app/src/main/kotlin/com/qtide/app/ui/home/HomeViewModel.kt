@@ -73,7 +73,11 @@ open class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val registry by lazy {
-        ServiceRegistry.productionBackends(container.secretSource, appleEngine = container.appleEngine)
+        ServiceRegistry.productionBackends(
+            container.secretSource,
+            appleEngine = container.appleEngine,
+            amazonEngine = container.amazonEngine,
+        )
     }
 
     val state: StateFlow<AppState> = combine(

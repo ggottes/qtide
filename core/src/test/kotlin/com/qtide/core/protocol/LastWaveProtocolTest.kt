@@ -48,7 +48,8 @@ class LastWaveProtocolTest {
         assertEquals(Quality.LOSSLESS, Quality.parse(Service.DEEZER, "atmos"))
 
         for (service in Service.entries) {
-            val expectedBest = if (service == Service.DEEZER) Quality.LOSSLESS else Quality.HIRES
+            // Amazon's best tier is Lossless (UHD/HD FLAC), so hi_res maps to LOSSLESS there too.
+            val expectedBest = if (service == Service.DEEZER || service == Service.AMAZON) Quality.LOSSLESS else Quality.HIRES
             assertEquals(expectedBest, Quality.parse(service, "hi_res"))
             assertEquals(Quality.LOSSLESS, Quality.parse(service, "lossless"))
         }

@@ -16,6 +16,18 @@ Python runtime only exists inside the app sandbox and connects to Apple Music di
 | Hiro | 0.1.0 | <https://github.com/SyngUp/Hiro> | AGPL-3.0-only | `app/src/main/python/hiro/` (unmodified; full text in `app/src/main/python/licenses/hiro-AGPL-3.0.txt`) |
 | Kotone | 0.2.0 | WorldObservationLog | MIT | `app/src/main/python/kotone/` (unmodified; full text in `app/src/main/python/licenses/kotone-MIT.txt`) |
 | Qtide Apple bridge | — | Original Qtide code | AGPL-3.0-only | `app/src/main/python/qtide_apple.py` |
+| Qtide Amazon bridge | — | Original Qtide code | AGPL-3.0-only | `app/src/main/python/qtide_amazon*.py` |
+
+**Amazon Music Widevine device credentials:** the Amazon bridge decrypts the service's own
+Widevine L3 DASH streams on the device. It embeds a base64 L3 device blob (`device.wvd` in
+`qtide_amazon_wv.py`, a public community/device credential, not a user account or a Qtide
+server secret) so license requests work without a separate provisioning step. Widevine L3
+devices can be revoked by the license server at any time; a revoked blob makes Amazon
+license exchanges fail with a license/device error until the app ships an updated blob. The
+file's docstring documents this risk and the update/replacement path. No user keys are
+embedded; session credentials come only from the user's own Amazon sign-in and stay in the
+encrypted on-device store. Widevine is a trademark of Google LLC; no Google Widevine SDK
+code is bundled.
 
 **Chaquopy** (Gradle plugin and Android runtime) embeds the Python interpreter and packages the
 Python sources into the APK:
@@ -54,6 +66,10 @@ These packages include their own license files in the installed distributions.
 - **Apple Music** glyph (`app/src/main/res/drawable/ic_brand_apple.xml`,
   `docs/assets/services/apple.svg`): Simple Icons
   <https://github.com/simple-icons/simple-icons/blob/develop/icons/applemusic.svg>, CC0 1.0.
+  Used only to identify the service.
+- **Amazon Music** glyph (`app/src/main/res/drawable/ic_brand_amazon.xml`,
+  `docs/assets/services/amazon.svg`): Simple Icons
+  <https://github.com/simple-icons/simple-icons/blob/develop/icons/amazonmusic.svg>, CC0 1.0.
   Used only to identify the service.
 - **Tidal** and **Deezer** glyphs, Mochy, BitChord, Qobuz and LastWave marks: see
   [docs/icon-sources.md](docs/icon-sources.md) for each source and license.

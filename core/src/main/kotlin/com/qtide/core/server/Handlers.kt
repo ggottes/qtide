@@ -37,7 +37,7 @@ import java.util.concurrent.TimeoutException
 class Handlers(
     private val pathKey: String,
     /** Port advertised in absolute media URLs (8765 in production, bound port in tests). */
-    private val port: Int,
+    port: Int,
     private val backends: (Service) -> ServiceBackend?,
     private val tokens: TokenManager,
     private val cache: AudioCache,
@@ -51,6 +51,19 @@ class Handlers(
     /** Receives one diagnostic line per cache fill (served format/codec/bytes, failures). */
     private val fillLogger: ((String) -> Unit)? = null,
 ) {
+    /**
+     * Port advertised in absolute media URLs. Starts at the configured port and is updated by
+     * [updatePort] when the server fell back to the next free port after a `BindException`.
+     */
+    @Volatile
+    var port: Int = port
+        private set
+
+    /** Updates the advertised port after a fallback bind (see [LoopbackHttpServer.actualPort]). */
+    fun updatePort(port: Int) {
+        this.port = port
+    }
+
     private val prefix = "/$pathKey/"
 
     /**

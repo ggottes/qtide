@@ -151,6 +151,8 @@
       '[lastwave] GET /k7fq…/lw/tidal/stream/51204 206 · atmos',
       '[mochy] GET /k7fq…/apple/search 200 · 18 hits',
       '[bitchord] GET /k7fq…/bc/apple/stream/14403 200 · alac 24/48',
+      '[lastwave] GET /k7fq…/lw/amazon/stream/59180 206 · atmos e-ac-3 joc',
+      '[bitchord] GET /k7fq…/bc/amazon/download/59182 200 · uhd flac 24/192',
       '[server] range 206 · cache hit · replayed from device',
       '[bitchord] GET /k7fq…/bc/deezer/download 200 · decrypted flac',
       '[lastwave] GET /k7fq…/lw/qobuz/stream/3307 206 · hi-res 24/96',

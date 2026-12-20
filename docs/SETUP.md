@@ -10,7 +10,8 @@ the links for Mochy, BitChord and LastWave.
    `qtide_x86_64.apk` (x86_64 build for emulators and x86_64 devices) from the
    [Releases](https://github.com/ggottes/qtide/releases) page or copy it to your phone (USB,
    cloud drive, e-mail, etc.). All three release APKs are under 50 MB. Builds with Apple Music
-   support are 64-bit only (`arm64-v8a` / `x86_64`); 32-bit devices are no longer supported.
+   and Amazon Music support are 64-bit only (`arm64-v8a` / `x86_64`); 32-bit devices are no
+   longer supported.
 2. Tap the APK in the Files app. If this is your first sideload, allow **Install unknown apps**
    for the app you are opening it with.
 3. **Install** → **Open**.
@@ -34,12 +35,13 @@ step as well. You can finish without signing in to any account.
    "Installed" and are preselected; you can pick only the ones you use. Apps that are not
    installed appear under "Not installed" and can still be selected. Tap **Scan again** after
    installing an app. → **Next** (or **Skip for now**).
-4. **Services**: choose which of **Deezer**, **Qobuz**, **Tidal** and **Apple Music** you will
-   use. Accounts that are already connected are shown in a note below the list. → **Next** (or
+4. **Services**: choose which of **Deezer**, **Qobuz**, **Tidal**, **Apple Music** and
+   **Amazon Music** you will use. Accounts that are already connected are shown in a note below the list. → **Next** (or
    **Skip for now**).
 5. **Sign in**: the next service is shown in a highlighted card; the top bar shows the counter
    (`Sign-in 1/2 · Deezer`) and **Skip for now**. **Sign in · Deezer** opens that service's
-   sign-in screen (Apple Music opens an in-app Apple ID form for e-mail, password and 2FA code).
+   sign-in screen (Apple Music opens an in-app Apple ID form for e-mail, password and 2FA code;
+   Amazon Music opens a marketplace picker and then Amazon's own login page).
    After a successful sign-in the account is saved and verified, and the next queued service is
    shown. Remaining services are listed under "Next", and the ones already signed in are
    checked.
@@ -50,12 +52,14 @@ step as well. You can finish without signing in to any account.
    status**. → **Next**.
 7. **Summary**: review the five rows — **Apps** and **Services** can be tapped to jump back —
    and tap **Start server and finish**. Qtide starts the server and waits up to 3 seconds for
-   **Running**. If port 8765 is busy, an error occurs or it times out, **Try again** and
-   **Finish anyway** are offered.
+   **Running**. If the configured port is busy the server moves to the next free port
+   (`8766`, `8767`, …) automatically; **Try again** and **Finish anyway** are offered only
+   when it could not bind at all, another error occurs or it times out.
 
 After finishing:
 
-- Home shows the server status card with **Running · 127.0.0.1:8765**. The notification is
+- Home shows the server status card with **Running · 127.0.0.1:8765** (or the fallback port
+  that was really bound). The notification is
   titled "Qtide is running" with the static line "127.0.0.1:8765 · Serving your apps" and only
   **Restart** and **Stop** actions. With LAN sharing on, both show this device's LAN address
   instead (e.g. `192.168.1.20:8765`) and Home shows a copyable address plus the pathKey security
@@ -139,38 +143,63 @@ it. Sign-in screens are blocked from screenshots and screen recording with `FLAG
    tier. Search, stream and download need an active Apple Music subscription on your own
    account; fallbacks happen automatically when a track has no higher tier.
 
+### 3.5 Amazon Music
+
+1. **Services → Amazon Music → Sign in**.
+2. Pick your **Marketplace** (the Amazon Music country your account uses; the catalogue and
+   subscription follow it) and tap **Continue with Amazon**.
+3. Amazon's own sign-in page opens in the in-app browser. Enter your Amazon account details
+   there; Qtide never sees your password. Once Amazon redirects back to
+   `/ap/maplanding?...openid.oa2.authorization_code=...`, the one-time code is exchanged for
+   device credentials, the account is saved and verified, and the session is stored encrypted
+   on the device only (`amazon.credentials`).
+4. One Amazon account can be active at a time. **Sign out** deletes the stored credentials and
+   drops the in-process session. After restoring a `.qtidebak` backup the credentials are kept
+   but the session is rebuilt on first use.
+5. Quality tiers: **Lossless** (UHD/HD FLAC where available; an Atmos request asks for
+   `SPATIAL_ATMOS`: Dolby Atmos E-AC-3 JOC or 360 Reality Audio when the track has it),
+   **High** (SD) and **Data saver** (LD). The delivered codec, spatial mode and label are the
+   real ones; a stereo fallback is reported honestly.
+6. Amazon's streams are Widevine L3 DASH streams: the license is exchanged on the device with
+   the embedded L3 device blob and the CENC-encrypted segments are decrypted and remuxed on the
+   phone to one native file. If the license server reports the device limit, remove an old
+   device from your Amazon Music account and sign in again.
+
 ## 4. Mochy setup (Mochy is not modified)
 
 1. Mochy → **Settings → Security & privacy → Allow HTTP** → turn it on.
 2. Open the **Add-ons** tab in Qtide, expand **Deezer** and copy the **Mochy link** box
-   (`http://127.0.0.1:8765/<K>/deezer`; the other services are `.../qobuz`, `.../tidal` and
-   `.../apple`; with LAN sharing on use the LAN address shown on Home instead of
-   `127.0.0.1:8765`, see [LAN sharing](#74-lan-sharing)). A link box is shown
+   (`http://127.0.0.1:8765/<K>/deezer`; the other services are `.../qobuz`, `.../tidal`,
+   `.../apple` and `.../amazon`; with LAN sharing on use the LAN address shown on Home instead
+   of `127.0.0.1:8765`, see [LAN sharing](#74-lan-sharing)). If the server had to move to a
+   fallback port, the **Add-ons** tab already shows the real port. A link box is shown
    for each target app selected under **Target apps** (tap **Change** to pick targets).
 3. Mochy → **Settings → Modules → Add a module** → paste the link. Mochy fetches
    `manifest.json` itself; the module is added as **Qtide Deezer**, **Qtide Qobuz**,
-   **Qtide Tidal** or **Qtide Apple Music**.
+   **Qtide Tidal**, **Qtide Apple Music** or **Qtide Amazon Music**.
 4. Open the module, pick the quality chip (e.g. `Lossless`, `Hi-Res`, `High`, `Data saver`),
    search for a track → play. The first FLAC is prepared within a few seconds; seeking works.
    For Apple Music the quality chips map to Hi-Res (ALAC/Atmos), Lossless (ALAC) and High (AAC).
-5. Repeat steps 2–4 for Qobuz, Tidal and Apple Music.
+   For Amazon Music: Lossless (UHD/HD FLAC + Atmos), High (SD) and Data saver (LD).
+5. Repeat steps 2–4 for Qobuz, Tidal, Apple Music and Amazon Music.
 
 ## 5. BitChord setup
 
 1. Make sure **BitChord** is selected in **Add-ons → Target apps**. Expand the service you use
    and copy the **BitChord link** (`http://127.0.0.1:8765/<K>/bc/deezer`; also `.../bc/qobuz`,
-   `.../bc/tidal`, `.../bc/apple`) or open the **BitChord share code** strip and copy the share
+   `.../bc/tidal`, `.../bc/apple`, `.../bc/amazon`) or open the **BitChord share code** strip and copy the share
    code. With LAN sharing on, use the LAN address shown on Home instead of `127.0.0.1:8765`.
 2. BitChord → **Settings → Sources → Add an addon** → paste the link/code you copied.
-3. BitChord runs a health check on the source; a `Qtide Deezer` (or Qobuz/Tidal/Apple Music)
-   row appears.
+3. BitChord runs a health check on the source; a `Qtide Deezer` (or Qobuz/Tidal/Apple Music/
+   Amazon Music) row appears.
 4. Choose the source's quality option: `Lossless (FLAC where available)` (recommended),
    `High (MP3 320)`, `Data saver (MP3 128)`. For Apple Music the options are `Hi-Res`
-   (ALAC/Atmos), `Lossless` (ALAC) and `High` (AAC).
+   (ALAC/Atmos), `Lossless` (ALAC) and `High` (AAC). For Amazon Music they are `Lossless`
+   (UHD/HD FLAC + Atmos), `High` (SD) and `Data saver` (LD).
 5. Search → play. To download: track menu → **Download** (quality selection) → the file lands
    in BitChord's download folder.
-6. Repeat the same steps for Qobuz, Tidal and Apple Music (`.../bc/qobuz`, `.../bc/tidal`,
-   `.../bc/apple`).
+6. Repeat the same steps for Qobuz, Tidal, Apple Music and Amazon Music (`.../bc/qobuz`,
+   `.../bc/tidal`, `.../bc/apple`, `.../bc/amazon`).
 
 ### BitChord authentication (experimental)
 
@@ -185,7 +214,7 @@ request returns 401/200.
 
 1. Make sure **LastWave** is selected in **Add-ons → Target apps**. Expand the service and copy
    the **LastWave link** (`http://127.0.0.1:8765/<K>/lw/deezer`; also `.../lw/qobuz`,
-   `.../lw/tidal`, `.../lw/apple`). With LAN sharing on, use the LAN address shown on Home
+   `.../lw/tidal`, `.../lw/apple`, `.../lw/amazon`). With LAN sharing on, use the LAN address shown on Home
    (e.g. `http://192.168.1.20:8765/<K>/lw/deezer`) for desktop LastWave.
 2. LastWave does not need any special network permission on Android: its security config allows
    cleartext loopback (`127.0.0.1` / `localhost`); on a desktop the link uses the phone's LAN
@@ -193,9 +222,9 @@ request returns 401/200.
 3. **Android:** LastWave → **Provider Modules → Addon URL → Test connection** → add the link.
    **Desktop:** LastWave → **Settings → Sources → Add addon** → paste the link.
 4. LastWave requests `manifest.json`, `search` and `stream` from Qtide; quality values map to
-   `atmos`, `hi_res`, `lossless` and `high`.
-5. Search → play. Repeat the steps for Qobuz, Tidal and Apple Music (`.../lw/qobuz`,
-   `.../lw/tidal`, `.../lw/apple`).
+   `atmos`, `hi_res`, `lossless`, `high` and `low`.
+5. Search → play. Repeat the steps for Qobuz, Tidal, Apple Music and Amazon Music
+   (`.../lw/qobuz`, `.../lw/tidal`, `.../lw/apple`, `.../lw/amazon`).
 
 ## 7. Quality options, downloads, explicit policy and LAN sharing
 
@@ -211,6 +240,7 @@ the best step your account and the track allow and reports the real format if it
 | Qobuz | `Hi-Res`, `Lossless` | `hi_res`, `lossless` | FLAC 16/44.1 or Hi-Res 24-bit (`.flac`) |
 | Tidal | `Hi-Res`, `Lossless`, `High`, `Data saver` | `atmos`, `hi_res`, `lossless`, `high` | Hi-Res DASH FLAC remuxed to native `.flac`; Dolby Atmos as native `.eac3`; CD FLAC `.flac`; AAC 320 / 96 |
 | Apple Music | `Hi-Res`, `Lossless`, `High` | `atmos`, `hi_res`, `lossless`, `high` | Playback `.m4a` MP4/fMP4 wrapper; Lossless ALAC 16-bit, High AAC 256; Atmos E-AC-3 only on Hi-Res when the track has it |
+| Amazon Music | `Lossless`, `High`, `Data saver` | `atmos`, `lossless`, `high`, `low` | Lossless: UHD/HD FLAC (`.flac`); High: SD, Data saver: LD; Atmos request: E-AC-3 JOC (`.eac3`) or 360 Reality Audio (`.ac4`), otherwise stereo fallback; real codec/mode reported |
 
 ### 7.2 Native downloads
 
@@ -225,6 +255,10 @@ with the correct suffix.
   wrapper (`.m4a`, `audio/mp4`); an explicit LastWave download (`X-LW-Intent: download` or
   `LastWave-Downloader` user agent) gets `.eac3` (`audio/eac3`) for Atmos or `.alac`
   (`audio/mp4`) for ALAC.
+- **Amazon Music:** downloads and streams are decrypted from the Widevine L3 DASH stream and
+  remuxed to one native file: `.flac` for UHD/HD FLAC, `.eac3` for Dolby Atmos (E-AC-3 JOC),
+  `.ac4` for 360 Reality Audio, `.m4a` for AAC fallbacks; playback requests get a playable MP4
+  wrapper (`.m4a`, `audio/mp4`, separate `:play` / `:atmos-play` cache entries).
 - 30-second previews are never played or saved; a preview response fails the job with
   `preview`.
 
@@ -257,7 +291,7 @@ rows.
   same network who opens the page or has a link can stream through this phone. Enable LAN
   sharing only on networks you trust; keep it off on public Wi-Fi.
 
-### 7.5 Idle auto-stop
+### 7.5 Idle auto-stop and port fallback
 
 - **Settings → Server → Idle auto-stop → Stop server when idle:** the server stops itself,
   removes its notification and stops the foreground service after **30 minutes** without
@@ -265,22 +299,31 @@ rows.
 - Applies with LAN sharing on or off. Active requests, transfers, downloads and the wake lock
   keep it running, and each new request resets the timer. After an automatic stop, start the
   server again from Home (or open a track).
+- **Port fallback:** the server tries the configured port first (default `8765`). If it is
+  already in use it automatically tries the next ports (`8766`, `8767`, …, 16 attempts) and
+  runs on the first one that was free; the notification, Home, Add-ons links and Diagnostics
+  show that real port. If all attempts fail the server reports **PortBusy**.
+- **Server port:** **Settings → Server → Advanced → Server port** changes the preferred port
+  (1024–65535). Saving restarts a running server and updates every link in **Add-ons**; links
+  already saved in Mochy/BitChord/LastWave must be re-copied with the new port.
 
 ## 8. Post-install checklist
 
 - [ ] Qtide is open, Home shows **Server running** for `127.0.0.1:8765` (or the LAN address
       when LAN sharing is on)
 - [ ] The notification shows "Qtide is running"
-- [ ] Deezer / Qobuz / Tidal / Apple Music accounts show as connected
+- [ ] Deezer / Qobuz / Tidal / Apple Music / Amazon Music accounts show as connected
 - [ ] **Allow HTTP** is on in Mochy
 - [ ] Modules are added in Mochy (**Qtide Deezer**, **Qtide Qobuz**, **Qtide Tidal**,
-      **Qtide Apple Music**)
+      **Qtide Apple Music**, **Qtide Amazon Music**)
 - [ ] Addons are added in BitChord and LastWave
 - [ ] Search + play + seeking work on every service
 - [ ] Download works in BitChord (and from LastWave
       [with a download intent](#72-native-downloads))
 - [ ] Explicit / clean ordering matches **Settings → General → Explicit / clean versions**
 - [ ] **Settings → Server → Idle auto-stop** is set as you want (30 minutes by default)
+- [ ] **Settings → Server → Advanced → Server port** is the port you want (default 8765;
+      fallback ports 8766+ are used automatically when it is busy)
 - [ ] If LAN sharing is on: links use the LAN address, `http://<lan-ip>:8765/` lists the links,
       and desktop BitChord/LastWave work
 - [ ] Diagnostics → **Copy report** (copy icon in the Results header) can produce a report for

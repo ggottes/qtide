@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.io.RandomAccessFile
+import java.net.BindException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -41,6 +42,12 @@ class LoopbackHttpServer(
     private val maxHeaders: Int = 64,
     /** Extra host literals (no port) accepted in `Host` in addition to the loopback names. */
     private val extraAllowedHosts: Set<String> = emptySet(),
+    /**
+     * How many consecutive ports above [port] to try when the requested port is already in use.
+     * 0 keeps the old strict behaviour (the first `BindException` propagates). When a fallback
+     * binds, [actualPort] reports the port that was really opened.
+     */
+    private val fallbackAttempts: Int = 0,
 ) {
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
@@ -95,14 +102,7 @@ class LoopbackHttpServer(
     @Synchronized
     fun start() {
         if (running) return
-        val socket = ServerSocket()
-        try {
-            socket.reuseAddress = true
-            socket.bind(InetSocketAddress(InetAddress.getByName(host), port), 32)
-        } catch (e: IOException) {
-            runCatching { socket.close() }
-            throw e
-        }
+        val socket = bindWithFallback()
         serverSocket = socket
         actualPort = socket.localPort
         val exec = ThreadPoolExecutor(
@@ -120,6 +120,31 @@ class LoopbackHttpServer(
             isDaemon = true
             start()
         }
+    }
+
+    /**
+     * Tries [port] first, then up to [fallbackAttempts] next ports (8766, 8767, …) when a bind
+     * fails because the address is in use. Other I/O errors (bad host, permissions) propagate
+     * immediately. `port == 0` asks the OS for an ephemeral port and never falls back.
+     */
+    private fun bindWithFallback(): ServerSocket {
+        val address = InetAddress.getByName(host)
+        val candidates = candidatePorts(port, fallbackAttempts)
+        for ((index, candidate) in candidates.withIndex()) {
+            val socket = ServerSocket()
+            try {
+                socket.reuseAddress = true
+                socket.bind(InetSocketAddress(address, candidate), 32)
+                return socket
+            } catch (e: BindException) {
+                runCatching { socket.close() }
+                if (index == candidates.lastIndex) throw e
+            } catch (e: IOException) {
+                runCatching { socket.close() }
+                throw e
+            }
+        }
+        error("unreachable: candidatePorts is never empty")
     }
 
     @Synchronized
@@ -425,7 +450,17 @@ class LoopbackHttpServer(
     @Suppress("unused")
     private fun errorBytes(code: String): ByteArray = jsonError(code).toJsonString().toByteArray(Charsets.UTF_8)
 
-    private companion object {
-        const val LAN_HOSTS_TTL_MS: Long = 10_000L
+    companion object {
+        private const val LAN_HOSTS_TTL_MS: Long = 10_000L
+
+        /**
+         * Ports the server tries in order: the configured [port], then up to [attempts] next
+         * ports, stopping at 65535. `port <= 0` asks the OS for an ephemeral port (single try).
+         */
+        fun candidatePorts(port: Int, attempts: Int): List<Int> {
+            if (port <= 0) return listOf(port)
+            val last = (port.toLong() + attempts.coerceAtLeast(0).toLong()).coerceAtMost(65535L).toInt()
+            return (port..last).toList()
+        }
     }
 }

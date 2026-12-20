@@ -40,6 +40,7 @@ import com.qtide.app.ui.settings.SettingsServerPage
 import com.qtide.app.ui.settings.UpdatesScreen
 import com.qtide.app.ui.signin.DeezerWebSignInScreen
 import com.qtide.app.ui.signin.QobuzWebSignInScreen
+import com.qtide.app.ui.signin.SignInAmazonScreen
 import com.qtide.app.ui.signin.SignInAppleScreen
 import com.qtide.app.ui.signin.SignInDeezerScreen
 import com.qtide.app.ui.signin.SignInQobuzScreen
@@ -283,6 +284,9 @@ fun QtideNavHost(startOnboarding: Boolean) {
                 Service.TIDAL -> LaunchedEffect(Unit) { nav.popBackStack() }
                 // Apple Music signs in in-app (email + password + 2FA), never in a WebView.
                 Service.APPLE -> LaunchedEffect(Unit) { nav.popBackStack() }
+                // Amazon Music hosts its marketplace picker and browser page on the sign-in
+                // screen itself (the OAuth state lives in that screen's view model).
+                Service.AMAZON -> LaunchedEffect(Unit) { nav.popBackStack() }
             }
         }
         composable(Routes.SETTINGS) {
@@ -393,6 +397,12 @@ private fun SignInRoute(
             onSkip = onSkip,
         )
         Service.APPLE -> SignInAppleScreen(
+            onBack = onBack,
+            onSignedIn = onSignedIn,
+            eyebrow = eyebrow,
+            onSkip = onSkip,
+        )
+        Service.AMAZON -> SignInAmazonScreen(
             onBack = onBack,
             onSignedIn = onSignedIn,
             eyebrow = eyebrow,

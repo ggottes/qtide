@@ -172,6 +172,8 @@ fun ConnectionsScreen(
                 .consumeWindowInsets(padding),
         ) {
             val serverRunning = state.server is ServerState.Running
+    val configuredPort = remember(settingsRevision) { viewModel.settings.port }
+    val livePort = (state.server as? ServerState.Running)?.port ?: configuredPort
 
             StaggeredAppear(index = 0) {
                 SectionHeader(
@@ -226,6 +228,7 @@ fun ConnectionsScreen(
                         account = state.accounts[service] ?: AccountUiState.SignedOut,
                         pathKey = state.pathKey,
                         host = lanHost,
+                        port = livePort,
                         serverRunning = serverRunning,
                         expanded = slug in openServices,
                         onToggle = {
@@ -318,6 +321,7 @@ private fun ServiceAccordion(
     account: AccountUiState,
     pathKey: String,
     host: String,
+    port: Int,
     serverRunning: Boolean,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -336,7 +340,9 @@ private fun ServiceAccordion(
     val expandedState = stringResource(R.string.expandable_state_expanded)
     val collapsedState = stringResource(R.string.expandable_state_collapsed)
     val connected = account is AccountUiState.SignedIn || account is AccountUiState.Checking
-    val links = remember(pathKey, service, host) { LinkFactory.serviceLinks(pathKey, service, host = host) }
+    val links = remember(pathKey, service, host, port) {
+        LinkFactory.serviceLinks(pathKey, service, port = port, host = host)
+    }
     val linkCopiedMsg = stringResource(R.string.connections_link_copied, service.brandName)
     val shareCopiedMsg = stringResource(R.string.connections_share_code_copied, service.brandName)
     val shareLabel = stringResource(R.string.connections_bit_chord_code)

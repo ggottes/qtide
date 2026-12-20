@@ -45,6 +45,8 @@ class ProtocolService(
     private val fillLogger: ((String) -> Unit)? = null,
     /** Live app language ("en"/"tr") for the root add-on links page. */
     private val language: () -> String = { "en" },
+    /** Consecutive ports above [port] to try when the configured port is taken (0 = strict). */
+    private val fallbackAttempts: Int = DEFAULT_FALLBACK_ATTEMPTS,
 ) {
     private val addonAuth = BitChordAddonAuth(httpClient)
 
@@ -67,6 +69,12 @@ class ProtocolService(
     private var server: LoopbackHttpServer? = null
 
     val isRunning: Boolean get() = server?.isRunning == true
+
+    /**
+     * Port the server is actually listening on: equals [port] before start and when the
+     * configured port was free, or the next free port after a fallback bind.
+     */
+    val actualPort: Int get() = server?.actualPort ?: port
 
     /** True while a cache download/decrypt job is still running (idle auto-stop must wait for it). */
     fun hasActiveDownloads(): Boolean = jobs.hasActiveJobs()
@@ -105,9 +113,12 @@ class ProtocolService(
                 router.handle(req)
             },
             requestLogger = requestDone,
+            fallbackAttempts = fallbackAttempts,
         )
         s.start()
         server = s
+        // Advertised media URLs must carry the port that was really bound after a fallback.
+        router.handlers.updatePort(s.actualPort)
     }
 
     @Synchronized
@@ -116,5 +127,10 @@ class ProtocolService(
         server = null
         tokens.clear()
         jobs.shutdownNow()
+    }
+
+    companion object {
+        /** How many ports above the configured one the server tries before reporting PortBusy. */
+        const val DEFAULT_FALLBACK_ATTEMPTS: Int = 16
     }
 }

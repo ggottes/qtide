@@ -3,8 +3,10 @@
 ## Where is the data?
 
 - **All account information and session keys stay only on this phone.**
-- The server listens only on the loopback interface (`127.0.0.1:8765`) by default; it cannot be
-  reached from other devices or from the internet. If the Host header is not `127.0.0.1:<port>` or
+- The server listens only on the loopback interface (`127.0.0.1:8765` by default; if that
+  port is already in use it moves to the next free port and the real port is shown in the app;
+  the preferred port can be changed under **Settings → Server → Advanced → Server port**); it
+  cannot be reached from other devices or from the internet. If the Host header is not `127.0.0.1:<port>` or
   `localhost:<port>`, the request is rejected (400). Opening `http://127.0.0.1:8765/` in the
   phone's browser shows an HTML page with all add-on links (the page contains the `pathKey`).
 - **LAN sharing (optional, off by default):** when you enable **Settings → Server → Advanced →
@@ -31,7 +33,8 @@
 | Qobuz user token | Private on-device storage | AES-GCM encrypted with an Android Keystore key |
 | Tidal refresh token / access token | Private on-device storage | AES-GCM encrypted with an Android Keystore key |
 | Apple Music session and device identity (Hiro: `session.json`, `store.json`, `account.json`, `device.json`, `adi*.pb`) | Private app storage `filesDir/apple_state/` | App-private sandbox, excluded from backups; sign-out clears the session files and tokens but keeps the device identity |
-| Deezer password, Apple ID password, 2FA codes | **Never stored anywhere** | Used only at sign-in time, never logged |
+| Amazon Music OAuth session credentials (device registration, access/refresh tokens) | Private on-device storage (`amazon.credentials` secret) | AES-GCM encrypted with an Android Keystore key; in-process sessions and cached manifests are dropped on sign-out and after a backup restore |
+| Deezer password, Apple ID password, 2FA codes, Amazon password | **Never stored anywhere** | Used only at sign-in time, never logged |
 | `pathKey` (link key) | Settings | Random 32 characters; requests with an unknown key get 404 |
 | Audio cache | The app's private cache folder | This device only; deleted when the app is uninstalled / cache is cleared |
 
@@ -45,6 +48,10 @@
   identity (`device.json`, `identity.json`, `adi*.pb`) so the next sign-in reuses this phone's
   Apple device slot instead of using another one. Restoring a `.qtidebak` backup removes the
   whole folder, so Apple Music always asks for a new sign-in after a restore.
+- For Amazon Music, sign-out deletes the encrypted `amazon.credentials` secret (and the
+  session kept in memory); the next request behaves as signed out. A `.qtidebak` backup may
+  restore those credentials, but the in-process session and cached manifests are always
+  dropped after a restore and rebuilt on first use.
 - **Apple device slots** on the Apple Music service page lists the devices linked to the
   signed-in Apple ID and lets you remove one you no longer use when Apple's 10-device limit is
   reached. Removal sends only the selected device's identifier to Apple; identifiers are never
@@ -63,12 +70,22 @@
   - Tidal API and media CDN (device-code sign-in, search, playback info, DASH/BTS streaming)
   - Apple Music API and media CDN (sign-in and 2FA through the embedded Hiro runtime, search,
     track info, ALAC/E-AC-3/AAC download)
+  - Amazon Music mobile API, catalogue/CDN and Widevine license service (OAuth sign-in,
+    marketplace catalogue search, DASH manifest/segments, license exchange; decrypt/remux
+    happens on the device)
   - BitChord's JWKS endpoint when BitChord addon authentication is enabled (public keys only)
 - Deezer and Qobuz sign-in open the services' own login pages in an embedded WebView: only
   `https` `deezer.com` / `*.deezer.com` and `qobuz.com` / `*.qobuz.com` addresses are allowed;
   file/content access and mixed content are disabled, form data is not saved, and cookies (and
   Qobuz web storage) are cleared and the view destroyed when the screen is left. Your Deezer
   and Qobuz passwords are never seen or stored by Qtide.
+- Amazon Music sign-in picks a marketplace and opens Amazon's own `/ap/signin` page in an
+  embedded WebView: only Amazon marketplace hosts and their asset/CDN hosts over `https` are
+  allowed, file/content access and mixed content are disabled, form data is not saved, and
+  cookies plus web storage are cleared and the view destroyed when the screen is left. The
+  Amazon password is never seen or stored by Qtide; the `/ap/maplanding` callback carries a
+  one-time authorization code that is exchanged and stored only as the encrypted
+  `amazon.credentials` blob.
 - Apple Music sign-in happens inside the app's own form (Apple ID e-mail, password and 6-digit
   two-factor code) and calls Apple through the embedded Python Hiro runtime (Chaquopy); there
   is no WebView for Apple Music. The password and code are held only in memory for that request
@@ -90,9 +107,12 @@
 
 ## About app credentials
 
-The client IDs/constants used by the Deezer, Qobuz, Tidal and Apple clients (e.g. the Deezer
-app key, the Qobuz app pair, the Tidal client pair, Hiro's embedded tokens) are **app
-credentials required for the app to talk to the services**, not user secrets. No information
+The client IDs/constants used by the Deezer, Qobuz, Tidal, Apple and Amazon clients (e.g. the
+Deezer app key, the Qobuz app pair, the Tidal client pair, Amazon's mobile API constants,
+Hiro's embedded tokens and the embedded Widevine L3 device blob in `qtide_amazon_wv.py`)
+are **app credentials required for the app to talk to the services**, not user secrets. The
+Widevine blob identifies a generic L3 device, not a person; it can be revoked by the license
+server and may be replaced in a later release (see `THIRD_PARTY_NOTICES.md`). No information
 about user accounts appears in the code, repository, documentation or logs.
 
 ## Permissions
@@ -117,5 +137,7 @@ legally entitled to.
 Apple Music support embeds unmodified Hiro (AGPL-3.0-only) and Kotone (MIT) through Chaquopy
 (Python 3.13). Qtide is therefore licensed under AGPL-3.0; see
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for the bundled components and their
-licenses. The embedded runtime runs only inside the app and connects directly to Apple Music,
-never to a Qtide-operated server.
+licenses. The embedded runtime runs only inside the app and connects directly to Apple Music
+and Amazon Music, never to a Qtide-operated server. Amazon Music support embeds a Widevine L3
+device blob (a generic device credential, not a user secret or Google SDK code) inside
+`qtide_amazon_wv.py`; it can be revoked by the license server and replaced in an app update.

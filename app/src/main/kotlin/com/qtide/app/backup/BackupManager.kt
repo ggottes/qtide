@@ -109,6 +109,9 @@ class BackupManager(
         // Hiro's Apple session is not part of the backup payload: always require a fresh
         // Apple Music sign-in after a restore instead of reusing a stale session.
         container.clearAppleSession()
+        // Amazon's in-process sessions and cached manifests are dropped for the same reason;
+        // restored credentials are validated (and the session rebuilt) on first use.
+        container.clearAmazonSession()
         val pathKey = container.settings.pathKey()
         container.log.addLiteralSecret(pathKey)
         restoredSecrets.values.forEach { container.log.addLiteralSecret(it) }

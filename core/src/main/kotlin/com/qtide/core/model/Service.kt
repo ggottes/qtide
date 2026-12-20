@@ -37,6 +37,13 @@ enum class Service(
         displayName = "Qtide Apple Music",
         brandName = "Apple Music",
         description = "Apple Music: your own account, Hi-Res ALAC, Lossless and Dolby Atmos",
+    ),
+    AMAZON(
+        slug = "amazon",
+        manifestId = "qtide-amazon",
+        displayName = "Qtide Amazon Music",
+        brandName = "Amazon Music",
+        description = "Amazon Music: your own account, HD/UHD FLAC, SD/LD and Dolby Atmos",
     );
 
     companion object {

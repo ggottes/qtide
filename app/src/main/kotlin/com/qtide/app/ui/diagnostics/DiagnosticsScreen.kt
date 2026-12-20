@@ -727,11 +727,11 @@ fun DiagnosticsScreen(
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val pathKey = remember { container.settings.pathKey() }
-    val port = container.settings.port
     val state by ServerController.state.collectAsStateWithLifecycle()
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val stats by container.serverStats.state.collectAsStateWithLifecycle()
     val running = state is ServerState.Running
+    val port = (state as? ServerState.Running)?.port ?: container.settings.port
     // One-second tick so the uptime and summary stay live; startedAt itself only changes on a
     // real server restart, so leaving and returning to the app never resets the clock.
     val statsNow = rememberNow(1_000L, enabled = running)

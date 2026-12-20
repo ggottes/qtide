@@ -3,9 +3,16 @@
 ## Server and connection
 
 ### "Port 8765 is in use by another app" (PortBusy)
-- Another app is holding port 8765. Close that app (or restart the phone) and start the server
-  again in Qtide.
-- The port cannot be changed; Mochy, BitChord and LastWave links are tied to this port.
+- If the configured port (default 8765) is already taken, Qtide now moves to the next free
+  port automatically (`8766`, `8767`, … up to 16 tries). The notification, Home, the
+  **Add-ons** links and Diagnostics show the port that was really bound, and the app log has a
+  `server moved to <port>` note. Use the links with that port (copy them again from
+  **Add-ons**).
+- **PortBusy** only appears when every one of those ports is taken too. Close the app holding
+  them (or restart the phone) and start the server again in Qtide.
+- To prefer a different port, set **Settings → Server → Advanced → Server port**
+  (1024–65535). Saving restarts a running server; links saved earlier in Mochy, BitChord or
+  LastWave must be copied again with the new port.
 
 ### Server off / "Server stopped"
 - Tap **Start server** on the server card on Home. The notification should show "Qtide is
@@ -53,16 +60,18 @@
 1. Is Qtide open and the server **Running**?
 2. Is Mochy → **Settings → Security & privacy → Allow HTTP** on? (If off, Mochy cannot connect
    to `http://127.0.0.1:8765/...`.)
-3. Is the link correct? It must look like `http://127.0.0.1:8765/<K>/deezer` and end with
-   `/deezer`, `/qobuz`, `/tidal` or `/apple` (with LAN sharing on, `http://<lan-ip>:8765/<K>/deezer`;
-   Mochy on the same phone keeps working with the LAN address too). Open Qtide's **Add-ons**
+3. Is the link correct? It must look like `http://127.0.0.1:8765/<K>/deezer` and end with one
+   of `/deezer`, `/qobuz`, `/tidal`, `/apple` or `/amazon` (with LAN sharing on,
+   `http://<lan-ip>:8765/<K>/deezer`; if the server fell back to another port, use the port
+   shown on Home and in **Add-ons**; Mochy on the same phone keeps working with the LAN
+   address too). Open Qtide's **Add-ons**
    tab, expand the service and copy the **Mochy link** box.
 4. Check Diagnostics → the relevant service tests (search/stream/Range) and the **Recent
    errors** list.
 
 ### LastWave addon does not connect
 - The link must use the `/lw/` prefix: `http://127.0.0.1:8765/<K>/lw/deezer` (same for `qobuz`,
-  `tidal` and `apple`). The Mochy link (`.../<K>/deezer`) and the BitChord link
+  `tidal`, `apple` and `amazon`). The Mochy link (`.../<K>/deezer`) and the BitChord link
   (`.../<K>/bc/deezer`) are different and will not work in LastWave.
 - On Android use **Provider Modules → Addon URL → Test connection**; on desktop use
   **Settings → Sources → Add addon**. Desktop LastWave needs LAN sharing on and the LAN address
@@ -173,11 +182,45 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 - If the server error is `device_limit` (3058), see
   [Apple Music playback or download fails: device limit reached (3058)](#apple-music-playback-or-download-fails-device-limit-reached-3058).
 
+### Amazon Music sign-in fails / login page does not finish
+- On **Services → Amazon Music → Sign in**, pick the **Marketplace** (the Amazon Music
+  country your account uses), then **Continue with Amazon**. Amazon's own login page opens in
+  the in-app browser; Qtide never sees your password.
+- Complete the sign-in and any verification step. When Amazon returns to
+  `/ap/maplanding?...openid.oa2.authorization_code=...`, the one-time code is captured and
+  exchanged for device credentials automatically. If you land on the Amazon Music home page
+  instead, go back once or start the sign-in again.
+- Only Amazon marketplace hosts and their asset/CDN hosts over HTTPS are allowed in that
+  browser; other links open in your normal browser.
+- The session is stored encrypted on the device only (`amazon.credentials`). One Amazon
+  account can be active at a time; **Sign out** deletes it. After restoring a `.qtidebak`
+  backup, the session is rebuilt on first use.
+- "Could not sign in with Amazon" messages mean: wrong/unavailable marketplace → choose
+  another one; authorization expired or rejected → start again; unreachable → check the
+  internet connection; storage failure → free some space and retry.
+
+### Amazon Music playback or download fails
+- Amazon Music streams are Widevine L3 DASH streams; the license is exchanged on the phone
+  with the embedded L3 device blob and the CENC segments are decrypted and remuxed to one
+  native file on-device.
+- If Amazon's license service reports a device limit or a blocked device, remove an old
+  device from your Amazon Music account and sign in again. A revoked embedded L3 blob makes
+  license exchanges fail until a Qtide update ships a new one.
+- **Lossless** maps to UHD/HD FLAC, **High** to SD and **Data saver** to LD; an Atmos request
+  asks for `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC or 360 Reality Audio) and falls back to
+  stereo when the track or your plan has no spatial version. The codec, mode and label
+  reported are the real ones.
+- Downloads are single native files: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4`
+  (360 Reality Audio), `.m4a` (AAC fallback). Playback uses a playable MP4 wrapper (`.m4a`,
+  `audio/mp4`).
+- Amazon Music links use `/amazon` (`.../<K>/amazon`, `.../<K>/bc/amazon`,
+  `.../<K>/lw/amazon`) and need a **64-bit device** (`arm64-v8a` or `x86_64`).
+
 ### Account is not connected / "Sign-in required again"
 - On the service page choose **Sign in**, or **Sign out** and repeat the sign-in.
 - Run **Verify account** on the service page; check Diagnostics → the relevant service tests
-  and the **Recent errors** list (contains no secrets). Apple Music has no Diagnostics row;
-  use **Verify account** and the service page status instead.
+  and the **Recent errors** list (contains no secrets). Apple Music and Amazon Music have no
+  Diagnostics row; use **Verify account** and the service page status instead.
 
 ## BitChord
 
@@ -238,12 +281,14 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 
 ### Downloaded file has the wrong extension or format
 - Every cached file is served with the real extension and `Content-Type`:
-  `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH is assembled into one native FLAC),
-  `.eac3` for Tidal and LastWave-download Apple Dolby Atmos, `.alac` for LastWave-download Apple
-  ALAC, `.m4a` for AAC / Apple playback, `.mp3` for MP3.
+  `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH is assembled into one native FLAC)
+  and Amazon Music UHD/HD FLAC, `.eac3` for Tidal, Amazon Music and LastWave-download Apple
+  Dolby Atmos, `.ac4` for Amazon Music 360 Reality Audio, `.alac` for LastWave-download Apple
+  ALAC, `.m4a` for AAC / Apple and Amazon playback, `.mp3` for MP3.
 - Apple Music playback (and BitChord/Mochy downloads) use the seekable MP4/fMP4 `.m4a`
   wrapper; only an explicit LastWave download (`X-LW-Intent: download` or
-  `LastWave-Downloader` user agent) receives native `.eac3` / `.alac`.
+  `LastWave-Downloader` user agent) receives native `.eac3` / `.alac`. Amazon Music playback
+  gets a playable MP4 wrapper (`.m4a`, `audio/mp4`); downloads get the native file.
 - A FLAC request that arrives as MP3 bytes is reported and saved as MP3 (`.mp3`), never as a
   broken `.flac`; the `cache …` line in **Logs** shows what was delivered.
 
@@ -284,8 +329,13 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
   **Add-ons** tab work in any case.
 
 ### Onboarding says "Port 8765 is in use" or the server did not start in 3 seconds
-- Close the other app and tap **Try again**. If you prefer, use **Finish anyway** to complete
-  onboarding and start the server later from Home. Choices and accounts are kept.
+- If the preferred port (default 8765) is busy, the server automatically moves to the next
+  free port (`8766`, `8767`, …, up to 16 tries) and onboarding finishes with the real port
+  shown on Home. **Try again** / **Finish anyway** are offered only when the server could not
+  bind at all (every candidate port busy), another error occurs or it times out.
+- You can also change the preferred port under **Settings → Server → Advanced → Server port**
+  (1024–65535); **Finish anyway** still lets you complete onboarding and start the server
+  later from Home. Choices and accounts are kept.
 
 ### Reopening onboarding / changing settings
 - **Settings → About → Show setup wizard again**: target apps, services and connected accounts

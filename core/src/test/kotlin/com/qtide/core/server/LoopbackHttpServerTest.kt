@@ -42,6 +42,24 @@ class LoopbackHttpServerTest {
     }
 
     @Test
+    fun candidatePortsWalkForwardAndStopAtTheConfiguredLimit() {
+        assertEquals(listOf(8765), LoopbackHttpServer.candidatePorts(8765, 0))
+        assertEquals(listOf(8765, 8766, 8767, 8768), LoopbackHttpServer.candidatePorts(8765, 3))
+        // Negative attempts behave like 0 (strict bind).
+        assertEquals(listOf(8765), LoopbackHttpServer.candidatePorts(8765, -5))
+        // Never walks past the valid TCP range.
+        assertEquals(listOf(65534, 65535), LoopbackHttpServer.candidatePorts(65534, 16))
+        assertEquals(listOf(65535), LoopbackHttpServer.candidatePorts(65535, 16))
+        // Port 0 asks the OS for an ephemeral port: single try, no fallback.
+        assertEquals(listOf(0), LoopbackHttpServer.candidatePorts(0, 16))
+    }
+
+    @Test
+    fun fallbackAttemptsZeroKeepsTheOldStrictBehaviourOnEphemeralBind() = withServer { server ->
+        assertTrue(server.actualPort in 1..65535)
+    }
+
+    @Test
     fun healthReturnsJson() = withServer { server ->
         val r = TestHttp.request(server.actualPort, "GET", "/$key/health")
         assertEquals(200, r.status)

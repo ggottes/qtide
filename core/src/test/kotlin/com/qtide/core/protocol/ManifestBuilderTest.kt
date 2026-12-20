@@ -36,6 +36,7 @@ class ManifestBuilderTest {
             Service.QOBUZ to ("qtide-qobuz" to listOf("hires", "lossless")),
             Service.TIDAL to ("qtide-tidal" to listOf("hires", "lossless", "high", "low")),
             Service.APPLE to ("qtide-apple" to listOf("hires", "lossless", "high")),
+            Service.AMAZON to ("qtide-amazon" to listOf("lossless", "high", "low")),
         )
         for ((service, exp) in expected) {
             val m = parse(ManifestBuilder.manifest(service, bitChordPath = false))
@@ -51,7 +52,11 @@ class ManifestBuilderTest {
             assertNull(m["checkValidLossless"])
             assertNull(m["bitchordAuth"])
             // Mochy needs public HTTPS pictures and the cover CDNs declared so artwork loads.
-            val iconBase = if (service == Service.APPLE) ManifestBuilder.APPLE_ICON else "${ManifestBuilder.ART_WEB_BASE}/icon-${service.slug}.png"
+            val iconBase = when (service) {
+                Service.APPLE -> ManifestBuilder.APPLE_ICON
+                Service.AMAZON -> ManifestBuilder.AMAZON_ICON
+                else -> "${ManifestBuilder.ART_WEB_BASE}/icon-${service.slug}.png"
+            }
             assertEquals(iconBase, m["icon"]!!.jsonPrimitive.content)
             assertEquals("${ManifestBuilder.ART_WEB_BASE}/banner.png", m["banner"]!!.jsonPrimitive.content)
             assertTrue(m["icon"]!!.jsonPrimitive.content.startsWith("https://"))
@@ -78,6 +83,11 @@ class ManifestBuilderTest {
             ManifestBuilder.artworkDomains(Service.APPLE),
         )
         assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-apple.png", ManifestBuilder.APPLE_ICON)
+        assertEquals(
+            listOf("m.media-amazon.com", "images-na.ssl-images-amazon.com"),
+            ManifestBuilder.artworkDomains(Service.AMAZON),
+        )
+        assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-amazon.png", ManifestBuilder.AMAZON_ICON)
     }
 
     @Test
@@ -141,6 +151,13 @@ class ManifestBuilderTest {
         assertTrue(hiRes.containsMatchIn(apple[0]))
         assertTrue(lossless.containsMatchIn(apple[1]))
         assertTrue(high.containsMatchIn(apple[2]))
+
+        val amazon = ManifestBuilder.optionValues(Service.AMAZON)
+        assertEquals(listOf("lossless", "high", "low"), amazon)
+        assertTrue(lossless.containsMatchIn(amazon[0]))
+        assertTrue(high.containsMatchIn(amazon[1]))
+        assertTrue(low.containsMatchIn(amazon[2]))
+        assertFalse(hiRes.containsMatchIn(amazon[0]))
     }
 
     @Test
