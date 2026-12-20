@@ -1,31 +1,50 @@
 package com.qtide.app.ui.service
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,16 +52,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,47 +80,46 @@ import com.qtide.app.R
 import com.qtide.app.data.StoredAccount
 import com.qtide.app.ui.AccountUiState
 import com.qtide.app.ui.components.BrandGlyph
+import com.qtide.app.ui.components.BrandPillPhase
+import com.qtide.app.ui.components.BrandPressEasing
 import com.qtide.app.ui.components.BrandTile
-import com.qtide.app.ui.components.ButtonVariant
 import com.qtide.app.ui.components.CenteredContent
 import com.qtide.app.ui.components.ConfirmDialog
-import com.qtide.app.ui.components.EmphasizedCard
-import com.qtide.app.ui.components.EmphasizedTone
-import com.qtide.app.ui.components.ExpandableRow
 import com.qtide.app.ui.components.ExpressiveTopBar
-import com.qtide.app.ui.components.FullWidthButton
-import com.qtide.app.ui.components.PillButton
-import com.qtide.app.ui.components.QtideDivider
+import com.qtide.app.ui.components.GhostLetter
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
-import com.qtide.app.ui.components.QualityTags
-import com.qtide.app.ui.components.SectionHeader
-import com.qtide.app.ui.components.ServiceCardSurface
+import com.qtide.app.ui.components.QualityGlyph
+import com.qtide.app.ui.components.QualityGlyphIcon
+import com.qtide.app.ui.components.QualityTag
 import com.qtide.app.ui.components.StaggeredAppear
-import com.qtide.app.ui.components.StatusPill
-import com.qtide.app.ui.components.TextActionButton
 import com.qtide.app.ui.components.accountStatusLabel
 import com.qtide.app.ui.components.accountTone
+import com.qtide.app.ui.components.brandPillPhase
+import com.qtide.app.ui.components.brandRolesOf
+import com.qtide.app.ui.components.cardLineColor
+import com.qtide.app.ui.components.pressSquish
 import com.qtide.app.ui.components.qualityTags
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.components.relativeTimeLabel
+import com.qtide.app.ui.components.statusColors
 import com.qtide.app.ui.home.HomeViewModel
+import com.qtide.app.ui.theme.BrandRoles
+import com.qtide.app.ui.theme.LocalQtideDark
 import com.qtide.core.model.Service
+import kotlinx.coroutines.delay
 
 private const val DASH = "\u2014"
 
 /**
- * Service detail (the account check centre), built from cards like the rest of the app. The
- * app bar keeps the service name with a back button. A hero card leads with the brand tile,
- * the account label (or the service name when signed out), the last check line and the
- * status pill. When an account is stored, an "Account details" card lists Plan, Country,
- * Account quality, Last delivered and Last check under thin dividers; below it an action
- * card holds the tonal "Verify account" pill beside the danger "Sign out" action. In the
- * re-auth/error state the card shows the problem message and a full-width "Sign in" instead
- * of Verify. A service without an account shows a card with a short note and the full-width
- * "Sign in" button and hides "Recent activity". The Appel devices row (Apple only), the two
- * explainer accordions (quality, recent activity) and the diagnostics row are cards too.
+ * Service detail (the account check centre, v2 "Cover + Interleaved Page"). The brand cover
+ * carries the ghost letter, the 56 dp tile, the service name over the full account label and
+ * the meta row with the last check + status pill. An info sheet overlaps the cover's bottom
+ * edge: bento Plan/Country tiles and the role-coloured quality chips. Below it the boxless
+ * actions (primary Verify + red outline Sign out, or the problem note + full-width Sign in)
+ * and the pill accordions (quality explainer, recent activity, Apple devices link, diagnostics
+ * link). A stored account is kept visible while re-checking or after a transient error.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -106,8 +134,6 @@ fun ServiceDetailScreen(
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val serverStats by container.serverStats.state.collectAsStateWithLifecycle()
-    val delivered = serverStats.lastDelivered[service]
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val account = state.accounts[service] ?: AccountUiState.SignedOut
     val stored = viewModel.settings.storedAccount(service)
@@ -115,14 +141,24 @@ fun ServiceDetailScreen(
     val copyAction = rememberCopyAction(snackbarHostState)
     val now = rememberNow()
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
-    var qualityExpanded by rememberSaveable { mutableStateOf(false) }
-    var activityExpanded by rememberSaveable { mutableStateOf(false) }
+    var openAccordion by rememberSaveable { mutableIntStateOf(-1) }
+    var verifyFlashToken by remember { mutableIntStateOf(0) }
+    var verifiedFlash by remember { mutableStateOf(false) }
     val topBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
 
+    // Verify flash: the cover pill swaps its dot for a tick for 1.9 s after a successful check.
+    LaunchedEffect(verifyFlashToken) {
+        if (verifyFlashToken > 0) {
+            verifiedFlash = true
+            delay(1900L)
+            verifiedFlash = false
+        }
+    }
+
     val verifying = account is AccountUiState.Checking || service in state.verifying
     // Keep the stored account visible while it is re-checking, needs re-auth or the last check
-    // failed, so Sign out and the account rows never disappear on a transient error.
+    // failed, so Sign out and the account sheet never disappear on a transient error.
     val signedDetails: StoredAccount? = when (account) {
         is AccountUiState.SignedIn -> StoredAccount(
             label = account.label,
@@ -140,6 +176,21 @@ fun ServiceDetailScreen(
     val displayLabel = signedDetails?.label
     val verifyOkMsg = stringResource(R.string.service_detail_verify_ok, stored?.label ?: service.brandName)
     val verifyFailedMsg = stringResource(R.string.service_detail_verify_failed)
+    val lastCheck = if (signedDetails != null) {
+        stringResource(
+            R.string.services_last_check,
+            relativeTimeLabel(state.lastCheckAt[service], now),
+        )
+    } else {
+        null
+    }
+    val lastRequests = remember(logEntries, service) {
+        logEntries
+            .filter { it.tag == "http" && requestTargetsService(it.message, service) }
+            .takeLast(5)
+            .reversed()
+            .map { it.format() }
+    }
 
     QtideScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -158,182 +209,58 @@ fun ServiceDetailScreen(
                 .consumeWindowInsets(padding),
         ) {
             StaggeredAppear(index = 0) {
-                AccountHeroCard(
+                DetailCover(
                     service = service,
                     account = account,
                     label = displayLabel,
+                    lastCheck = lastCheck,
                     verifying = verifying,
-                    supporting = if (signedDetails != null) {
-                        stringResource(
-                            R.string.services_last_check,
-                            relativeTimeLabel(state.lastCheckAt[service], now),
-                        )
-                    } else {
-                        null
-                    },
+                    verifiedFlash = verifiedFlash,
                 )
             }
-
-            if (signedDetails != null) {
-                StaggeredAppear(index = 1) {
-                    SectionHeader(title = stringResource(R.string.service_detail_account_section))
-                    ServiceCardSurface {
-                        DetailRow(
-                            label = stringResource(R.string.service_detail_label_plan),
-                            value = signedDetails.plan?.takeIf { it.isNotBlank() } ?: DASH,
-                        )
-                        CardDivider()
-                        DetailRow(
-                            label = stringResource(R.string.service_detail_label_country),
-                            value = signedDetails.country?.takeIf { it.isNotBlank() } ?: DASH,
-                        )
-                        CardDivider()
-                        DetailRow(
-                            label = stringResource(R.string.service_detail_label_quality),
-                            value = signedDetails.qualitySummary?.takeIf { it.isNotBlank() } ?: DASH,
-                            qualitySummary = signedDetails.qualitySummary,
-                        )
-                        CardDivider()
-                        DetailRow(
-                            label = stringResource(R.string.service_detail_label_last_delivered),
-                            value = delivered?.let { d ->
-                                d.label().takeIf { it.isNotBlank() }?.let { "${it} · ${relativeTimeLabel(d.at, now)}" }
-                            } ?: DASH,
-                        )
-                        CardDivider()
-                        DetailRow(
-                            label = stringResource(R.string.service_detail_label_last_check),
-                            value = relativeTimeLabel(state.lastCheckAt[service], now),
-                        )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = if (signedDetails != null) (-24).dp else 0.dp)
+                    .padding(top = if (signedDetails != null) 0.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (signedDetails != null) {
+                    StaggeredAppear(
+                        index = 1,
+                        modifier = Modifier.padding(horizontal = 6.dp),
+                    ) {
+                        DetailSheet(details = signedDetails)
                     }
-                    AccountActionsCard(
+                }
+                StaggeredAppear(index = 2) {
+                    DetailActions(
+                        stored = signedDetails != null,
                         problemMessage = problemMessage,
                         isError = account is AccountUiState.Error,
+                        signedOutNote = stringResource(R.string.sign_in_to_use, service.brandName),
                         verifying = verifying,
                         onVerify = {
                             viewModel.verify(service) { ok ->
                                 copyAction.showMessage(if (ok) verifyOkMsg else verifyFailedMsg)
+                                if (ok) verifyFlashToken++
                             }
                         },
                         onSignIn = onSignIn,
                         onSignOut = { confirmRemove = true },
-                        modifier = Modifier.padding(top = 10.dp),
                     )
                 }
-                if (service == Service.APPLE) {
-                    StaggeredAppear(index = 2) {
-                        DetailLinkCard(
-                            glyph = BrandGlyph.APPLE,
-                            title = stringResource(R.string.apple_devices_row_title),
-                            supporting = stringResource(R.string.apple_devices_row_supporting),
-                            onClick = onOpenAppleDevices,
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                    }
-                }
-            } else {
-                StaggeredAppear(index = 1) {
-                    ServiceCardSurface(modifier = Modifier.padding(top = 10.dp)) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = when (account) {
-                                    is AccountUiState.NeedsReauth -> account.message
-                                    is AccountUiState.Error -> stringResource(R.string.account_error, account.message)
-                                    else -> stringResource(R.string.sign_in_to_use, service.brandName)
-                                },
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 19.sp,
-                                ),
-                                color = if (account is AccountUiState.Error) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                            FullWidthButton(
-                                text = stringResource(R.string.service_detail_sign_in),
-                                onClick = onSignIn,
-                            )
-                        }
-                    }
-                }
-            }
-
-            StaggeredAppear(index = 3) {
-                AccordionCard(
-                    title = stringResource(R.string.service_detail_quality_title),
-                    iconRes = R.drawable.ic_symbol_graphic_eq,
-                    expanded = qualityExpanded,
-                    onToggle = { qualityExpanded = !qualityExpanded },
-                    modifier = Modifier.padding(top = 10.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.service_detail_quality_note),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
+                StaggeredAppear(index = 3) {
+                    DetailPills(
+                        service = service,
+                        openAccordion = openAccordion,
+                        onAccordionChange = { openAccordion = it },
+                        showActivity = signedDetails != null,
+                        lastRequests = lastRequests,
+                        onOpenDiagnostics = onOpenDiagnostics,
+                        onOpenAppleDevices = onOpenAppleDevices,
                     )
                 }
-                if (signedDetails != null) {
-                    AccordionCard(
-                        title = stringResource(R.string.service_detail_activity),
-                        iconRes = R.drawable.ic_symbol_terminal,
-                        expanded = activityExpanded,
-                        onToggle = { activityExpanded = !activityExpanded },
-                        modifier = Modifier.padding(top = 10.dp),
-                    ) {
-                        val lastRequests = logEntries
-                            .filter { it.tag == "http" && requestTargetsService(it.message, service) }
-                            .takeLast(5)
-                            .reversed()
-                        if (lastRequests.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.service_detail_no_activity),
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 12.sp,
-                                    lineHeight = 18.sp,
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
-                            )
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 6.dp, bottom = 4.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
-                                for (entry in lastRequests) {
-                                    Text(
-                                        text = entry.format(),
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
-                                        lineHeight = 16.sp,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                DetailLinkCard(
-                    iconRes = R.drawable.ic_symbol_science,
-                    title = stringResource(R.string.service_detail_diagnostics_open, service.brandName),
-                    onClick = onOpenDiagnostics,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -353,245 +280,881 @@ fun ServiceDetailScreen(
     }
 }
 
-/** Hero card of the page: brand tile, account label (or service name), last check, status pill. */
+/**
+ * Brand cover of the page: service wash with the 150° brand wash in the bottom-left corner,
+ * the giant ghost letter top right, the 56 dp tile with its white hairline ring, the service
+ * name over the account label and the meta row (last check + status pill).
+ */
 @Composable
-private fun AccountHeroCard(
+private fun DetailCover(
     service: Service,
     account: AccountUiState,
     label: String?,
+    lastCheck: String?,
     verifying: Boolean,
-    supporting: String?,
+    verifiedFlash: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
-    EmphasizedCard(
-        tone = EmphasizedTone.HERO,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            BrandTile(glyph = BrandGlyph.of(service), size = 52.dp)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = label?.takeIf { it.isNotBlank() } ?: service.brandName,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 24.sp,
+    val dark = LocalQtideDark.current
+    val glyph = BrandGlyph.of(service)
+    val roles = brandRolesOf(glyph)
+    val shape = RoundedCornerShape(36.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(roles.wash)
+            .drawBehind {
+                drawRect(
+                    Brush.linearGradient(
+                        0f to Color.Transparent,
+                        0.42f to Color.Transparent,
+                        1f to roles.brand.copy(alpha = 0.16f),
+                        start = Offset(size.width, 0f),
+                        end = Offset(0f, size.height),
                     ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                if (supporting != null) {
+            },
+    ) {
+        Box(modifier = Modifier.matchParentSize()) {
+            GhostLetter(
+                letter = glyph.stageLetter,
+                color = roles.ink,
+                fontSize = 190.dp,
+                alpha = 0.2f,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 12.dp, y = (-32).dp),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CoverTile(glyph = glyph, roles = roles, dark = dark)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 36.dp),
+                ) {
                     Text(
-                        text = supporting,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = service.brandName,
                         color = scheme.onSurfaceVariant,
+                        fontSize = 12.5.sp,
+                        lineHeight = 16.25.sp,
+                        fontWeight = FontWeight(600),
+                        letterSpacing = 0.002.em,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = label?.takeIf { it.isNotBlank() } ?: service.brandName,
+                        color = scheme.onSurface,
+                        fontSize = 22.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight(720),
+                        letterSpacing = (-0.02f).em,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
-            StatusPill(
-                text = accountStatusLabel(account),
-                tone = accountTone(account),
-                loading = verifying,
-                small = true,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (lastCheck != null) {
+                    Text(
+                        text = lastCheck,
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        lineHeight = 15.6.sp,
+                        fontWeight = FontWeight(500),
+                        letterSpacing = (-0.003f).em,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                DetailStatusPill(
+                    account = account,
+                    verifying = verifying,
+                    verifiedFlash = verifiedFlash,
+                )
+            }
         }
     }
 }
 
-/** Action card of a stored account: Verify + Sign out, or the problem message + Sign in. */
+/** 56 dp brand tile of the cover: white hairline ring outside the tile, brand-tinted shadow. */
 @Composable
-private fun AccountActionsCard(
+private fun CoverTile(
+    glyph: BrandGlyph,
+    roles: BrandRoles,
+    dark: Boolean,
+) {
+    val tileShape = RoundedCornerShape(17.dp)
+    val ring = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.70f)
+    val shadowColor = if (dark) Color.Black.copy(alpha = 0.55f) else roles.brand.copy(alpha = 0.70f)
+    Box(
+        modifier = Modifier
+            .shadow(
+                elevation = 10.dp,
+                shape = tileShape,
+                ambientColor = shadowColor,
+                spotColor = shadowColor,
+            )
+            .drawBehind {
+                val stroke = 1.5.dp.toPx()
+                val radius = 17.dp.toPx() + stroke / 2f
+                drawRoundRect(
+                    color = ring,
+                    topLeft = Offset(-stroke / 2f, -stroke / 2f),
+                    size = Size(size.width + stroke, size.height + stroke),
+                    cornerRadius = CornerRadius(radius, radius),
+                    style = Stroke(width = stroke),
+                )
+            },
+    ) {
+        BrandTile(
+            glyph = glyph,
+            size = 56.dp,
+            cornerRadius = 17.dp,
+            topHighlight = true,
+        )
+    }
+}
+
+/**
+ * 28 dp status pill of the cover: success/status container with the 6.5 dp dot (+ halo), a
+ * wavy spinner while checking and a short scale pulse with a tick when a check just passed.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DetailStatusPill(
+    account: AccountUiState,
+    verifying: Boolean,
+    verifiedFlash: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = statusColors(accountTone(account))
+    val phase = brandPillPhase(account, verifying, verifiedFlash)
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(phase) {
+        if (phase == BrandPillPhase.FLASH) {
+            pulse.snapTo(1f)
+            pulse.animateTo(1.09f, tween(140, easing = LinearEasing))
+            pulse.animateTo(1f, tween(260, easing = BrandPressEasing))
+        } else {
+            pulse.snapTo(1f)
+        }
+    }
+    Row(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = pulse.value
+                scaleY = pulse.value
+            }
+            .height(28.dp)
+            .clip(CircleShape)
+            .background(colors.container)
+            .padding(start = 10.dp, end = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        when (phase) {
+            BrandPillPhase.SPIN -> CircularWavyProgressIndicator(
+                modifier = Modifier.size(11.dp),
+                color = colors.content,
+                trackColor = colors.content.copy(alpha = 0.22f),
+            )
+            BrandPillPhase.FLASH -> Icon(
+                painter = painterResource(R.drawable.ic_symbol_check),
+                contentDescription = null,
+                tint = colors.content,
+                modifier = Modifier.size(13.dp),
+            )
+            BrandPillPhase.IDLE -> Box(
+                modifier = Modifier
+                    .size(6.5.dp)
+                    .drawBehind {
+                        if (colors.halo > 0f) {
+                            drawCircle(
+                                color = colors.dot,
+                                radius = size.minDimension / 2f + 2.5.dp.toPx(),
+                                alpha = colors.halo,
+                            )
+                        }
+                        drawCircle(color = colors.dot)
+                    },
+            )
+        }
+        Text(
+            text = accountStatusLabel(account),
+            color = colors.content,
+            fontSize = 12.sp,
+            lineHeight = 12.sp,
+            fontWeight = FontWeight(700),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/**
+ * Info sheet overlapping the cover's bottom edge: lowest-surface page with the hairline ring
+ * and soft shadow, the "Account details" header, two bento tiles (Plan / Country) and the
+ * role-coloured quality chips.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DetailSheet(
+    details: StoredAccount,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val line = cardLineColor()
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 6.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = 0.25f),
+                spotColor = Color.Black.copy(alpha = 0.25f),
+            )
+            .clip(shape)
+            .background(scheme.surfaceContainerLow)
+            .border(1.dp, line, shape)
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.service_detail_account_section),
+            color = scheme.onSurface,
+            fontSize = 15.sp,
+            lineHeight = 19.5.sp,
+            fontWeight = FontWeight(660),
+            letterSpacing = (-0.01f).em,
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 10.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BentoValueTile(
+                label = stringResource(R.string.service_detail_label_plan),
+                value = details.plan?.takeIf { it.isNotBlank() } ?: DASH,
+                modifier = Modifier.weight(1f),
+            )
+            BentoValueTile(
+                label = stringResource(R.string.service_detail_label_country),
+                value = details.country?.takeIf { it.isNotBlank() } ?: DASH,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Text(
+            text = stringResource(R.string.service_detail_label_quality),
+            color = scheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            lineHeight = 15.6.sp,
+            fontWeight = FontWeight(550),
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 12.dp, bottom = 6.dp),
+        )
+        val tags = qualityTags(details.qualitySummary)
+        if (tags.isEmpty()) {
+            Text(
+                text = DASH,
+                color = scheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight(620),
+            )
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                tags.forEach { tag -> RoleQualityChip(tag = tag) }
+            }
+        }
+    }
+}
+
+/** Bento tile of the info sheet: muted label over the value, 20 dp corners, hairline ring. */
+@Composable
+private fun BentoValueTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = modifier
+            .heightIn(min = 66.dp)
+            .clip(shape)
+            .background(scheme.surfaceContainer)
+            .border(1.dp, cardLineColor(), shape)
+            .padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            color = scheme.onSurfaceVariant,
+            fontSize = 11.5.sp,
+            lineHeight = 13.8.sp,
+            fontWeight = FontWeight(520),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            color = scheme.onSurface,
+            fontSize = 17.sp,
+            lineHeight = 19.55.sp,
+            fontWeight = FontWeight(650),
+            letterSpacing = (-0.01f).em,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** Role-coloured quality chip of the detail sheet (`.d-chip.q-*`), 32 dp, 12 dp corners. */
+@Composable
+private fun RoleQualityChip(
+    tag: QualityTag,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val (container, content) = when (tag.glyph) {
+        QualityGlyph.HI_RES -> scheme.primaryContainer to scheme.onPrimaryContainer
+        QualityGlyph.LOSSLESS -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        QualityGlyph.DOLBY_ATMOS -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        QualityGlyph.NONE -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier = modifier
+            .height(32.dp)
+            .clip(shape)
+            .background(container)
+            .padding(start = 8.dp, end = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        QualityGlyphIcon(
+            glyph = tag.glyph,
+            tint = content,
+            waveWidth = 15.dp,
+            waveHeight = 8.dp,
+            atmosWidth = 13.dp,
+            atmosHeight = 9.dp,
+        )
+        Text(
+            text = tag.label,
+            color = content,
+            fontSize = 13.sp,
+            lineHeight = 13.sp,
+            fontWeight = FontWeight(620),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/**
+ * Boxless actions on the page: primary Verify + red outline Sign out side by side, or the
+ * problem message + full-width Sign in + Sign out when the stored account needs a new login,
+ * or the signed-out note + full-width Sign in when no account is stored.
+ */
+@Composable
+private fun DetailActions(
+    stored: Boolean,
     problemMessage: String?,
     isError: Boolean,
+    signedOutNote: String,
     verifying: Boolean,
     onVerify: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (problemMessage != null) {
-        ServiceCardSurface(modifier = modifier) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = problemMessage,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                    ),
-                    color = if (isError) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                FullWidthButton(
-                    text = stringResource(R.string.service_detail_sign_in),
-                    onClick = onSignIn,
-                )
-                TextActionButton(
-                    text = stringResource(R.string.service_detail_sign_out),
-                    onClick = onSignOut,
-                    danger = true,
-                )
-            }
+    val scheme = MaterialTheme.colorScheme
+    when {
+        stored && problemMessage != null -> Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = problemMessage,
+                color = if (isError) scheme.error else scheme.onSurfaceVariant,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            DetailActionPill(
+                text = stringResource(R.string.service_detail_sign_in),
+                container = scheme.primary,
+                content = scheme.onPrimary,
+                onClick = onSignIn,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DetailActionPill(
+                text = stringResource(R.string.service_detail_sign_out),
+                iconRes = R.drawable.ic_symbol_delete,
+                container = Color.Transparent,
+                content = scheme.error,
+                ring = scheme.error,
+                onClick = onSignOut,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-    } else {
-        ServiceCardSurface(modifier = modifier) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                PillButton(
-                    text = stringResource(R.string.service_detail_verify),
-                    onClick = onVerify,
-                    modifier = Modifier.weight(1f),
-                    variant = ButtonVariant.TONAL,
-                    iconRes = R.drawable.ic_symbol_verified,
-                    enabled = !verifying,
-                    loading = verifying,
-                )
-                TextActionButton(
-                    text = stringResource(R.string.service_detail_sign_out),
-                    onClick = onSignOut,
-                    danger = true,
-                )
-            }
+        stored -> Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DetailActionPill(
+                text = stringResource(R.string.service_detail_verify),
+                iconRes = R.drawable.ic_symbol_verified,
+                container = scheme.primary,
+                content = scheme.onPrimary,
+                shadowColor = scheme.primary.copy(alpha = 0.85f),
+                onClick = onVerify,
+                enabled = !verifying,
+                spinner = verifying,
+                modifier = Modifier.weight(1f),
+            )
+            DetailActionPill(
+                text = stringResource(R.string.service_detail_sign_out),
+                iconRes = R.drawable.ic_symbol_delete,
+                container = Color.Transparent,
+                content = scheme.error,
+                ring = scheme.error,
+                onClick = onSignOut,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        else -> Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = problemMessage ?: signedOutNote,
+                color = if (problemMessage != null && isError) scheme.error else scheme.onSurfaceVariant,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            DetailActionPill(
+                text = stringResource(R.string.service_detail_sign_in),
+                container = scheme.primary,
+                content = scheme.onPrimary,
+                onClick = onSignIn,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
 /**
- * Tonal card holding one collapsed-by-default accordion with a leading icon tile, e.g. the
- * quality explainer or the recent activity list.
+ * 52 dp pill action of the detail page (`.d-actions .btn`): filled primary or transparent
+ * with an error ring; the primary one carries the soft brand shadow. [spinner] swaps the
+ * leading icon for the wavy spinner while [enabled] is false.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DetailActionPill(
+    text: String,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes iconRes: Int? = null,
+    ring: Color? = null,
+    ringWidth: Dp = 1.5.dp,
+    shadowColor: Color? = null,
+    enabled: Boolean = true,
+    spinner: Boolean = false,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    var base = modifier.pressSquish(interaction)
+    if (shadowColor != null) {
+        base = base.shadow(
+            elevation = 10.dp,
+            shape = CircleShape,
+            ambientColor = shadowColor,
+            spotColor = shadowColor,
+        )
+    }
+    base = base
+        .height(52.dp)
+        .clip(CircleShape)
+        .background(container)
+    if (ring != null) {
+        base = base.border(ringWidth, ring, CircleShape)
+    }
+    Row(
+        modifier = base
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        if (spinner) {
+            CircularWavyProgressIndicator(
+                modifier = Modifier.size(15.dp),
+                color = content,
+                trackColor = content.copy(alpha = 0.25f),
+            )
+        } else if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = text,
+            color = content,
+            fontSize = 14.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight(650),
+            letterSpacing = (-0.01f).em,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Pill-to-panel accordion group: the quality explainer, the recent activity log (stored
+ * accounts only), the Apple devices link (Apple only) and the diagnostics link. One
+ * accordion is open at a time.
  */
 @Composable
-private fun AccordionCard(
+private fun DetailPills(
+    service: Service,
+    openAccordion: Int,
+    onAccordionChange: (Int) -> Unit,
+    showActivity: Boolean,
+    lastRequests: List<String>,
+    onOpenDiagnostics: () -> Unit,
+    onOpenAppleDevices: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PillAccordion(
+            title = stringResource(R.string.service_detail_quality_title),
+            lead = { AccentLead(R.drawable.ic_symbol_graphic_eq) },
+            open = openAccordion == 0,
+            onToggle = { onAccordionChange(if (openAccordion == 0) -1 else 0) },
+        ) {
+            AccordionBodyText(text = stringResource(R.string.service_detail_quality_note))
+        }
+        if (showActivity) {
+            PillAccordion(
+                title = stringResource(R.string.service_detail_activity),
+                lead = { AccentLead(R.drawable.ic_symbol_terminal) },
+                open = openAccordion == 1,
+                onToggle = { onAccordionChange(if (openAccordion == 1) -1 else 1) },
+            ) {
+                if (lastRequests.isEmpty()) {
+                    AccordionBodyText(text = stringResource(R.string.service_detail_no_activity))
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        for (line in lastRequests) {
+                            Text(
+                                text = line,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (service == Service.APPLE) {
+            PillLinkRow(
+                title = stringResource(R.string.apple_devices_row_title),
+                supporting = stringResource(R.string.apple_devices_row_supporting),
+                lead = { BrandTile(glyph = BrandGlyph.APPLE, size = 40.dp) },
+                onClick = onOpenAppleDevices,
+            )
+        }
+        PillLinkRow(
+            title = stringResource(R.string.service_detail_diagnostics_open, service.brandName),
+            lead = { AccentLead(R.drawable.ic_symbol_science) },
+            onClick = onOpenDiagnostics,
+        )
+    }
+}
+
+/**
+ * 60 dp pill header that opens into a panel: closed it is a surface-container pill with the
+ * hairline ring and the trailing chevron circle; open it turns into the 24 dp top cap of a
+ * surface-high panel and the chevron rotates 90° on a primary-container circle.
+ */
+@Composable
+private fun PillAccordion(
     title: String,
-    @DrawableRes iconRes: Int,
-    expanded: Boolean,
+    lead: @Composable () -> Unit,
+    open: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    ServiceCardSurface(modifier = modifier) {
-        ExpandableRow(
-            title = title,
-            expanded = expanded,
-            onToggle = onToggle,
-            leading = { IconTile(iconRes = iconRes) },
-            modifier = Modifier.padding(horizontal = 10.dp),
-        ) {
-            content()
-        }
-    }
-}
-
-/** Clickable tonal card that opens another page: tile, title, optional supporting line, chevron. */
-@Composable
-private fun DetailLinkCard(
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    supporting: String? = null,
-    @DrawableRes iconRes: Int? = null,
-    glyph: BrandGlyph? = null,
-) {
     val scheme = MaterialTheme.colorScheme
-    ServiceCardSurface(modifier = modifier, onClick = onClick) {
+    val interaction = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(
+        targetValue = if (open) scheme.surfaceContainerHigh else scheme.surfaceContainer,
+        animationSpec = tween(200),
+        label = "pillAccordionBg",
+    )
+    val ring by animateColorAsState(
+        targetValue = if (open) Color.Transparent else cardLineColor(),
+        animationSpec = tween(200),
+        label = "pillAccordionRing",
+    )
+    val bottomRadius by animateDpAsState(
+        targetValue = if (open) 0.dp else 30.dp,
+        animationSpec = tween(280, easing = BrandPressEasing),
+        label = "pillAccordionRadius",
+    )
+    val headShape = RoundedCornerShape(
+        topStart = 24.dp,
+        topEnd = 24.dp,
+        bottomEnd = bottomRadius,
+        bottomStart = bottomRadius,
+    )
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 64.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .pressSquish(interaction)
+                .heightIn(min = 60.dp)
+                .clip(headShape)
+                .background(bg)
+                .border(1.dp, ring, headShape)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onToggle,
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when {
-                glyph != null -> BrandTile(glyph = glyph, size = 40.dp)
-                iconRes != null -> IconTile(iconRes = iconRes, size = 40.dp)
-            }
-            Column(
+            lead()
+            Text(
+                text = title,
+                color = scheme.onSurface,
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight(620),
+                letterSpacing = (-0.012f).em,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+            )
+            AccordionTrail(open = open)
+        }
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically(
+                animationSpec = tween(300, easing = BrandPressEasing),
+                expandFrom = Alignment.Top,
+            ) + fadeIn(tween(220)),
+            exit = shrinkVertically(
+                animationSpec = tween(300, easing = BrandPressEasing),
+                shrinkTowards = Alignment.Top,
+            ) + fadeOut(tween(180)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                    .background(scheme.surfaceContainerHigh)
+                    .padding(start = 60.dp, end = 22.dp, bottom = 16.dp),
             ) {
+                content()
+            }
+        }
+    }
+}
+
+/** 32 dp trailing circle of the accordion pills; primary container with a 90° chevron when open. */
+@Composable
+private fun AccordionTrail(
+    open: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val bg by animateColorAsState(
+        targetValue = if (open) scheme.primaryContainer else scheme.surfaceContainerHighest,
+        animationSpec = tween(220),
+        label = "accordionTrailBg",
+    )
+    val fg by animateColorAsState(
+        targetValue = if (open) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        animationSpec = tween(220),
+        label = "accordionTrailFg",
+    )
+    val rotation by animateFloatAsState(
+        targetValue = if (open) 90f else 0f,
+        animationSpec = tween(260, easing = BrandPressEasing),
+        label = "accordionTrailRotation",
+    )
+    Box(
+        modifier = modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_symbol_chevron_right),
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier
+                .size(18.dp)
+                .graphicsLayer { rotationZ = rotation },
+        )
+    }
+}
+
+/** 36 dp secondary-container icon tile leading the accordion and diagnostics pills. */
+@Composable
+private fun AccentLead(
+    @DrawableRes iconRes: Int,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(scheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = scheme.onSecondaryContainer,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** Pill link row (Apple devices, diagnostics): same shell as a closed accordion, opens a page. */
+@Composable
+private fun PillLinkRow(
+    title: String,
+    onClick: () -> Unit,
+    lead: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressSquish(interaction)
+            .heightIn(min = 60.dp)
+            .clip(CircleShape)
+            .background(scheme.surfaceContainer)
+            .border(1.dp, cardLineColor(), CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        lead()
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            Text(
+                text = title,
+                color = scheme.onSurface,
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight(620),
+                letterSpacing = (-0.012f).em,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (supporting != null) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 20.sp,
-                    ),
+                    text = supporting,
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    lineHeight = 15.6.sp,
+                    fontWeight = FontWeight(500),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (supporting != null) {
-                    Text(
-                        text = supporting,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
-            Icon(
-                painter = painterResource(R.drawable.ic_symbol_chevron_right),
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
         }
+        AccordionTrail(open = false)
     }
 }
 
-/** Rounded tonal icon tile used by the accordion and link cards. */
+/** Panel body text of the accordions: 12.5 sp with 1.55 line height in the muted ink. */
 @Composable
-private fun IconTile(
-    @DrawableRes iconRes: Int,
+private fun AccordionBodyText(
+    text: String,
     modifier: Modifier = Modifier,
-    size: Dp = 36.dp,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.size(size),
-        shape = RoundedCornerShape(size * 0.32f),
-        color = scheme.secondaryContainer,
-        contentColor = scheme.onSecondaryContainer,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(size * 0.5f),
-            )
-        }
-    }
-}
-
-/** Divider between the rows inside a detail card, inset past the card's 14 dp padding. */
-@Composable
-private fun CardDivider() {
-    QtideDivider(modifier = Modifier.padding(horizontal = 14.dp))
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 12.5.sp,
+        lineHeight = 19.4.sp,
+        letterSpacing = (-0.003f).em,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 /** True when a masked HTTP request line belongs to [service]'s own routes (not /audio/). */
@@ -602,58 +1165,3 @@ private fun requestTargetsService(message: String, service: Service): Boolean {
         message.contains("/lw/$slug")
 }
 
-/**
- * Label/value row inside a detail card (mockup `.kv`): 15 sp label on the left, 15 sp Medium
- * muted value on the right. The label keeps its natural width and the value takes the rest,
- * so a long value wraps on the right instead of squeezing the label one character per line.
- * [qualitySummary] swaps the text value for the quality badges (glyph + word).
- */
-@Composable
-private fun DetailRow(
-    label: String,
-    value: String,
-    qualitySummary: String? = null,
-) {
-    val valueStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.Medium,
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
-                lineHeight = 20.sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            if (qualitySummary != null && qualityTags(qualitySummary).isNotEmpty()) {
-                QualityTags(summary = qualitySummary, style = valueStyle)
-            } else {
-                Text(
-                    text = value,
-                    style = valueStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}

@@ -17,6 +17,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -75,13 +76,19 @@ fun QtideTheme(
     }
 
     val successRoles = if (darkTheme) QtideDarkSuccess else QtideLightSuccess
+    val brandRoles = remember(colorScheme, darkTheme) { brandRolesMap(colorScheme, darkTheme) }
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
         shapes = QtideShapes,
         typography = QtideTypography,
     ) {
-        CompositionLocalProvider(LocalSuccessRoles provides successRoles, content = content)
+        CompositionLocalProvider(
+            LocalSuccessRoles provides successRoles,
+            LocalBrandRoles provides brandRoles,
+            LocalQtideDark provides darkTheme,
+            content = content,
+        )
     }
 }
 

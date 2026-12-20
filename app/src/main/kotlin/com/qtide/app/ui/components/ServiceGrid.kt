@@ -6,25 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.qtide.app.R
 import com.qtide.app.ui.AccountUiState
 
 /**
@@ -61,7 +49,7 @@ fun <T> ServiceCardGrid(
     }
 }
 
-/** Rounded Material 3 tonal card used by the service tiles. */
+/** Rounded Material 3 tonal card used by the remaining list surfaces. */
 @Composable
 fun ServiceCardSurface(
     modifier: Modifier = Modifier,
@@ -91,32 +79,10 @@ fun ServiceCardSurface(
     }
 }
 
-/** Status pill on a service card: the account state, or a primary "Sign in" call for the rest. */
-@Composable
-private fun ServiceStatusPill(
-    account: AccountUiState,
-    verifying: Boolean,
-) {
-    val connected = account is AccountUiState.SignedIn || account is AccountUiState.Checking
-    if (connected) {
-        StatusPill(
-            text = accountStatusLabel(account),
-            tone = accountTone(account),
-            loading = account is AccountUiState.Checking || verifying,
-            small = true,
-        )
-    } else {
-        StatusPill(
-            text = stringResource(R.string.services_sign_in),
-            tone = StatusTone.INFO,
-            small = true,
-        )
-    }
-}
-
 /**
- * Wide service card (the top card of an odd list): brand tile, name, optional supporting
- * line, status pill and a chevron. The whole card is the button.
+ * Wide Brand Stage service card (the top card of an odd list): brand stage, service name,
+ * optional supporting (account) line, status pill and quality chips. The whole card is the
+ * button; tap opens the service and long press opens the quick menu.
  */
 @Composable
 fun ServiceWideCard(
@@ -128,62 +94,29 @@ fun ServiceWideCard(
     supporting: String? = null,
     verifying: Boolean = false,
     minHeight: Dp = 58.dp,
+    ago: String? = null,
+    qualitySummary: String? = null,
+    verifiedFlash: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    ServiceCardSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = minHeight),
+    BrandStageWideCard(
+        title = title,
+        glyph = glyph,
+        account = account,
         onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            BrandTile(glyph = glyph, size = 38.dp)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 20.sp,
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (supporting != null) {
-                    Text(
-                        text = supporting,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            ServiceStatusPill(account = account, verifying = verifying)
-            Icon(
-                painter = painterResource(R.drawable.ic_symbol_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+        modifier = modifier,
+        supporting = supporting,
+        ago = ago,
+        qualitySummary = qualitySummary,
+        verifying = verifying,
+        verifiedFlash = verifiedFlash,
+        onLongClick = onLongClick,
+    )
 }
 
 /**
- * Compact two-column service card: brand tile and status pill on top, service name (and an
- * optional supporting line) below. The whole card is the button.
+ * Compact two-column Brand Stage service card: stage with the tile on top, service name,
+ * quality chips and the status pill in the foot. The whole card is the button.
  */
 @Composable
 fun ServiceCompactCard(
@@ -195,54 +128,21 @@ fun ServiceCompactCard(
     supporting: String? = null,
     verifying: Boolean = false,
     minHeight: Dp = 72.dp,
+    ago: String? = null,
+    qualitySummary: String? = null,
+    verifiedFlash: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    ServiceCardSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = minHeight),
+    BrandStageCompactCard(
+        title = title,
+        glyph = glyph,
+        account = account,
         onClick = onClick,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                BrandTile(glyph = glyph, size = 30.dp)
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    ServiceStatusPill(account = account, verifying = verifying)
-                }
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 18.sp,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (supporting != null) {
-                Text(
-                    text = supporting,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+        modifier = modifier,
+        qualitySummary = qualitySummary,
+        ago = ago,
+        verifying = verifying,
+        verifiedFlash = verifiedFlash,
+        onLongClick = onLongClick,
+    )
 }

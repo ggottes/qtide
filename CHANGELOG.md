@@ -3,6 +3,37 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.5.4 - 20.12.2026
+
+Version `1.5.4` / `versionCode 24` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Brand Stage cards (Services tab):** each service card now has a brand stage (service wash,
+  brand glow, ghost letter, 56 dp tile with its brand shadow), the status pill, the account
+  line, the quality chips in the brand ink and, on invite cards, a full-width sign-in CTA.
+  Connected cards open a long-press quick menu (Verify account, Diagnostics, Sign out with
+  confirmation) and the status pill spins while checking, flashes a tick for 1.9 s, then
+  returns to "Connected".
+- **Services tab layout:** the summary row shows the highest quality among connected accounts
+  and a tonal "Verify all" pill; a segmented control filters "All" / "Connected" with counts;
+  when no service is connected a guide card lists the services to connect.
+- **Home (Ink Plate):** the services section is removed (services live only in the Services
+  tab). The Discord and Support Qtide chips sit at the top, then one Ink Plate hero whose
+  plate colour and corners follow the server state (running, stopped, starting, error) with
+  the concentric rings, the ghost "Q", the status pill, the copyable address chip and the
+  64 dp target plates. Below it the console sheet holds the uptime, the request/sent well,
+  the live last-request ticker (service tile, name, quality) and the Start/Stop +
+  Run-all-tests actions.
+- **Update sheet:** the v2 sheet has a state-coloured header plate with the app icon, a
+  release-notes card ("What's new" link, up to three notes), the striped progress bar with
+  percent and bytes, the ready/failed line and the 56 dp main + 48 dp tonal sub buttons.
+- **Service detail (Cover + Interleaved Page):** a brand cover (wash, ghost letter, 56 dp
+  tile, service name over the account label, last check + status pill), an overlapping info
+  sheet with Plan/Country bento tiles and role-coloured quality chips, boxless actions
+  (filled "Verify account" + red outline "Sign out", or the problem note and full-width
+  "Sign in") and pill accordions that open into panels (quality, recent activity, Apple
+  devices link, diagnostics link); one accordion is open at a time.
+
 ## 1.5.3 - 20.12.2026
 
 Version `1.5.3` / `versionCode 23` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
