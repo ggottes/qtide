@@ -71,23 +71,68 @@ class LocalServerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val settings = container.settings
         when (intent?.action) {
             ACTION_STOP -> {
+                // Explicit stop: never let the sticky restart, boot receiver or watchdog revive it.
+                settings.serverShouldRun = false
+                ServerWatchdogReceiver.cancel(this)
                 stopServer()
                 runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_RESTART -> {
+                settings.serverShouldRun = true
                 stopServer()
-                startForeground(NOTIFICATION_ID, buildNotification(ServerState.Starting))
+                if (!enterForeground()) return START_NOT_STICKY
                 startServer()
-                return START_NOT_STICKY
+                ServerWatchdogReceiver.schedule(this)
+                return START_STICKY
             }
+            ACTION_START -> settings.serverShouldRun = true
+            null -> {
+                // System sticky restart (process was killed by the OS/OEM): only come back
+                // while the user still wants the server running.
+                if (!settings.serverShouldRun) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+            }
+            else -> settings.serverShouldRun = true
         }
-        startForeground(NOTIFICATION_ID, buildNotification(ServerState.Starting))
+        if (!enterForeground()) return START_NOT_STICKY
         startServer()
+        if (settings.serverShouldRun) {
+            ServerWatchdogReceiver.schedule(this)
+            return START_STICKY
+        }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Promotes the service to foreground with the "starting" notification. Android 12+ can
+     * refuse a background foreground-service start (OEM battery savers, watchdog alarms while
+     * Qtide is not exempted); in that case the service stops quietly and the watchdog or the
+     * next app open retries instead of crashing the app.
+     */
+    private fun enterForeground(): Boolean = try {
+        startForeground(NOTIFICATION_ID, buildNotification(ServerState.Starting))
+        true
+    } catch (e: IllegalStateException) {
+        // Includes ForegroundServiceStartNotAllowedException (API 31+).
+        onForegroundStartRefused(e)
+        false
+    } catch (e: SecurityException) {
+        onForegroundStartRefused(e)
+        false
+    }
+
+    private fun onForegroundStartRefused(e: Exception) {
+        container.log.warn("service", "foreground start not allowed: ${e.javaClass.simpleName}")
+        if (_state.value is ServerState.Starting) _state.value = ServerState.Stopped
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        stopSelf()
     }
 
     private fun startServer() {
@@ -171,6 +216,9 @@ class LocalServerService : Service() {
             container.serverStats.onServerStopped()
             _state.value = ServerState.Error(e.javaClass.simpleName)
             updateNotification()
+            // Do not let the watchdog retry a deterministic startup failure every 15 minutes.
+            container.settings.serverShouldRun = false
+            ServerWatchdogReceiver.cancel(this)
             runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
             stopSelf()
         }
@@ -213,6 +261,8 @@ class LocalServerService : Service() {
         )
         if (stop) {
             container.log.info("service", "idle auto-stop after $timeoutMinutes min without requests")
+            container.settings.serverShouldRun = false
+            ServerWatchdogReceiver.cancel(this)
             stopServer()
             runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
             stopSelf()

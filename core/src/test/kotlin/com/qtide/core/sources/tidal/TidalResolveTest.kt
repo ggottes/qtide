@@ -242,6 +242,8 @@ class TidalResolveTest {
         enqueueSession(noUrl)
         noUrl.enqueueJson(200, trackPlanJson("LOSSLESS", "STEREO"))
         noUrl.enqueueJson(200, playbackBtsJson("", codecs = "flac", audioQuality = "LOSSLESS"))
+        // Lossless also tries the OpenAPI FLAC fallback when the standard endpoint has no URL.
+        noUrl.enqueue(400, "nothing more")
         assertServiceException("stream_unavailable") { client(noUrl).resolveStream("123", Quality.LOSSLESS) }
     }
 

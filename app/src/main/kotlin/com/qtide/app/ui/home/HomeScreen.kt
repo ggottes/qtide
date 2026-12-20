@@ -72,6 +72,7 @@ import com.qtide.app.R
 import com.qtide.app.data.TargetApp
 import com.qtide.app.service.ServerState
 import com.qtide.app.ui.AccountUiState
+import com.qtide.app.ui.components.BatterySetupCard
 import com.qtide.app.ui.components.BrandGlyph
 import com.qtide.app.ui.components.BrandTile
 import com.qtide.app.ui.components.ButtonVariant
@@ -251,6 +252,10 @@ fun HomeScreen(
                     onRetry = { viewModel.startServer() },
                     onRunAllTests = onRunAllTests,
                 )
+            }
+
+            StaggeredAppear(index = 1) {
+                BatterySetupCard(modifier = Modifier.padding(top = 10.dp))
             }
 
             StaggeredAppear(index = 1) {

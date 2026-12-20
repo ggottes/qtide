@@ -73,21 +73,35 @@ class QobuzResolveTest {
     }
 
     @Test
-    fun losslessRequestsOnlyCdAndReadsHzValues() {
+    fun losslessStartsAtTheHighestFormatAndReadsHzValues() {
         val http = FakeHttpClient()
         http.enqueueJson(
             200,
-            """{"url":"https://cdn.example/cd.flac","bit_depth":24,"sampling_rate":96000}""",
+            """{"url":"https://cdn.example/hires.flac","bit_depth":24,"sampling_rate":192000}""",
         )
         val client = QobuzClient(secrets, http, fixedClock)
 
         val resolved = client.resolveStream("42", Quality.LOSSLESS) as ResolvedStream.Proxy
 
+        // "lossless" is a floor, not a ceiling: the ladder still starts at 192 kHz (27).
         assertEquals(1, http.requests.size)
-        assertEquals("6", queryOf(http.requests.single().url)["format_id"])
-        assertEquals("24-bit · 96 kHz · FLAC", resolved.meta.quality)
-        assertEquals(96000, resolved.meta.sampleRate)
+        assertEquals("27", queryOf(http.requests.single().url)["format_id"])
+        assertEquals("24-bit · 192 kHz · FLAC", resolved.meta.quality)
+        assertEquals(192000, resolved.meta.sampleRate)
         assertEquals(24, resolved.meta.bitDepth)
+    }
+
+    @Test
+    fun losslessFallsBackThrough24Bit96ThenCd() {
+        val http = FakeHttpClient()
+        http.enqueue(400, """{"message":"format not available"}""")
+        http.enqueueJson(200, """{"url":"https://cdn.example/hi.flac","bit_depth":24,"sampling_rate":96}""")
+        val client = QobuzClient(secrets, http, fixedClock)
+
+        val resolved = client.resolveStream("42", Quality.LOSSLESS) as ResolvedStream.Proxy
+
+        assertEquals(listOf(27, 7), http.requests.map { queryOf(it.url)["format_id"]!!.toInt() })
+        assertEquals("24-bit · 96 kHz · FLAC", resolved.meta.quality)
     }
 
     @Test
@@ -103,23 +117,25 @@ class QobuzResolveTest {
         assertEquals("24-bit · 96 kHz · FLAC", first.meta.quality)
 
         val second = client.resolveStream("2", Quality.LOSSLESS) as ResolvedStream.Proxy
-        assertEquals(44000, second.meta.sampleRate)
-        assertEquals(16, second.meta.bitDepth)
-        assertEquals("16-bit · 44 kHz · FLAC", second.meta.quality)
+        // Both tiers start at format 27, so a response without fields uses the hi-res defaults.
+        assertTrue(http.requests.drop(1).all { queryOf(it.url)["format_id"] == "27" })
+        assertEquals(96000, second.meta.sampleRate)
+        assertEquals(24, second.meta.bitDepth)
+        assertEquals("24-bit · 96 kHz · FLAC", second.meta.quality)
     }
 
     @Test
-    fun unknownOrLossyQualityFallsBackToLosslessLadder() {
-        assertEquals(listOf(6), QobuzClient.formatLadder(Quality.HIGH))
-        assertEquals(listOf(6), QobuzClient.formatLadder(Quality.LOW))
-        assertEquals(listOf(6), QobuzClient.formatLadder(Quality.LOSSLESS))
+    fun unknownOrLossyQualityUsesTheSameBestFirstLadder() {
+        assertEquals(listOf(27, 7, 6), QobuzClient.formatLadder(Quality.HIGH))
+        assertEquals(listOf(27, 7, 6), QobuzClient.formatLadder(Quality.LOW))
+        assertEquals(listOf(27, 7, 6), QobuzClient.formatLadder(Quality.LOSSLESS))
         assertEquals(listOf(27, 7, 6), QobuzClient.formatLadder(Quality.HIRES))
 
         val http = FakeHttpClient()
         http.enqueueJson(200, """{"url":"https://cdn.example/a.flac","bit_depth":16,"sampling_rate":44.1}""")
         val resolved = QobuzClient(secrets, http, fixedClock).resolveStream("42", Quality.LOW) as ResolvedStream.Proxy
         assertEquals("https://cdn.example/a.flac", resolved.upstreamUrl)
-        assertEquals(listOf(6), http.requests.map { queryOf(it.url)["format_id"]!!.toInt() })
+        assertEquals(listOf(27), http.requests.map { queryOf(it.url)["format_id"]!!.toInt() })
     }
 
     @Test
@@ -139,7 +155,7 @@ class QobuzResolveTest {
         val query = queryOf(request.url)
         assertEquals("custom-id", query["app_id"])
         assertEquals("custom-id", request.headers["X-App-Id"])
-        assertEquals(QobuzSign.signature("custom-secret", 6, "9", 1_700_000_000L), query["request_sig"])
+        assertEquals(QobuzSign.signature("custom-secret", 27, "9", 1_700_000_000L), query["request_sig"])
         assertTrue(!request.url.contains("custom-secret"))
     }
 
@@ -172,9 +188,9 @@ class QobuzResolveTest {
         }
         assertEquals(1, http429.requests.size)
 
-        val http404 = FakeHttpClient().apply { enqueue(404, "not found") }
+        val http404 = FakeHttpClient().apply { enqueue(404, "not found"); enqueue(404, "not found"); enqueue(404, "not found") }
         assertNull(QobuzClient(secrets, http404, fixedClock).resolveStream("missing", Quality.LOSSLESS))
-        assertEquals(1, http404.requests.size)
+        assertEquals(listOf(27, 7, 6), http404.requests.map { queryOf(it.url)["format_id"]!!.toInt() })
     }
 
     @Test
@@ -199,7 +215,7 @@ class QobuzResolveTest {
         assertTrue(signedOutHttp.requests.isEmpty())
 
         val refusedHttp = FakeHttpClient()
-        refusedHttp.enqueue(403, "refused for $token and ${QobuzAuth.SECRETS.single()}")
+        repeat(3) { refusedHttp.enqueue(403, "refused for $token and ${QobuzAuth.SECRETS.single()}") }
         try {
             QobuzClient(secrets, refusedHttp, fixedClock).resolveStream("1", Quality.LOSSLESS)
             fail("expected upstream_error")
@@ -209,6 +225,7 @@ class QobuzResolveTest {
             assertTrue(!e.message.orEmpty().contains(token))
             assertTrue(!e.message.orEmpty().contains(QobuzAuth.SECRETS.single()))
         }
+        assertEquals(3, refusedHttp.requests.size)
     }
 
     @Test

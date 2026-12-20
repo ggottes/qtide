@@ -59,6 +59,7 @@ import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.rememberCopyAction
 import com.qtide.app.util.AppLocale
 import com.qtide.app.util.SupportReport
+import com.qtide.app.util.SystemDiagnostics
 import kotlinx.coroutines.launch
 
 /**
@@ -136,6 +137,7 @@ fun HelpScreen(onBack: () -> Unit) {
             results = emptyList(),
             problems = problems,
             recentErrorsHeader = recentErrorsHeader,
+            systemLines = SystemDiagnostics.lines(context),
         )
         copyAction.copyWithMessage(report, reportCopied)
     }

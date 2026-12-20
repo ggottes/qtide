@@ -555,9 +555,18 @@ object TrackMatcher {
     }
 
     /**
-     * Dedupes merged upstream results by id, then by ISRC (when known), keeping the first row.
-     * An explicit and a clean edition that share an ISRC are different recordings for the
-     * user, so they are both kept; only repeats of the same edition are dropped.
+     * Quality rank used only as a tie-break between otherwise equal rows: higher sample rate
+     * first (192 kHz > 96 kHz > 44.1 kHz), then bit depth. Unknown values rank lowest.
+     */
+    fun qualityRank(track: TrackCandidate): Long =
+        (track.sampleRate ?: 0).toLong() * 1000L + (track.bitDepth ?: 0)
+
+    /**
+     * Dedupes merged upstream results by id, then by ISRC (when known), keeping the first row
+     * unless a duplicate is strictly higher quality (a 192 kHz edition replaces a 96 kHz one),
+     * in which case the better copy takes the kept slot. An explicit and a clean edition that
+     * share an ISRC are different recordings for the user, so they are both kept; only
+     * repeats of the same edition are dropped.
      */
     fun merge(candidates: List<TrackCandidate>): List<TrackCandidate> {
         val seenIds = HashSet<String>()
@@ -576,7 +585,20 @@ object TrackMatcher {
                     val duplicate = edition == ExplicitEditions.Edition.UNKNOWN ||
                         ExplicitEditions.Edition.UNKNOWN in seen ||
                         edition in seen
-                    if (duplicate) continue
+                    if (duplicate) {
+                        val existingIndex = out.indexOfLast { kept ->
+                            kept.isrc?.trim()?.lowercase() == isrc &&
+                                (edition == ExplicitEditions.Edition.UNKNOWN ||
+                                    ExplicitEditions.editionOf(kept) == ExplicitEditions.Edition.UNKNOWN ||
+                                    ExplicitEditions.editionOf(kept) == edition)
+                        }
+                        if (existingIndex >= 0 && qualityRank(candidate) > qualityRank(out[existingIndex])) {
+                            val dropped = out[existingIndex]
+                            seenIds.remove(dropped.id.trim().lowercase())
+                            out[existingIndex] = candidate
+                        }
+                        continue
+                    }
                     seen += edition
                 }
             }
@@ -586,9 +608,10 @@ object TrackMatcher {
     }
 
     /**
-     * Shared ranking: relevance first, then the explicit policy applies to explicit/clean
-     * twins (query edition hints win over the policy). Rows are never dropped except wrong
-     * live/remix variants when an original version exists.
+     * Shared ranking: relevance first (equal scores prefer the higher-quality edition: 192 kHz
+     * over 96 kHz), then the explicit policy applies to explicit/clean twins (query edition
+     * hints win over the policy). Rows are never dropped except wrong live/remix variants
+     * when an original version exists.
      */
     fun rank(
         tracks: List<TrackCandidate>,
@@ -601,6 +624,7 @@ object TrackMatcher {
         val scored = filtered.mapIndexed { index, track -> Triple(index, track, score(parsed, track)) }
         val sorted = scored.sortedWith(
             compareByDescending<Triple<Int, TrackCandidate, Score>> { it.third.total }
+                .thenByDescending { qualityRank(it.second) }
                 .thenBy { it.first },
         ).map { it.second }
         val prefer = parsed.explicitHint ?: when (policy) {

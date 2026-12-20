@@ -9,7 +9,8 @@
 - Ana Sayfa'da **Sunucuyu başlat**'a dokun. Bildirimde "Qtide çalışıyor" yazmalı.
 - **Ayarlar → Sunucu → Uygulama açılınca başlat** seçeneğinin açık olduğundan emin ol.
 - **LAN paylaşımı** açık ya da kapalıyken sunucu **Boşta kalınca sunucuyu durdur** süresi dolunca (varsayılan 30 dakika) kendini durdurur ve bildirim kaldırılır; Ana Sayfa'dan yeniden başlat ya da yeni bir istek gelmesini bekle. Hep açık kalmasını istiyorsan süreyi **Asla** yap. Aktif istekler, aktarımlar, indirmeler ve wake lock sunucuyu çalışır tutar.
-- Pil optimizasyonu Qtide'ı kısıtlıyorsa: **Ayarlar → Hakkında → Kurulum sihirbazını yeniden göster** → İzinler adımında **Pil ayarlarını aç** adımını yinele ya da Sistem Ayarları → Pil → Qtide → Kısıtlanmamış seç.
+- Sunucu çalışırken sistem uygulamayı öldürürse Qtide Android'den yeniden başlatmasını ister (sticky servis), 15 dakikalık bir gözcü alarmı Doze'da bile yeniden dener, cihaz yeniden başlayınca ya da uygulama güncellenince sunucu geri gelir. **Tanılama → Sistem ve arka plan** son çıkış nedenlerini (ör. `LOW_MEMORY`), boş belleği ve pil muafiyeti durumunu gösterir.
+- Pil optimizasyonu Qtide'ı kısıtlıyorsa: Ana Sayfa'daki ya da **Ayarlar → Sunucu** sayfasındaki **Pil koruması** kartını tamamla — pil optimizasyonunda Qtide'a izin ver, telefon üreticinin otomatik başlatma/arka plan listesinde izin ver (kart Xiaomi/Redmi/POCO, Vivo/iQOO, Oppo/Realme/OnePlus, Huawei/Honor, Samsung, Meizu ve Asus için doğru ekranı açar), bildirimleri açık tut, sonra **Yaptım**'a dokun. Sistem güncellemesinden sonra kart yeniden gelir. Karta kurulum sihirbazının İzinler adımından **Pil ayarlarını aç** ile de ulaşabilirsin.
 - Uzun arka plan oynatımında bağlantı kopuyorsa Qtide'ı açıp sunucunun **Çalışıyor** olduğunu kontrol et ve parçayı yeniden başlat.
 
 ### LAN paylaşımı: masaüstü BitChord / LastWave bağlanamıyor
@@ -86,7 +87,9 @@
 - Deezer FLAC yerine MP3 verirse dosya `.mp3` olarak etiketlenir ve kaydedilir, bozuk `.flac` olarak asla.
 
 ### Kalite düşük kalıyor / "Kalite yükseltiliyor" yükseltmeden kayboluyor
-- **Loglar**'ı aç ve `cache <service> track=<id> quality=…` dolum satırını bul: `file codec=flac … label=CD · FLAC bytes=…` Qtide'ın FLAC verdiği anlamına gelir; `mp3` satırı ya da `the licence granted FLAC but the file is MP3 320` gibi bir not, servisin kendisinin daha düşük biçim verdiğini gösterir (plan, bölge ya da haklar); Qtide sonucu dürüstçe etiketler.
+- İstenen kalite bir tabandır, tavan değil: Qtide her zaman servisin sunduğu en yüksek basamaktan başlar (Qobuz'da önce 24-bit/192 kHz, Tidal'da lossless ve üstü isteklerde önce Hi-Res) ve yalnızca hesap, plan ya da parçanın lisansı reddedince basamak düşürür. Deezer'da Hi-Res katmanı yoktur (en üst basamak FLAC 16-bit/44.1 kHz) ve Qtide'ın Deezer bağlantısı Hi-Res seçeneği hiç sunmaz; eski bir modül hâlâ Deezer için "Hi-Res" gösteriyorsa bu modülün ayarıdır, sunucu isteği Deezer'ın gerçek en üst basamağına kısar.
+- Servisin detay sayfasını aç: **Hesap kalitesi** giriş yapılan planın ne verdiğini, **Son oynatılan** ise Qtide'ın en son gerçekte ne sunduğunu gösterir (ör. `24-bit · 192 kHz · FLAC` ya da `16-bit · 44.1 kHz · FLAC`). Son oynatılan hesap kalitesinden düşükse parçanın kendisi o kalitede sunuluyordur (plan, bölge ya da haklar).
+- **Loglar**'ı aç ve her akış için yazılan `stream <service> requested=<tier> delivered="…" label="…"` satırını ya da `cache <service> track=<id> quality=…` dolum satırını bul: `file codec=flac … label=CD · FLAC bytes=…` Qtide'ın FLAC verdiği anlamına gelir; `mp3` satırı ya da `the licence granted FLAC but the file is MP3 320` gibi bir not, servisin kendisinin daha düşük biçim verdiğini gösterir (plan, bölge ya da haklar); Qtide sonucu dürüstçe etiketler.
 - Dolum satırı FLAC diyorsa ama BitChord yine yükseltmiyorsa, BitChord'ın kendi logu (`upgrade dropped before it was heard` / `upgrade timeout`) hangi denetimin takıldığını söyler (süre toleransı, decoder MIME ya da tampon kapsaması).
 - Yaklaşık 12 saniyeden kısa parçalar 12 saniyelik yükseltme ön tamponunu dolduramaz.
 

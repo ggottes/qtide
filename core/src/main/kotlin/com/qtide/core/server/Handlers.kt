@@ -50,6 +50,8 @@ class Handlers(
     private val explicitPolicy: () -> ExplicitPolicy = { ExplicitPolicy.DEFAULT },
     /** Receives one diagnostic line per cache fill (served format/codec/bytes, failures). */
     private val fillLogger: ((String) -> Unit)? = null,
+    /** Session stats: the real delivered stream of every `/stream` is recorded here. */
+    private val stats: ServerStats? = null,
 ) {
     /**
      * Port advertised in absolute media URLs. Starts at the configured port and is updated by
@@ -260,6 +262,8 @@ class Handlers(
                 url = "$base${prefix}audio/${issued.token}.mpd"
             }
         }
+        stats?.recordDelivered(service, meta)
+        logStream(service, quality, meta)
         return json(200, CombinedJson.streamResponse(url, meta), NO_STORE)
     }
 
@@ -483,6 +487,27 @@ class Handlers(
         }
         val contentType = meta.mime.ifBlank { grant.contentType ?: "application/octet-stream" }
         return RangeResponder.respond(req, file, meta.sizeBytes, contentType, audioHeaders(grant, meta.codec, contentType))
+    }
+
+    /**
+     * One non-secret diagnostic line per resolved stream: requested tier, actual delivered
+     * quality/bit depth/sample rate. Shows transparently when a request falls below the tier
+     * asked for (e.g. Qobuz refusing format 27 and granting 24-bit/96 kHz or CD).
+     */
+    private fun logStream(service: Service, requested: Quality, meta: StreamMeta) {
+        val log = fillLogger ?: return
+        val khz = meta.sampleRate?.takeIf { it > 0 }?.let {
+            if (it % 1000 == 0) "${it / 1000}" else String.format(java.util.Locale.US, "%.1f", it / 1000.0)
+        }
+        val bits = meta.bitDepth?.takeIf { it > 0 }?.let { "$it-bit" }
+        val delivered = listOfNotNull(
+            bits,
+            khz?.let { "$it kHz" },
+            meta.format?.uppercase()?.takeIf { it.isNotBlank() },
+        ).joinToString(" · ").ifBlank { meta.quality.orEmpty() }
+        val line = "stream ${service.slug} requested=${requested.value} delivered=\"$delivered\"" +
+            (if (!meta.quality.isNullOrBlank()) " label=\"${meta.quality}\"" else "")
+        runCatching { log(line) }
     }
 
     /** One non-secret diagnostic line per cache fill, tagged with the backend's own note. */

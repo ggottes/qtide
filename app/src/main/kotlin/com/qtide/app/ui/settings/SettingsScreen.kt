@@ -70,6 +70,7 @@ import com.qtide.app.ui.components.PillSegmentedControl
 import com.qtide.app.ui.components.QtideDivider
 import com.qtide.app.ui.components.QtideScaffold
 import com.qtide.app.ui.components.QtideSnackbarHost
+import com.qtide.app.ui.components.BatterySetupCard
 import com.qtide.app.ui.components.SectionHeader
 import com.qtide.app.ui.components.SettingRow
 import com.qtide.app.ui.components.StepperRow
@@ -411,6 +412,7 @@ fun SettingsServerPage(
 
     SettingsSubPage(title = stringResource(R.string.settings_server_section), onBack = onBack) {
         SectionHeader(title = stringResource(R.string.settings_server_section))
+        BatterySetupCard(modifier = Modifier.padding(bottom = 6.dp))
         SwitchRow(
             title = stringResource(R.string.settings_autostart),
             checked = serverAutostart,

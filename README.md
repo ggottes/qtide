@@ -250,10 +250,20 @@ or LastWave on the same network.
 ### Quality options and served formats
 
 The quality is chosen by the app that requests the track (quality chip in Mochy, quality option
-in BitChord, tier in LastWave); there is no separate quality setting in Qtide. The server uses
-the best step the account and track allow and falls back honestly — a lower format than
-requested is reported with its real label, MIME type, extension and metadata, never as a fake
-FLAC.
+in BitChord, tier in LastWave); there is no separate quality setting in Qtide. The requested
+quality is a **floor, not a ceiling**: Qtide requests the highest rung the service has at or
+above it (Qobuz always tries 24-bit/192 kHz first even when the client asks for CD lossless;
+Tidal lossless and above try Hi-Res first) and falls back step by step when the account, plan
+or track does not allow it. A lower format than requested is reported with its real label,
+MIME type, extension and metadata, never as a fake FLAC. Qtide also never advertises a tier a
+service does not have — Deezer and Amazon Music offer no Hi-Res option (Deezer's top rung is
+FLAC 16-bit/44.1 kHz; its API has no Hi-Res).
+
+**Account info and delivered stream:** on a service's detail page the **Account quality** row
+shows what the signed-in plan grants (e.g. Qobuz Hi-Res up to 24-bit/192 kHz) and the **Last
+delivered** row shows what Qtide actually served for the most recent stream (format, bit depth
+and sample rate, e.g. `24-bit · 192 kHz · FLAC`). The **Logs** screen records the same fact per
+request as `stream <service> requested=<tier> delivered="24-bit · 192 kHz · FLAC" label="…"`.
 
 | Service | Mochy / BitChord options | LastWave tiers | Served format (single file) |
 | --- | --- | --- | --- |

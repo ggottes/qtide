@@ -1,6 +1,7 @@
 package com.qtide.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class QualityTest {
@@ -20,6 +21,15 @@ class QualityTest {
         assertEquals(Quality.LOW, Quality.parse(Service.DEEZER, "data saver"))
         assertEquals(Quality.LOSSLESS, Quality.parse(Service.DEEZER, "nonsense"))
         assertEquals(Quality.LOSSLESS, Quality.parse(Service.DEEZER, ""))
+        // Deezer has no Hi-Res tier: a Hi-Res request (chip, LastWave tier or old setting)
+        // is served at Deezer's best tier (FLAC) and never advertised as Hi-Res.
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.DEEZER, "hires"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.DEEZER, "hi_res"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.DEEZER, "atmos"))
+        assertFalse(Quality.HIRES in Quality.optionsFor(Service.DEEZER))
+        assertFalse(Quality.HIRES in Quality.optionsFor(Service.AMAZON))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "hi_res"))
+        assertEquals(Quality.LOSSLESS, Quality.parse(Service.AMAZON, "24-bit"))
     }
 
     @Test

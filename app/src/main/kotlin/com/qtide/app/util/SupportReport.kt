@@ -26,10 +26,15 @@ object SupportReport {
         results: List<String>,
         problems: List<LogEntry>,
         recentErrorsHeader: String,
+        systemLines: List<String> = emptyList(),
     ): String {
         val body = buildString {
             appendLine(environment())
             appendLine("Server: $serverLine")
+            if (systemLines.isNotEmpty()) {
+                appendLine("System:")
+                for (line in systemLines) appendLine("  $line")
+            }
             if (results.isNotEmpty()) {
                 appendLine()
                 appendLine(results.joinToString("\n"))

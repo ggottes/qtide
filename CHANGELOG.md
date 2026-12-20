@@ -3,6 +3,49 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.4.9 - 20.12.2026
+
+Version `1.4.9` / `versionCode 19` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Highest available quality for every request (quality is a floor, not a ceiling):**
+  - The requested quality is now the minimum: Qobuz always starts at 24-bit/192 kHz
+    (`27 → 7 → 6`) and Tidal `LOSSLESS` and above start at Hi-Res (`HI_RES_LOSSLESS →
+    LOSSLESS → …`), stepping down only when the account, plan or the track's licence refuses
+    a rung. `TrackMatcher` keeps the higher-resolution edition (`sampleRate`/`bitDepth`) on an
+    ISRC collision and ranking tie-breaks by resolution.
+  - No service ever advertises a tier it does not have: Deezer (no Hi-Res; top rung FLAC
+    16-bit/44.1 kHz) and Amazon Music manifests/quality options never list Hi-Res, and Hi-Res
+    or Atmos requests for Deezer are clamped to Lossless. Legacy third-party modules that still
+    show a Hi-Res chip for Deezer are clamped server-side to Deezer's real top rung.
+- **Qobuz account info and delivered stream:**
+  - Sign-in stores the account quality summary (plan, e.g. Hi-Res up to 24-bit/192 kHz) and
+    the service detail page shows it as **Account quality**, next to a new **Last delivered**
+    row taken from server stats (format, bit depth and sample rate of the most recent stream,
+    e.g. `24-bit · 192 kHz · FLAC`).
+  - Every stream writes a `stream <service> requested=<tier> delivered="…" label="…"` line to
+    the app log; `ServerStats.recordDelivered` keeps the last delivered stream per service.
+- **Background survival (aggressive OEM battery savers: Vivo Funtouch/OriginOS, Xiaomi
+  MIUI/HyperOS and similar):**
+  - The server returns `START_STICKY` while the user wants it running (explicit stop and idle
+    auto-stop clear the persisted `server_should_run` flag); foreground promotion is guarded
+    against `ForegroundServiceStartNotAllowedException`. A 15-minute inexact watchdog
+    (`AlarmManager.setAndAllowWhileIdle`) brings a killed server back even in Doze, and the
+    boot receiver also restarts after an app update (`MY_PACKAGE_REPLACED`).
+  - New **Battery protection** card on Home and **Settings → Server** (and direct battery
+    request from the onboarding Permissions step): battery-optimization exemption,
+    manufacturer-specific autostart/background screen (Xiaomi/Redmi/POCO, Vivo/iQOO,
+    Oppo/Realme/OnePlus, Huawei/Honor, Samsung, Meizu, Asus; app-info fallback) and
+    notifications, with a confirmation tick stored per build fingerprint and reset after a
+    system update. Manifest adds `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and `<queries>` for
+    the OEM settings packages.
+  - Diagnostics gains a **System & background** section: battery exemption, notification
+    state, free memory and app heap, and Android 11+ historical process exit reasons
+    (`ActivityManager.getHistoricalProcessExitReasons`: reason, status, PSS/RSS, description).
+    `onTrimMemory` levels are logged and these lines are added to the shared support report.
+- Docs, in-app help (EN/TR) and troubleshooting updated for floor semantics, account quality /
+  last delivered, stream log lines and the battery guide.
+
 ## 1.4.8 - 20.12.2026
 
 Version `1.4.8` / `versionCode 18` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

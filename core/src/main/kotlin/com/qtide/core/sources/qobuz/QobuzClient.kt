@@ -30,8 +30,10 @@ object QobuzSign {
 
 /**
  * Qobuz backend: account token + fixed (or overridden) app pair, track search and a
- * signed progressive FLAC URL. Hi-Res walks [HIRES_LADDER] (`27` → `7` → `6`) and
- * falls back to CD when the master is refused; all other tiers request only CD (`6`).
+ * signed progressive FLAC URL. Every request walks the full best-first ladder
+ * [HIRES_LADDER] (`27` → `7` → `6`) and starts with 192 kHz Hi-Res, so the highest
+ * quality Qobuz grants for the track and the account is played; the requested tier is
+ * only a floor, never a cap. The label reflects the granted `bit_depth`/`sampling_rate`.
  */
 class QobuzClient(
     private val secrets: SecretSource,
@@ -229,9 +231,12 @@ class QobuzClient(
     companion object {
         const val SEARCH_LIMIT: Int = 20
         private val HIRES_LADDER = listOf(27, 7, 6)
-        private val LOSSLESS_LADDER = listOf(6)
 
-        internal fun formatLadder(quality: Quality): List<Int> =
-            if (quality == Quality.HIRES) HIRES_LADDER else LOSSLESS_LADDER
+        /**
+         * Best-first format ladder (`27` 24-bit/192 kHz → `7` 24-bit/96 kHz → `6` CD).
+         * The caller's tier never shortens it: "lossless" is a minimum, not a ceiling.
+         */
+        @Suppress("UNUSED_PARAMETER")
+        internal fun formatLadder(quality: Quality): List<Int> = HIRES_LADDER
     }
 }

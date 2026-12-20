@@ -6,6 +6,8 @@ import com.qtide.core.net.HttpClient
 import com.qtide.core.net.OkHttpHttpClient
 import com.qtide.core.util.AccountLabel
 import com.qtide.core.util.UrlCodec
+import kotlinx.serialization.json.JsonObject
+import java.util.Locale
 
 /** Parsed Qobuz app id + signing secrets; without an override pair the fixed web-player pair is used. */
 data class QobuzAppCredentials(
@@ -46,9 +48,13 @@ object QobuzAuth {
         val answer = call(http, appId, "user/get", mapOf("app_id" to appId), token)
         val me = answer.body ?: return null
         val subscription = me.obj("subscription")
-        val plan = subscription?.text("offer")?.trim().orEmpty()
-            .ifBlank { subscription?.text("label")?.trim().orEmpty() }
-            .ifBlank { null }
+        val credential = me.obj("credential")
+        val parameters = credential?.obj("parameters")
+        val plan = readablePlan(subscription?.text("offer"))
+            ?: subscription?.text("label")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: parameters?.text("label")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: parameters?.text("short_label")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: credential?.text("label")?.trim()?.takeIf { it.isNotEmpty() }
         val displayName = me.text("display_name")?.trim().orEmpty()
             .ifBlank { me.text("login")?.trim().orEmpty() }
             .ifBlank {
@@ -58,7 +64,54 @@ object QobuzAuth {
             }
             .ifBlank { null }
         val country = me.text("country_code")?.trim()?.takeIf { it.isNotEmpty() } ?: "US"
-        return AccountInfo(displayName = displayName, plan = plan, country = country)
+        return AccountInfo(
+            displayName = displayName,
+            plan = plan,
+            country = country,
+            qualitySummary = qualitySummaryOf(parameters),
+        )
+    }
+
+    /**
+     * Qobuz's raw `subscription.offer` values (`studio`, `sublime`, `sublime_plus`, `hifi`, …)
+     * become readable plan names; unknown values are only capitalised word by word.
+     */
+    internal fun readablePlan(raw: String?): String? {
+        val value = raw?.trim().orEmpty()
+        if (value.isEmpty()) return null
+        return when (value.lowercase(Locale.US)) {
+            "studio" -> "Studio"
+            "sublime" -> "Sublime"
+            "sublime+" -> "Sublime+"
+            "sublime_plus", "sublime plus" -> "Sublime+"
+            "sublime_annual" -> "Sublime Annual"
+            "prestige" -> "Prestige"
+            "hifi", "hi-fi", "hi_fi", "hifi_annual" -> "Hi-Fi"
+            else -> value.split(Regex("[_\\s]+"))
+                .filter { it.isNotEmpty() }
+                .joinToString(" ") { word ->
+                    word.replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(Locale.US) else ch.toString() }
+                }
+        }
+    }
+
+    /**
+     * Subscription quality rights from `credential.parameters` (`hires_streaming`,
+     * `lossless_streaming`, `lossy_streaming`, `hires_purchases_streaming`), e.g.
+     * "Hi-Res (up to 24-bit/192 kHz) · Lossless (CD 16-bit)". Null when Qobuz sent none.
+     */
+    internal fun qualitySummaryOf(parameters: JsonObject?): String? {
+        if (parameters == null) return null
+        val hiresStreaming = parameters.bool("hires_streaming") == true
+        val hiresPurchases = parameters.bool("hires_purchases_streaming") == true
+        val lossless = parameters.bool("lossless_streaming") == true
+        val lossy = parameters.bool("lossy_streaming") == true
+        val parts = ArrayList<String>()
+        if (hiresStreaming) parts += "Hi-Res (up to 24-bit/192 kHz)"
+        if (hiresPurchases) parts += "Hi-Res (purchased albums)"
+        if (lossless) parts += "Lossless (CD 16-bit)"
+        if (lossy && parts.isEmpty()) parts += "MP3 320"
+        return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
     }
 
     internal fun call(

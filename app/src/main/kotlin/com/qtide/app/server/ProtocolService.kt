@@ -63,6 +63,7 @@ class ProtocolService(
         explicitPolicy = explicitPolicy,
         fillLogger = fillLogger,
         language = language,
+        stats = stats,
     )
 
     @Volatile

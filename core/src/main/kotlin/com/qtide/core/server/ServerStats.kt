@@ -1,6 +1,7 @@
 package com.qtide.core.server
 
 import com.qtide.core.model.Service
+import com.qtide.core.model.StreamMeta
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -20,6 +21,33 @@ data class LastRequest(
     val status: Int,
 )
 
+/**
+ * What the server actually delivered on the most recent `/stream` for one service (the real
+ * `StreamMeta` of the resolved stream, never the requested tier). Carries no tokens, track
+ * ids or URLs.
+ */
+data class DeliveredStream(
+    val service: Service,
+    val quality: String?,
+    val format: String?,
+    val bitDepth: Int?,
+    val sampleRate: Int?,
+    val at: Long,
+) {
+    /** Short human label, e.g. `24-bit · 192 kHz · FLAC`; falls back to the meta quality text. */
+    fun label(): String {
+        val parts = ArrayList<String>()
+        if (bitDepth != null && bitDepth > 0) parts += "$bitDepth-bit"
+        if (sampleRate != null && sampleRate > 0) {
+            val khz = if (sampleRate % 1000 == 0) "${sampleRate / 1000}" else String.format(java.util.Locale.US, "%.1f", sampleRate / 1000.0)
+            parts += "$khz kHz"
+        }
+        val codec = format?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+        if (codec != null) parts += codec
+        return if (parts.isEmpty()) quality?.takeIf { it.isNotBlank() } ?: "" else parts.joinToString(" · ")
+    }
+}
+
 /** Immutable view of the session server statistics shown on Home and Diagnostics. */
 data class ServerStatsSnapshot(
     val startedAt: Long? = null,
@@ -29,6 +57,8 @@ data class ServerStatsSnapshot(
     val bytesSent: Long = 0L,
     val perService: Map<Service, ServiceRequestStats> = emptyMap(),
     val lastRequest: LastRequest? = null,
+    /** Per service, the last stream this server run actually delivered. */
+    val lastDelivered: Map<Service, DeliveredStream> = emptyMap(),
 ) {
     /** Time since the current server run started (0 when the server is not running). */
     fun uptimeMs(now: Long = System.currentTimeMillis()): Long =
@@ -58,6 +88,7 @@ class ServerStats(
     private var bytes = 0L
     private val perService = LinkedHashMap<Service, ServiceRequestStats>()
     private var last: LastRequest? = null
+    private val lastDelivered = LinkedHashMap<Service, DeliveredStream>()
 
     /** Updates the route root prefix after a backup restore replaced the link key. */
     fun updatePathKey(key: String) {
@@ -73,6 +104,7 @@ class ServerStats(
         bytes = 0L
         perService.clear()
         last = null
+        lastDelivered.clear()
         publishLocked()
     }
 
@@ -90,6 +122,20 @@ class ServerStats(
         bytes = 0L
         perService.clear()
         last = null
+        lastDelivered.clear()
+        publishLocked()
+    }
+
+    /** Records the real quality of the stream most recently resolved for [service]. */
+    fun recordDelivered(service: Service, meta: StreamMeta) = synchronized(lock) {
+        lastDelivered[service] = DeliveredStream(
+            service = service,
+            quality = meta.quality,
+            format = meta.format,
+            bitDepth = meta.bitDepth,
+            sampleRate = meta.sampleRate,
+            at = clock(),
+        )
         publishLocked()
     }
 
@@ -165,6 +211,7 @@ class ServerStats(
             bytesSent = bytes,
             perService = perService.toMap(),
             lastRequest = last,
+            lastDelivered = lastDelivered.toMap(),
         )
     }
 }

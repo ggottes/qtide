@@ -66,6 +66,24 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_BOOT, false)
         set(value) = edited { it.putBoolean(KEY_BOOT, value) }
 
+    /**
+     * True while the user (or the system) wants the local server running: set on start,
+     * cleared on an explicit stop or the idle auto-stop. Sticky restarts, the 15-minute
+     * watchdog alarm and the boot/update receiver only bring the server back when it is set.
+     */
+    var serverShouldRun: Boolean
+        get() = prefs.getBoolean(KEY_SERVER_SHOULD_RUN, false)
+        set(value) = edited { it.putBoolean(KEY_SERVER_SHOULD_RUN, value) }
+
+    /** Build fingerprint for which the user finished the battery-protection setup (null = not done). */
+    var batterySetupFingerprint: String?
+        get() = prefs.getString(KEY_BATTERY_SETUP, null)
+        set(value) = edited { putOrRemove(it, KEY_BATTERY_SETUP, value) }
+
+    /** Whether the battery setup was confirmed for [fingerprint] (resets after a system update). */
+    fun batterySetupDone(fingerprint: String): Boolean =
+        com.qtide.app.util.BatterySetup.isCurrent(batterySetupFingerprint, fingerprint)
+
     var cacheMaxMb: Int
         get() = prefs.getInt(KEY_CACHE_MB, DEFAULT_CACHE_MB).coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)
         set(value) = edited { it.putInt(KEY_CACHE_MB, value.coerceIn(MIN_CACHE_MB, MAX_CACHE_MB)) }
@@ -286,6 +304,8 @@ class SettingsStore(context: Context) {
         private const val KEY_AUTOSTART = "server_autostart"
         private const val KEY_PORT = "server_port"
         private const val KEY_BOOT = "server_boot"
+        private const val KEY_SERVER_SHOULD_RUN = "server_should_run"
+        private const val KEY_BATTERY_SETUP = "battery_setup_fingerprint"
         private const val KEY_CACHE_MB = "cache_max_mb"
         private const val KEY_CACHE_FILES = "cache_max_files"
         private const val KEY_LOG_TO_FILE = "log_to_file"

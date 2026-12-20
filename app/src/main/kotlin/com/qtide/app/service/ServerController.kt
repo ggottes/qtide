@@ -17,7 +17,12 @@ object ServerController {
         LocalServerService.markStarting()
         val intent = Intent(app, LocalServerService::class.java)
             .setAction(LocalServerService.ACTION_START)
-        runCatching { ContextCompat.startForegroundService(app, intent) }.onFailure { e ->
+        runCatching { ContextCompat.startForegroundService(app, intent) }.onSuccess {
+            // Remember the user's intent so the sticky restart, boot receiver and the
+            // 15-minute watchdog bring the server back if the OS/OEM kills the process.
+            SettingsStore(app).serverShouldRun = true
+            ServerWatchdogReceiver.schedule(app)
+        }.onFailure { e ->
             LocalServerService.markStartFailed(e.javaClass.simpleName)
         }
     }
@@ -29,15 +34,27 @@ object ServerController {
 
     fun stop(context: Context) {
         val app = context.applicationContext
+        // Clear the "should run" flag before the service handles ACTION_STOP so neither the
+        // watchdog nor the boot receiver resurrects a server the user stopped.
+        SettingsStore(app).serverShouldRun = false
+        ServerWatchdogReceiver.cancel(app)
         val intent = Intent(app, LocalServerService::class.java)
             .setAction(LocalServerService.ACTION_STOP)
         app.startService(intent)
     }
 
-    /** Queues STOP then START so the server rebinds with the current settings/cache limits. */
+    /** Rebinds the running server with the current settings/cache limits (one ACTION_RESTART). */
     fun restart(context: Context) {
-        stop(context)
-        start(context)
+        val app = context.applicationContext
+        LocalServerService.markStarting()
+        val intent = Intent(app, LocalServerService::class.java)
+            .setAction(LocalServerService.ACTION_RESTART)
+        runCatching { ContextCompat.startForegroundService(app, intent) }.onSuccess {
+            SettingsStore(app).serverShouldRun = true
+            ServerWatchdogReceiver.schedule(app)
+        }.onFailure { e ->
+            LocalServerService.markStartFailed(e.javaClass.simpleName)
+        }
     }
 
     /** Restarts only when the server is not stopped (bind-affecting settings such as LAN sharing). */
@@ -46,13 +63,15 @@ object ServerController {
     }
 
     /**
-     * Starts the server when the UI opens, only if the autostart setting is on (default)
-     * and onboarding has been completed. No-op while already running/starting.
+     * Starts the server when the UI opens if onboarding is done and either the autostart
+     * setting is on (default) or the user had left the server running (`serverShouldRun`).
+     * No-op while already running/starting.
      */
     fun ensureStarted(context: Context) {
         val app = context.applicationContext
         val settings = SettingsStore(app)
-        if (!settings.serverAutostart || !settings.onboardingDone) return
+        if (!settings.onboardingDone) return
+        if (!settings.serverAutostart && !settings.serverShouldRun) return
         val current = state.value
         if (current is ServerState.Running || current is ServerState.Starting) return
         start(app)

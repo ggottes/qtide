@@ -9,7 +9,8 @@
 - Tap **Start server** on Home. The notification should show "Qtide is running".
 - Make sure **Settings → Server → Start when the app opens** is on.
 - The server stops itself after the **Stop server when idle** timeout (default 30 minutes, LAN sharing on or off) and the notification is removed; start it again from Home or let a new request arrive. Set it to **Never** if you want it always on. Active requests, transfers, downloads and the wake lock keep it running.
-- If battery optimization restricts Qtide: **Settings → About → Show setup wizard again** → repeat **Open battery settings** on the Permissions step, or System Settings → Battery → Qtide → Unrestricted.
+- If the system kills the app while the server should be running, Qtide asks Android to restart it (sticky service), a 15-minute watchdog alarm retries even in Doze, and it comes back after a reboot or app update. **Diagnostics → System & background** shows the last exit reasons (e.g. `LOW_MEMORY`), free memory and the battery exemption state.
+- If battery optimization restricts Qtide: complete the **Battery protection** card on Home or under **Settings → Server** — allow Qtide under battery optimization, allow it in your phone maker's autostart/background list (the card opens the right screen for Xiaomi/Redmi/POCO, Vivo/iQOO, Oppo/Realme/OnePlus, Huawei/Honor, Samsung, Meizu and Asus), keep notifications on, then tap **Done**. It reappears after a system update. The card can also be opened from the setup wizard's Permissions step (**Open battery settings**).
 - If the connection drops during long background playback, open Qtide and check that the server is **Running**; restart the track.
 
 ### LAN sharing: desktop BitChord / LastWave cannot connect
@@ -86,7 +87,9 @@
 - If Deezer grants MP3 instead of FLAC, the file is labelled and saved as `.mp3`, never as a broken `.flac`.
 
 ### Quality stays low / "Upgrading quality" disappears without an upgrade
-- Open **Logs** and find the `cache <service> track=<id> quality=…` fill line: `file codec=flac … label=CD · FLAC bytes=…` means Qtide delivered FLAC; a `mp3` line or a note like `the licence granted FLAC but the file is MP3 320` means the service itself granted a lower format (plan, region or rights) and Qtide labelled it honestly.
+- The requested quality is a floor, not a ceiling: Qtide always starts from the highest rung the service has at or above it (Qobuz tries 24-bit/192 kHz first, Tidal tries Hi-Res first for lossless and above) and steps down only when the account, plan or the track's licence refuses. Deezer has no Hi-Res tier (top rung: FLAC 16-bit/44.1 kHz) and Qtide's Deezer link never offers Hi-Res; an old module still showing "Hi-Res" for Deezer is the module's own setting and the server clamps it to Deezer's real top rung.
+- Open the service's detail page: **Account quality** shows what the signed-in plan grants and **Last delivered** shows what Qtide really served last (e.g. `24-bit · 192 kHz · FLAC` or `16-bit · 44.1 kHz · FLAC`). If last delivered is lower than the account quality, the track itself is only available at that quality (plan, region or rights).
+- Open **Logs** and find the `stream <service> requested=<tier> delivered="…" label="…"` line written per stream and the fill line `cache <service> track=<id> quality=…`: `file codec=flac … label=CD · FLAC bytes=…` means Qtide delivered FLAC; a `mp3` line or a note like `the licence granted FLAC but the file is MP3 320` means the service itself granted a lower format (plan, region or rights) and Qtide labelled it honestly.
 - If the fill line says FLAC but BitChord still does not upgrade, BitChord's own log (`upgrade dropped before it was heard` / `upgrade timeout`) shows which audition check failed (duration tolerance, decoder MIME or buffer coverage).
 - A track shorter than about 12 seconds cannot fill the 12-second upgrade prebuffer.
 

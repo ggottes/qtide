@@ -9,7 +9,8 @@ class TidalLadderTest {
     @Test
     fun qualityChipsMapToTidalSteps() {
         assertEquals(listOf("HI_RES_LOSSLESS", "LOSSLESS"), TidalClient.baseSteps(Quality.HIRES))
-        assertEquals(listOf("LOSSLESS"), TidalClient.baseSteps(Quality.LOSSLESS))
+        // Lossless is a floor: it also starts at hi-res and falls back to CD.
+        assertEquals(listOf("HI_RES_LOSSLESS", "LOSSLESS"), TidalClient.baseSteps(Quality.LOSSLESS))
         assertEquals(listOf("HIGH", "LOW"), TidalClient.baseSteps(Quality.HIGH))
         assertEquals(listOf("LOW"), TidalClient.baseSteps(Quality.LOW))
     }
@@ -34,9 +35,11 @@ class TidalLadderTest {
 
     @Test
     fun nonHiresChipsKeepTheirStepsUnlessTheTrackHasNoAudioModeForThem() {
-        assertEquals(listOf("LOSSLESS"), TidalClient.planFor(Quality.LOSSLESS, setOf("HIRES_LOSSLESS", "LOSSLESS", "STEREO")))
+        // "lossless" also climbs to hi-res when the track has it, and drops to CD when it doesn't.
+        assertEquals(listOf("HI_RES_LOSSLESS", "LOSSLESS"), TidalClient.planFor(Quality.LOSSLESS, setOf("HIRES_LOSSLESS", "LOSSLESS", "STEREO")))
         assertEquals(listOf("LOSSLESS"), TidalClient.planFor(Quality.LOSSLESS, setOf("LOSSLESS")))
-        assertEquals(emptyList<String>(), TidalClient.planFor(Quality.LOSSLESS, setOf("STEREO")))
+        assertEquals(listOf("HI_RES_LOSSLESS", "LOSSLESS"), TidalClient.planFor(Quality.LOSSLESS, setOf("HIRES_LOSSLESS")))
+        assertEquals(listOf("HIGH", "LOW"), TidalClient.planFor(Quality.LOSSLESS, setOf("STEREO")))
         assertEquals(listOf("HIGH", "LOW"), TidalClient.planFor(Quality.HIGH, setOf("STEREO")))
         assertEquals(listOf("LOW"), TidalClient.planFor(Quality.LOW, setOf("STEREO")))
     }

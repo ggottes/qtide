@@ -244,7 +244,18 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
   it again from the **Add-ons** tab.
 
 ### Quality stays low / "Upgrading quality" disappears without an upgrade
-- Qtide serves the real format the service grants. Open **Logs** and find the fill line
+- The quality chip is a floor, not a ceiling: Qtide always requests the highest rung the
+  service has at or above it (Qobuz 24-bit/192 kHz first, Tidal Hi-Res first for lossless and
+  above) and only steps down when the account, plan or the track's licence refuses. Deezer
+  has no Hi-Res tier (top rung: FLAC 16-bit/44.1 kHz) and Qtide's Deezer link never offers a
+  Hi-Res option; if a third-party module still shows "Hi-Res" for Deezer, that is the old
+  module's setting, not Qtide — the server clamps the request to Deezer's highest real rung.
+- Open the service's detail page: **Account quality** shows what the signed-in plan grants
+  and **Last delivered** shows what Qtide really served last (e.g. `24-bit · 192 kHz · FLAC`
+  or `16-bit · 44.1 kHz · FLAC`). If the last delivered stream is lower than the account
+  quality, the track itself is only available at that quality (plan, region or rights).
+- Qtide serves the real format the service grants. Open **Logs** and find the `stream
+  <service> requested=<tier> delivered="…" label="…"` line (one per stream) and the fill line
   `cache <service> track=<id> quality=…` (written once per cache fill):
   - `file codec=flac mime=audio/flac label=CD · FLAC bytes=…` means Qtide delivered FLAC.
     If BitChord still does not upgrade, the client's audition rejected it (length, decoder MIME
@@ -312,7 +323,31 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 
 ### Tidal "Hi-Res" track drops to CD
 - If your account does not support Hi-Res or the track is not Hi-Res, the server uses the
-  highest supported step (CD FLAC or AAC). This is not an error.
+  highest supported step (CD FLAC or AAC). This is not an error. The service detail page's
+  **Last delivered** row shows the exact format that was served.
+
+### App killed in the background / server stops after the screen turns off
+- Qtide's server is a foreground service with an ongoing notification. Opening the app,
+  starting the server or streaming marks it as "should run": if the system kills the process,
+  Android's sticky restart brings the service back, a 15-minute watchdog alarm
+  (`AlarmManager.setAndAllowWhileIdle`, no exact-alarm permission needed) checks it again even
+  in Doze, and the server comes back after a reboot or an app update. An explicit **Stop** or
+  the idle auto-stop clears that flag, so Qtide does not fight your choice.
+- Many phone makers (Vivo Funtouch/OriginOS, Xiaomi MIUI/HyperOS, Oppo/Realme/OnePlus,
+  Huawei/Honor, Samsung, Meizu, Asus) also run their own battery/saver that ignores Android's
+  rules and kills or freezes background apps. Home and **Settings → Server** show a **Battery
+  protection** card until it is done: allow Qtide under battery optimization, allow it in the
+  manufacturer's autostart/background list (the card opens the right screen when it knows
+  your phone brand), keep notifications on, then tap **Done**. The tick is tied to the build
+  fingerprint and comes back after a system update, because updates reset those whitelists.
+- If the server still disappears, open **Diagnostics → System & background**: it shows the
+  battery exemption and notification state, the device's free memory and the app's heap, and
+  on Android 11+ the last process exit reasons (`LOW_MEMORY`, `EXCESSIVE_RESOURCE_USAGE`,
+  `FREEZER`, `SIGNALED`, `USER_STOPPED`, `CRASH`...) with time, PSS/RSS memory and status.
+  `LOW_MEMORY` / `EXCESSIVE_RESOURCE_USAGE` with an OEM device usually means the maker's
+  battery manager killed it — complete the Battery protection card and lock the app in the
+  recent-apps screen if your ROM offers that. The same lines are included in the shared
+  support report.
 
 ### Apple Music track drops to Lossless or AAC
 - See [Apple Music search empty / stream fails / quality lower than expected](#apple-music-search-empty--stream-fails--quality-lower-than-expected):

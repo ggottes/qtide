@@ -24,14 +24,80 @@ class QobuzAuthTest {
         val info = QobuzAuth.verify(source, http)!!
 
         assertEquals("Ada", info.displayName)
-        assertEquals("studio", info.plan)
+        assertEquals("Studio", info.plan)
         assertEquals("TR", info.country)
-        assertEquals("Qtide Qobuz · Ada · studio · TR", info.labelFor(Service.QOBUZ))
+        assertNull(info.qualitySummary)
+        assertEquals("Qtide Qobuz · Ada · Studio · TR", info.labelFor(Service.QOBUZ))
         val request = http.requests.single()
         assertEquals("https://www.qobuz.com/api.json/0.2/user/get?app_id=798273057", request.url)
         assertEquals("798273057", request.headers["X-App-Id"])
         assertEquals("account-token", request.headers["X-User-Auth-Token"])
         assertTrue(!request.url.contains("account-token"))
+    }
+
+    @Test
+    fun verifyReadsQualityRightsFromCredentialParameters() {
+        val hiresHttp = FakeHttpClient().apply {
+            enqueueJson(
+                200,
+                """
+                {"display_name":"Ada","country_code":"TR",
+                 "subscription":{"offer":"studio"},
+                 "credential":{"label":"streaming-studio","parameters":{
+                   "label":"Studio","short_label":"Studio",
+                   "hires_streaming":true,"lossless_streaming":true,"lossy_streaming":true,
+                   "hires_purchases_streaming":false}}}
+                """.trimIndent(),
+            )
+        }
+        val hires = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), hiresHttp)!!
+        assertEquals("Studio", hires.plan)
+        assertEquals("Hi-Res (up to 24-bit/192 kHz) · Lossless (CD 16-bit)", hires.qualitySummary)
+
+        val losslessHttp = FakeHttpClient().apply {
+            enqueueJson(
+                200,
+                """{"subscription":{"offer":"sublime_plus"},"credential":{"parameters":{"lossless_streaming":true,"lossy_streaming":true}}}""",
+            )
+        }
+        val lossless = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), losslessHttp)!!
+        assertEquals("Sublime+", lossless.plan)
+        assertEquals("Lossless (CD 16-bit)", lossless.qualitySummary)
+
+        val mp3Http = FakeHttpClient().apply {
+            enqueueJson(
+                200,
+                """{"subscription":{"offer":"hifi"},"credential":{"parameters":{"lossy_streaming":true}}}""",
+            )
+        }
+        val mp3 = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), mp3Http)!!
+        assertEquals("Hi-Fi", mp3.plan)
+        assertEquals("MP3 320", mp3.qualitySummary)
+
+        val purchasesHttp = FakeHttpClient().apply {
+            enqueueJson(
+                200,
+                """{"credential":{"parameters":{"hires_purchases_streaming":true}}}""",
+            )
+        }
+        val purchases = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), purchasesHttp)!!
+        assertEquals("Hi-Res (purchased albums)", purchases.qualitySummary)
+    }
+
+    @Test
+    fun readablePlanCapitalisesUnknownOfferValuesAndFallsBackToCredentialLabel() {
+        assertEquals("Studio", QobuzAuth.readablePlan("studio"))
+        assertEquals("Sublime+", QobuzAuth.readablePlan("sublime_plus"))
+        assertEquals("New Tier", QobuzAuth.readablePlan("new_tier"))
+        assertNull(QobuzAuth.readablePlan(" "))
+        assertNull(QobuzAuth.qualitySummaryOf(null))
+
+        val http = FakeHttpClient().apply {
+            enqueueJson(200, """{"display_name":"Ada","credential":{"label":"streaming-studio"}}""")
+        }
+        val info = QobuzAuth.verify(SecretSource.of(mapOf(SecretSource.QOBUZ_USER_TOKEN to "t")), http)!!
+        assertEquals("streaming-studio", info.plan)
+        assertNull(info.qualitySummary)
     }
 
     @Test

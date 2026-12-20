@@ -315,7 +315,7 @@ class TidalClient(
         var flacFound = found.firstOrNull { it.codec == "flac" || it.codec == "alac" }
         val losslessPossible = modes == null || modes.isEmpty() ||
             modes.any { it == "HIRES_LOSSLESS" || it == "LOSSLESS" }
-        if (flacFound == null && quality == Quality.HIRES && losslessPossible &&
+        if (flacFound == null && (quality == Quality.HIRES || quality == Quality.LOSSLESS) && losslessPossible &&
             !modes.isNullOrEmpty() && lastStatus != 401
         ) {
             var outcome = openApiManifest(active, trackId, listOf("FLAC_HIRES", "FLAC"))
@@ -1157,9 +1157,11 @@ class TidalClient(
             "^[0-9a-fA-F]{8}[-_][0-9a-fA-F]{4}[-_][0-9a-fA-F]{4}[-_][0-9a-fA-F]{4}[-_][0-9a-fA-F]{12}$",
         )
 
+        // Lossless is a floor, not a ceiling: "lossless" chips also start at hi-res so the
+        // best stream Tidal has is the one played. Only the lossy chips (HIGH/LOW) stay lossy.
         private val RUNGS: Map<Quality, List<String>> = mapOf(
             Quality.HIRES to listOf("HI_RES_LOSSLESS", "LOSSLESS"),
-            Quality.LOSSLESS to listOf("LOSSLESS"),
+            Quality.LOSSLESS to listOf("HI_RES_LOSSLESS", "LOSSLESS"),
             Quality.HIGH to listOf("HIGH", "LOW"),
             Quality.LOW to listOf("LOW"),
         )
@@ -1179,7 +1181,7 @@ class TidalClient(
             val hires = "HIRES_LOSSLESS" in modes
             val stereo = "STEREO" in modes || "DOLBY_ATMOS" in modes || lossless ||
                 "HIGH" in modes || "LOW" in modes
-            val steps = if (quality == Quality.HIRES) {
+            val steps = if (quality == Quality.HIRES || quality == Quality.LOSSLESS) {
                 when {
                     hires -> listOf("HI_RES_LOSSLESS", "LOSSLESS")
                     lossless -> listOf("LOSSLESS")

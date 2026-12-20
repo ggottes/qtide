@@ -203,6 +203,45 @@ class TrackMatcherTest {
     }
 
     @Test
+    fun mergeKeepsTheHigherQualityCopyWhenAnIsrcRepeatDropsIn() {
+        val cd = track("Free Bird", id = "cd", isrc = "USRC17607839").copy(bitDepth = 16, sampleRate = 44100)
+        val hi96 = track("Free Bird", id = "hi96", isrc = "USRC17607839").copy(bitDepth = 24, sampleRate = 96000)
+        val hi192 = track("Free Bird", id = "hi192", isrc = "USRC17607839").copy(bitDepth = 24, sampleRate = 192000)
+
+        // Better copy replacing the first row, even when it arrives later.
+        val upgraded = TrackMatcher.merge(listOf(cd, hi96, hi192))
+        assertEquals(listOf("hi192"), upgraded.map { it.id })
+
+        // A worse repeat never replaces the better copy already kept.
+        val kept = TrackMatcher.merge(listOf(hi192, cd, hi96))
+        assertEquals(listOf("hi192"), kept.map { it.id })
+
+        // Explicit and clean twins stay separate even when the better copy is the other edition.
+        val clean192 = track("Free Bird (Clean)", id = "clean192", explicit = false, isrc = "USRC17607839")
+            .copy(bitDepth = 24, sampleRate = 192000)
+        val explicit96 = track("Free Bird (Explicit)", id = "explicit96", explicit = true, isrc = "USRC17607839")
+            .copy(bitDepth = 24, sampleRate = 96000)
+        val both = TrackMatcher.merge(listOf(explicit96, clean192))
+        assertEquals(listOf("explicit96", "clean192"), both.map { it.id })
+    }
+
+    @Test
+    fun rankTieBreakPrefersHigherSampleRateThenBitDepth() {
+        val cd = track("Free Bird", artist = "Lynyrd Skynyrd", id = "cd").copy(bitDepth = 16, sampleRate = 44100)
+        val hi96 = track("Free Bird", artist = "Lynyrd Skynyrd", id = "hi96").copy(bitDepth = 24, sampleRate = 96000)
+        val hi192 = track("Free Bird", artist = "Lynyrd Skynyrd", id = "hi192").copy(bitDepth = 24, sampleRate = 192000)
+        val hi192LowBits = track("Free Bird", artist = "Lynyrd Skynyrd", id = "hi192-16").copy(bitDepth = 16, sampleRate = 192000)
+
+        val ranked = TrackMatcher.rank(listOf(cd, hi96, hi192LowBits, hi192), "Free Bird Lynyrd Skynyrd", EXPLICIT_FIRST)
+        assertEquals(listOf("hi192", "hi192-16", "hi96", "cd"), ranked.map { it.id })
+
+        // Quality never beats relevance: a worse-scoring hi-res row stays behind a matching CD row.
+        val other = track("Free Bird (Live)", artist = "Lynyrd Skynyrd", id = "live192").copy(bitDepth = 24, sampleRate = 192000)
+        val withOther = TrackMatcher.rank(listOf(other, cd), "Free Bird Lynyrd Skynyrd", EXPLICIT_FIRST)
+        assertTrue(withOther.none { it.id == "live192" })
+    }
+
+    @Test
     fun editionMarkersAreNotPartOfTheParsedTitle() {
         val parsed = TrackMatcher.parseTitle("Song (Explicit Version)")
         assertEquals("song", parsed.baseNormalized)

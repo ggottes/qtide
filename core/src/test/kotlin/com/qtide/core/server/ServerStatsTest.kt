@@ -3,6 +3,7 @@ package com.qtide.core.server
 import com.qtide.core.model.Service
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ServerStatsTest {
@@ -71,6 +72,74 @@ class ServerStatsTest {
         assertEquals("tidal", last?.serviceSlug)
         assertEquals("search", last?.endpoint)
         assertEquals(5L, stats.state.value.perService.getValue(Service.TIDAL).bytesSent)
+    }
+
+    @Test
+    fun recordDeliveredKeepsTheRealStreamPerServiceAndResetsWithTheSession() {
+        stats.onServerStarted()
+        now = 2_000L
+        stats.recordDelivered(
+            Service.QOBUZ,
+            com.qtide.core.model.StreamMeta(
+                format = "flac",
+                codec = "flac",
+                container = "flac",
+                manifest = "none",
+                quality = "24-bit · 192 kHz · FLAC",
+                sampleRate = 192000,
+                bitDepth = 24,
+            ),
+        )
+        now = 9_000L
+        val delivered = stats.state.value.lastDelivered.getValue(Service.QOBUZ)
+        assertEquals(24, delivered.bitDepth)
+        assertEquals(192000, delivered.sampleRate)
+        assertEquals("flac", delivered.format)
+        assertEquals(2_000L, delivered.at)
+        assertEquals("24-bit · 192 kHz · FLAC", delivered.label())
+        assertNull(stats.state.value.lastDelivered[Service.TIDAL])
+
+        // A later lower delivery replaces the row (the honest "last played").
+        stats.recordDelivered(
+            Service.QOBUZ,
+            com.qtide.core.model.StreamMeta(
+                format = "flac",
+                codec = "flac",
+                container = "flac",
+                manifest = "none",
+                quality = "CD · FLAC",
+                sampleRate = 44100,
+                bitDepth = 16,
+            ),
+        )
+        assertEquals("16-bit · 44.1 kHz · FLAC", stats.state.value.lastDelivered.getValue(Service.QOBUZ).label())
+
+        stats.reset()
+        assertTrue(stats.state.value.lastDelivered.isEmpty())
+        stats.recordDelivered(
+            Service.DEEZER,
+            com.qtide.core.model.StreamMeta(
+                format = "mp3",
+                codec = "mp3",
+                container = "mp3",
+                manifest = "none",
+                quality = "MP3 320",
+                sampleRate = 44100,
+                bitrate = 320000,
+            ),
+        )
+        assertEquals("44.1 kHz · MP3", stats.state.value.lastDelivered.getValue(Service.DEEZER).label())
+        stats.recordDelivered(
+            Service.DEEZER,
+            com.qtide.core.model.StreamMeta(
+                format = "",
+                codec = "",
+                container = "",
+                manifest = "none",
+                quality = "MP3 320",
+            ),
+        )
+        assertEquals("MP3 320", stats.state.value.lastDelivered.getValue(Service.DEEZER).label())
     }
 
     @Test

@@ -30,6 +30,7 @@ import com.qtide.app.ui.components.StatusPill
 import com.qtide.app.ui.components.StatusTone
 import com.qtide.app.ui.components.SymbolIcon
 import com.qtide.app.ui.components.TextActionButton
+import com.qtide.app.util.OemBattery
 
 /**
  * Step 6 (5 without sign-in): notification + battery-optimization permissions as flat rows
@@ -107,8 +108,8 @@ fun PermissionsStep(
                     PillButton(
                         text = stringResource(R.string.onboarding_battery_button),
                         onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            if (!OemBattery.startSafely(context, OemBattery.requestIgnoreBatteryOptimizations(context))) {
+                                OemBattery.startSafely(context, OemBattery.batteryOptimizationSettings())
                             }
                         },
                         variant = ButtonVariant.OUTLINE,

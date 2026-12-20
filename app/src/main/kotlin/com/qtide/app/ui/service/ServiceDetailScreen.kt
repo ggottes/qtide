@@ -91,6 +91,8 @@ fun ServiceDetailScreen(
     val context = LocalContext.current
     val container = remember { AppContainer.from(context) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val serverStats by container.serverStats.state.collectAsStateWithLifecycle()
+    val delivered = serverStats.lastDelivered[service]
     val logEntries by container.log.entries.collectAsStateWithLifecycle()
     val account = state.accounts[service] ?: AccountUiState.SignedOut
     val stored = viewModel.settings.storedAccount(service)
@@ -187,6 +189,13 @@ fun ServiceDetailScreen(
                     DetailRow(
                         label = stringResource(R.string.service_detail_label_quality),
                         value = signedDetails.qualitySummary?.takeIf { it.isNotBlank() } ?: DASH,
+                    )
+                    QtideDivider()
+                    DetailRow(
+                        label = stringResource(R.string.service_detail_label_last_delivered),
+                        value = delivered?.let { d ->
+                            d.label().takeIf { it.isNotBlank() }?.let { "${it} · ${relativeTimeLabel(d.at, now)}" }
+                        } ?: DASH,
                     )
                     QtideDivider()
                     DetailRow(

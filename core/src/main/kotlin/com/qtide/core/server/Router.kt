@@ -35,6 +35,8 @@ class Router(
     private val fillLogger: ((String) -> Unit)? = null,
     /** Live app language ("en"/"tr") for the root add-on links page. */
     private val language: () -> String = { "en" },
+    /** Session stats: the real delivered stream of every `/stream` is recorded here. */
+    stats: ServerStats? = null,
     handlers: Handlers? = null,
 ) {
     private val prefix = "/$pathKey/"
@@ -52,6 +54,7 @@ class Router(
         version = version,
         explicitPolicy = explicitPolicy ?: { ExplicitPolicy.DEFAULT },
         fillLogger = fillLogger,
+        stats = stats,
     )
 
     fun handle(req: HttpRequest): HttpResponse {

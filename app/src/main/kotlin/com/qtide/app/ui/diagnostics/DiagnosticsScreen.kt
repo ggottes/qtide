@@ -75,6 +75,7 @@ import com.qtide.app.ui.components.rememberNow
 import com.qtide.app.ui.components.serverTone
 import com.qtide.app.ui.components.statusColors
 import com.qtide.app.util.SupportReport
+import com.qtide.app.util.SystemDiagnostics
 import com.qtide.app.util.TextShare
 import com.qtide.core.model.Service
 import com.qtide.core.util.QtideVersion
@@ -756,7 +757,11 @@ fun DiagnosticsScreen(
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var statsOpen by rememberSaveable { mutableStateOf(false) }
+    var systemOpen by rememberSaveable { mutableStateOf(false) }
     var pendingReport by rememberSaveable { mutableStateOf("") }
+    // Background diagnostics (battery exemption, notifications, memory, exit reasons); refresh
+    // whenever the server state changes or a test run finishes.
+    val systemLines = remember(state, results.size) { SystemDiagnostics.lines(context) }
 
     val base = "http://127.0.0.1:$port/$pathKey"
     val stateText = stateLabel(state)
@@ -772,6 +777,7 @@ fun DiagnosticsScreen(
         results = results.toList(),
         problems = logEntries.filter { it.level == LogLevel.WARN || it.level == LogLevel.ERROR }.takeLast(10),
         recentErrorsHeader = reportRecentErrors,
+        systemLines = systemLines,
     )
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -865,6 +871,21 @@ fun DiagnosticsScreen(
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
             )
             QtideDivider(modifier = Modifier.padding(top = 12.dp))
+
+            // --- System / background: battery exemption, memory, last process exits ---------
+            ExpandableRow(
+                title = stringResource(R.string.diagnostics_system_section),
+                expanded = systemOpen,
+                onToggle = { systemOpen = !systemOpen },
+            ) {
+                Text(
+                    text = systemLines.joinToString("\n"),
+                    style = monospaceStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                )
+            }
+            QtideDivider()
 
             // --- Tests: one block per source, Run all in the header -----------------------
             SectionHeader(
