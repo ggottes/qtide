@@ -34,6 +34,7 @@
     <string name="connections_target_section">Hedef uygulamalar</string>
     <string name="connections_targets_change">Değiştir</string>
     <string name="connections_targets_empty">Seçili hedef uygulama yok. Linkleri görmek için kullandığın uygulamaları seç.</string>
+    <string name="connections_services_empty">Henüz giriş yapılmış servis yok. Servisler sekmesinden giriş yap.</string>
     <string name="connections_open_failed">Uygulama açılamadı.</string>
     <string name="connections_link_copied">%1$s linki kopyalandı</string>
     <string name="connections_share_code_copied">%1$s paylaşım kodu kopyalandı</string>
@@ -80,8 +81,6 @@
     <string name="home_run_all_tests">Tüm testleri çalıştır</string>
     <string name="home_services_section">Servisler</string>
     <string name="home_support_title">Qtide\'ı destekle</string>
-    <string name="home_support_sub">Bağış yaparak geliştirmeye destek ol</string>
-    <string name="home_support_cta">Bağış yap</string>
     <string name="home_discord_join">Discord\'a katıl</string>
     <string name="home_update_available_title">%1$s güncellemesi var</string>
     <string name="home_update_downloading_title">%1$s güncellemesi indiriliyor</string>

@@ -93,11 +93,11 @@ import com.qtide.core.util.LocalHosts
 /**
  * The Add-ons root tab (Mockup 1, phone 4) shown per target app: the selected apps at the top
  * with an app selector and an open button for the chosen app, then one collapsible row per
- * service (Deezer, Tidal, Qobuz, ...; closed by default) with the link boxes for the chosen
- * app only (leading app tile, whole box copies); BitChord adds a collapsed "BitChord share
- * code" strip inside its box. A service that is not signed in shows a short note and a "Sign
- * in" action. While the server is stopped the link boxes are replaced by a plain "Server is
- * stopped" info row. The guide row stays at the bottom.
+ * signed-in service (Deezer, Tidal, Qobuz, ...; closed by default) with the link boxes for
+ * the chosen app only (leading app tile, whole box copies); BitChord adds a collapsed
+ * "BitChord share code" strip inside its box. Signed-out services are not listed here. While
+ * the server is stopped the link boxes are replaced by a plain "Server is stopped" info row.
+ * The guide row stays at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -132,6 +132,12 @@ fun ConnectionsScreen(
     // The chosen app; falls back to the first selected one when the choice was deselected.
     val activeTarget = selectedTargets.firstOrNull { it.name == chosenApp } ?: selectedTargets.firstOrNull()
     val activeTargets = remember(activeTarget) { listOfNotNull(activeTarget) }
+    val connectedServices = remember(state.accounts) {
+        ServiceUiOrder.filter { service ->
+            val account = state.accounts[service]
+            account is AccountUiState.SignedIn || account is AccountUiState.Checking
+        }
+    }
     val openFailedMsg = stringResource(R.string.connections_open_failed)
 
     LifecycleResumeEffect(Unit) {
@@ -223,7 +229,30 @@ fun ConnectionsScreen(
                 QtideDivider(modifier = Modifier.padding(top = 14.dp))
             }
 
-            ServiceUiOrder.forEachIndexed { index, service ->
+            if (connectedServices.isEmpty()) {
+                StaggeredAppear(index = 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.connections_services_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextActionButton(
+                            text = stringResource(R.string.tab_services),
+                            onClick = { onSelectTab(RootTab.SERVICES) },
+                        )
+                    }
+                }
+            }
+
+            connectedServices.forEachIndexed { index, service ->
                 val slug = service.slug
                 StaggeredAppear(index = index + 1) {
                     if (index > 0) {
@@ -261,7 +290,7 @@ fun ConnectionsScreen(
                 }
             }
 
-            StaggeredAppear(index = ServiceUiOrder.size + 1) {
+            StaggeredAppear(index = connectedServices.size + 1) {
                 QtideDivider(modifier = Modifier.padding(top = 14.dp))
                 ExpandableRow(
                     title = stringResource(R.string.connections_guide_title),

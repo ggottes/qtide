@@ -1,6 +1,7 @@
 package com.qtide.app.ui.home
 
 import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -109,10 +111,11 @@ import com.qtide.core.util.LocalHosts
 private const val DASH = "\u2014"
 
 /**
- * The Home root tab (Mockup 1, phones 1-2): one server hero card with status pill, copyable
- * IP chip, target logos, three live stats and a fixed Start/Stop + Run-all-tests action row;
- * below it the connected services as flat rows and the Support Qtide card. Signed-out,
- * needs-reauth and error services are not listed here (they live in the Services tab).
+ * The Home root tab (Mockup 1, phones 1-2): the Discord and Support Qtide badges side by
+ * side at the top, then one server hero card with status pill, copyable IP chip, target
+ * logos, three live stats and a fixed Start/Stop + Run-all-tests action row; below it the
+ * connected services as flat rows. Signed-out, needs-reauth and error services are not
+ * listed here (they live in the Services tab).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -220,10 +223,30 @@ fun HomeScreen(
                 .consumeWindowInsets(padding),
         ) {
             StaggeredAppear(index = 0) {
-                DiscordBadge(
-                    onClick = { openDiscord() },
-                    modifier = Modifier.padding(bottom = 10.dp),
-                )
+                val scheme = MaterialTheme.colorScheme
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    HomeBadge(
+                        iconRes = R.drawable.ic_brand_discord,
+                        label = stringResource(R.string.home_discord_join),
+                        container = scheme.primaryContainer,
+                        content = scheme.onPrimaryContainer,
+                        onClick = { openDiscord() },
+                        modifier = Modifier.weight(1f),
+                    )
+                    HomeBadge(
+                        iconRes = R.drawable.ic_symbol_favorite,
+                        label = stringResource(R.string.home_support_title),
+                        container = scheme.tertiaryContainer,
+                        content = scheme.onTertiaryContainer,
+                        onClick = onOpenDonate,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             if (updateCard != null) {
@@ -287,88 +310,68 @@ fun HomeScreen(
                 }
             }
 
-            StaggeredAppear(index = 2) {
-                SupportCard(
-                    onClick = onOpenDonate,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-
             Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 /**
- * Material 3 Expressive Discord badge at the very top of Home: a tonal pill with the Discord
- * mark, "Join Discord" and an open-in-new glyph. It dips slightly while pressed and opens
- * the community invite.
+ * Material 3 Expressive tonal badge used by the Home top pair (Join Discord, Support Qtide):
+ * a pill with a glyph and one short label. It dips slightly while pressed.
  */
 @Composable
-private fun DiscordBadge(
+private fun HomeBadge(
+    @DrawableRes iconRes: Int,
+    label: String,
+    container: Color,
+    content: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(50)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.97f else 1f,
         animationSpec = tween(150),
-        label = "discordBadgeScale",
+        label = "homeBadgeScale",
     )
     Row(
         modifier = modifier
-            .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
-            .background(scheme.primaryContainer)
+            .background(container)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .background(scheme.onPrimaryContainer.copy(alpha = 0.12f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_brand_discord),
-                contentDescription = null,
-                tint = scheme.onPrimaryContainer,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(10.dp))
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(7.dp))
         Text(
-            text = stringResource(R.string.home_discord_join),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
+            text = label,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                lineHeight = 20.sp,
+                lineHeight = 18.sp,
             ),
-            color = scheme.onPrimaryContainer,
+            color = content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            painter = painterResource(R.drawable.ic_symbol_open_in_new),
-            contentDescription = null,
-            tint = scheme.onPrimaryContainer,
-            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -772,97 +775,6 @@ private fun HomeUpdateCardView(
                     onClick = onOpenSettings,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SupportCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.985f else 1f,
-        animationSpec = tween(150),
-        label = "supportCardScale",
-    )
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(RoundedCornerShape(24.dp))
-            .background(scheme.tertiaryContainer)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(start = 16.dp, top = 14.dp, end = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .background(scheme.onTertiaryContainer.copy(alpha = 0.12f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_symbol_favorite),
-                contentDescription = null,
-                tint = scheme.onTertiaryContainer,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.home_support_title),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 15.5.sp,
-                    fontWeight = FontWeight(650),
-                    lineHeight = 19.5.sp,
-                ),
-                color = scheme.onTertiaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = stringResource(R.string.home_support_sub),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
-                ),
-                color = scheme.onTertiaryContainer.copy(alpha = 0.85f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .height(40.dp)
-                .clip(CircleShape)
-                .background(scheme.onTertiaryContainer)
-                .padding(horizontal = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.home_support_cta),
-                fontSize = 13.sp,
-                fontWeight = FontWeight(650),
-                lineHeight = 16.sp,
-                color = scheme.tertiaryContainer,
-                maxLines = 1,
-            )
         }
     }
 }

@@ -34,6 +34,7 @@
     <string name="connections_target_section">Target apps</string>
     <string name="connections_targets_change">Change</string>
     <string name="connections_targets_empty">No target apps selected. Choose the apps you use to see their links.</string>
+    <string name="connections_services_empty">No signed-in services yet. Sign in from the Services tab.</string>
     <string name="connections_open_failed">Could not open the app.</string>
     <string name="connections_link_copied">%1$s link copied</string>
     <string name="connections_share_code_copied">%1$s share code copied</string>
@@ -80,8 +81,6 @@
     <string name="home_run_all_tests">Run all tests</string>
     <string name="home_services_section">Services</string>
     <string name="home_support_title">Support Qtide</string>
-    <string name="home_support_sub">Support development with a donation</string>
-    <string name="home_support_cta">Donate</string>
     <string name="home_discord_join">Join Discord</string>
     <string name="home_update_available_title">Update %1$s available</string>
     <string name="home_update_downloading_title">Downloading update %1$s</string>

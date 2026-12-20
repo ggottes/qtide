@@ -3,6 +3,19 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.5.2 - 20.12.2026
+
+Version `1.5.2` / `versionCode 22` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Add-ons lists only signed-in services:** signed-out services no longer show up on the
+  Add-ons tab; when none are signed in, a short note links to the Services tab.
+- **Home top badges:** Join Discord and Support Qtide sit side by side at the very top of
+  Home as compact Material 3 Expressive pills; the Support pill shows only "Support Qtide"
+  (the bottom support card is gone).
+- **Discord icon fix:** the mark's arc flags are spaced out so Android's path parser draws
+  the Clyde properly instead of a garbled shape.
+
 ## 1.5.1 - 20.12.2026
 
 Version `1.5.1` / `versionCode 21` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
