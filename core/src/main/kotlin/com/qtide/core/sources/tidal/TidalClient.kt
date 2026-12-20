@@ -291,7 +291,7 @@ class TidalClient(
                 rememberNoAtmos(trackId)
             }
             if (lastRefusal.isNotBlank()) lastRefusalText = lastRefusal
-            if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tidal manifest ${outcome.reason}"
+            if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tydal manifest ${outcome.reason}"
         }
 
         // 2) Standard playback ladder (Hi-Res → CD → AAC), codec-aware.
@@ -333,7 +333,7 @@ class TidalClient(
                 flacFound = hiresFound
             } else {
                 if (lastRefusal.isNotBlank()) lastRefusalText = lastRefusal
-                if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tidal manifest ${outcome.reason}"
+                if (outcome.attrs == null && outcome.reason.isNotBlank()) lastReasonText = "Tydal manifest ${outcome.reason}"
             }
         }
 
@@ -349,9 +349,9 @@ class TidalClient(
             }
             if (lastStatus == 404) return null
             lastReason = when {
-                lastRefusal.isNotBlank() -> "Tidal stream refused: $lastRefusal"
+                lastRefusal.isNotBlank() -> "Tydal stream refused: $lastRefusal"
                 lastReason.isNotBlank() -> lastReason
-                else -> "Tidal refused every quality step"
+                else -> "Tydal refused every quality step"
             }
             throw ServiceException("stream_unavailable", 404)
         }
@@ -1059,11 +1059,11 @@ class TidalClient(
             return null
         }
         val xml = decodeDashManifest(attrs.uri) ?: run {
-            lastRefusal = "Tidal manifest unreadable"
+            lastRefusal = "Tydal manifest unreadable"
             return null
         }
         val analysis = TidalDash.analyze(xml) ?: run {
-            lastRefusal = "Tidal manifest invalid"
+            lastRefusal = "Tydal manifest invalid"
             return null
         }
         if (analysis.protected) {
@@ -1103,11 +1103,11 @@ class TidalClient(
             return null
         }
         val xml = decodeDashManifest(attrs.uri) ?: run {
-            lastRefusal = "Tidal manifest unreadable"
+            lastRefusal = "Tydal manifest unreadable"
             return null
         }
         val analysis = TidalDash.analyze(xml) ?: run {
-            lastRefusal = "Tidal manifest invalid"
+            lastRefusal = "Tydal manifest invalid"
             return null
         }
         if (analysis.protected) {

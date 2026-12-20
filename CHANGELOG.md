@@ -3,6 +3,18 @@
 All notable changes are listed in this file. The version number is kept in sync between
 `app/build.gradle.kts` (`versionName`) and `core/.../util/Version.kt` (`QtideVersion.MANIFEST`).
 
+## 1.5.0 - 20.12.2026
+
+Version `1.5.0` / `versionCode 20` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,
+`HttpClient.USER_AGENT`).
+
+- **Qtide's own service names and icons:** the app UI, help, README and website now show the
+  music services as **Deeza**, **Kobuz**, **Tydal**, **Appel Music** and **Amazin Music**
+  (Appel ID, Appel devices, ...). Module manifests use `Qtide Deeza` ... `Qtide Amazin Music`,
+  and every Mochy module icon and banner is an original letter tile published from the Qtide
+  Pages site. Link slugs (`/deezer`, `/qobuz`, ...), manifest ids (`qtide-deezer`, ...) and the
+  real sign-in hosts are unchanged, so existing Mochy, BitChord and LastWave links keep working.
+
 ## 1.4.9 - 20.12.2026
 
 Version `1.4.9` / `versionCode 19` (`app/build.gradle.kts`, `QtideVersion.MANIFEST`,

@@ -27,7 +27,7 @@ class QobuzAuthTest {
         assertEquals("Studio", info.plan)
         assertEquals("TR", info.country)
         assertNull(info.qualitySummary)
-        assertEquals("Qtide Qobuz · Ada · Studio · TR", info.labelFor(Service.QOBUZ))
+        assertEquals("Qtide Kobuz · Ada · Studio · TR", info.labelFor(Service.QOBUZ))
         val request = http.requests.single()
         assertEquals("https://www.qobuz.com/api.json/0.2/user/get?app_id=798273057", request.url)
         assertEquals("798273057", request.headers["X-App-Id"])

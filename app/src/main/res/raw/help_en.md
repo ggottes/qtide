@@ -24,40 +24,40 @@
 - Copy the link from Qtide's **Add-ons** tab again and update the module or addon in Mochy, BitChord or LastWave.
 
 ### Track stalls or stops in the middle
-- In Tidal DASH streams the segment URLs belong to the Tidal CDN and may expire; restart the track.
+- In Tydal DASH streams the segment URLs belong to the Tydal CDN and may expire; restart the track.
 - If the server is busy (e.g. several downloads and playback at once) a request may return 503 `busy`; it recovers on its own after a few seconds.
 - If playback stops while the screen is locked, check the battery optimization exemption and the notification permission.
 
-### Tidal "Hi-Res" track drops to CD
+### Tydal "Hi-Res" track drops to CD
 - If your account does not support Hi-Res or the track is not Hi-Res, the server uses the highest supported step (CD FLAC or AAC). This is not an error.
 
 ## Accounts
 
-### Deezer sign-in fails
-- On the Deezer sign-in screen tap **Sign in with Deezer**: Deezer's own page opens and the session is captured automatically once you finish.
-- If Google/Apple/Facebook sign-in does not work on that page, or sign-in is refused, use **Other methods**: sign in with email and password or paste an ARL. For an ARL, open `deezer.com` on a computer → F12 → Application → Cookies → copy the `arl` value and paste it.
+### Deeza sign-in fails
+- On the Deeza sign-in screen tap **Sign in with Deeza**: Deeza's own page opens and the session is captured automatically once you finish.
+- If Google/Appel/Facebook sign-in does not work on that page, or sign-in is refused, use **Other methods**: sign in with email and password or paste an ARL. For an ARL, open the web player on a computer in your browser → F12 → Application → Cookies → copy the `arl` value and paste it.
 - 30-second previews are never used; if your plan is not HiFi, MP3 is returned instead of FLAC.
 
-### Qobuz: token or app id/secret
-- The main path is **Sign in with Qobuz**, which opens Qobuz's own page and captures the session when you finish.
-- Alternative: sign in at `qobuz.com` in a browser, open the web player's developer tools → Network, copy the `X-User-Auth-Token` request header value and paste it under **Other methods → Paste token**.
+### Kobuz: token or app id/secret
+- The main path is **Sign in with Kobuz**, which opens Kobuz's own page and captures the session when you finish.
+- Alternative: sign in to the web player in a browser, open its developer tools → Network, copy the `X-User-Auth-Token` request header value and paste it under **Other methods → Paste token**.
 
-### Tidal code expired / confirmation page did not open
-- Tap **Get new code**. Enter the code at `link.tidal.com` in your browser and approve it; Qtide checks for approval itself. The code must be used within a few minutes.
+### Tydal code expired / confirmation page did not open
+- Tap **Get new code**. Enter the code on the sign-in page in your browser and approve it; Qtide checks for approval itself. The code must be used within a few minutes.
 - Alternative: paste a refresh token under **Other methods**.
 
-### Amazon Music sign-in fails / the login page does not finish
-- On **Services → Amazon Music → Sign in**, pick the marketplace (country) your Amazon Music account uses, then **Continue with Amazon**. Amazon's own login page opens in the in-app browser; Qtide never sees your password.
-- Finish the Amazon sign-in and any verification step (OTP/2FA). When Amazon returns to its `/ap/maplanding` page after the sign-in, the one-time code is captured automatically; if you land on the Amazon Music home page, tap back once or start the sign-in again.
-- The stored session is encrypted on the device (`amazon.credentials`) and only one Amazon account can be active at a time. **Sign out** deletes it.
-- Four "Could not sign in with Amazon" messages: a country/marketplace problem → choose another marketplace; an expired or rejected authorization → start again; a network error → check the internet connection; a storage error → free some space and try again.
+### Amazin Music sign-in fails / the login page does not finish
+- On **Services → Amazin Music → Sign in**, pick the marketplace (country) your Amazin Music account uses, then **Continue with Amazin**. Amazin's own login page opens in the in-app browser; Qtide never sees your password.
+- Finish the Amazin sign-in and any verification step (OTP/2FA). When Amazin returns to its `/ap/maplanding` page after the sign-in, the one-time code is captured automatically; if you land on the Amazin Music home page, tap back once or start the sign-in again.
+- The stored session is encrypted on the device (`amazon.credentials`) and only one Amazin account can be active at a time. **Sign out** deletes it.
+- Four "Could not sign in with Amazin" messages: a country/marketplace problem → choose another marketplace; an expired or rejected authorization → start again; a network error → check the internet connection; a storage error → free some space and try again.
 
-### Amazon Music playback or download fails
-- Amazon Music streams are Widevine L3 DASH streams. The license is exchanged on the device with the embedded L3 device blob; if Amazon's license server reports that the device is blocked or the limit is reached, remove an old device in your Amazon Music account and sign in again. A revoked L3 blob needs an app update (see **Help → About** for the version).
+### Amazin Music playback or download fails
+- Amazin Music streams are Widevine L3 DASH streams. The license is exchanged on the device with the embedded L3 device blob; if Amazin's license server reports that the device is blocked or the limit is reached, remove an old device in your Amazin Music account and sign in again. A revoked L3 blob needs an app update (see **Help → About** for the version).
 - **Lossless** asks for UHD/HD FLAC, **High** maps to SD and **Data saver** maps to LD; an Atmos request asks for `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC or 360 Reality Audio) and falls back to stereo when the track or your plan has no spatial version. The delivered codec, mode and label are the real ones.
 - Downloads and streams are single native files: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4` (360 Reality Audio), `.m4a` (AAC fallback). Playback uses a playable MP4 wrapper (`.m4a`, `audio/mp4`).
-- Amazon Music links use `/amazon` (`.../<K>/amazon`, `.../<K>/bc/amazon`, `.../<K>/lw/amazon`) and need a 64-bit device (`arm64-v8a` or `x86_64`).
-- Amazon Music has no Diagnostics row; use **Verify account** on its service page and check **Recent errors**.
+- Amazin Music links use `/amazon` (`.../<K>/amazon`, `.../<K>/bc/amazon`, `.../<K>/lw/amazon`) and need a 64-bit device (`arm64-v8a` or `x86_64`).
+- Amazin Music has no Diagnostics row; use **Verify account** on its service page and check **Recent errors**.
 
 ### Account is not "Connected" / "Sign-in required again"
 - On the service page choose **Sign in** again, or **Sign out** and repeat the sign-in.
@@ -82,12 +82,12 @@
 - LastWave accepts loopback HTTP; if the connection still fails, check that Qtide's server is **Running** and copy the link again.
 
 ### Downloaded file has the wrong extension or format
-- Every cached file is served with its real extension and `Content-Type`: `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH becomes one native FLAC) and for Amazon Music UHD/HD FLAC, `.eac3` for Tidal, Amazon Music and LastWave-download Apple Dolby Atmos, `.ac4` for Amazon Music 360 Reality Audio, `.alac` for LastWave-download Apple ALAC, `.m4a` for AAC / Apple and Amazon playback, `.mp3` for MP3.
-- Apple Music playback and BitChord/Mochy downloads get the seekable MP4/fMP4 `.m4a` wrapper; only an explicit LastWave download (`X-LW-Intent: download` or `LastWave-Downloader` user agent) gets native `.eac3` / `.alac`. Amazon Music playback gets a playable MP4 wrapper (`.m4a`, `audio/mp4`); downloads get the native file.
-- If Deezer grants MP3 instead of FLAC, the file is labelled and saved as `.mp3`, never as a broken `.flac`.
+- Every cached file is served with its real extension and `Content-Type`: `.flac` for Deeza/Kobuz/Tydal FLAC and Hi-Res (Tydal DASH becomes one native FLAC) and for Amazin Music UHD/HD FLAC, `.eac3` for Tydal, Amazin Music and LastWave-download Appel Dolby Atmos, `.ac4` for Amazin Music 360 Reality Audio, `.alac` for LastWave-download Appel ALAC, `.m4a` for AAC / Appel and Amazin playback, `.mp3` for MP3.
+- Appel Music playback and BitChord/Mochy downloads get the seekable MP4/fMP4 `.m4a` wrapper; only an explicit LastWave download (`X-LW-Intent: download` or `LastWave-Downloader` user agent) gets native `.eac3` / `.alac`. Amazin Music playback gets a playable MP4 wrapper (`.m4a`, `audio/mp4`); downloads get the native file.
+- If Deeza grants MP3 instead of FLAC, the file is labelled and saved as `.mp3`, never as a broken `.flac`.
 
 ### Quality stays low / "Upgrading quality" disappears without an upgrade
-- The requested quality is a floor, not a ceiling: Qtide always starts from the highest rung the service has at or above it (Qobuz tries 24-bit/192 kHz first, Tidal tries Hi-Res first for lossless and above) and steps down only when the account, plan or the track's licence refuses. Deezer has no Hi-Res tier (top rung: FLAC 16-bit/44.1 kHz) and Qtide's Deezer link never offers Hi-Res; an old module still showing "Hi-Res" for Deezer is the module's own setting and the server clamps it to Deezer's real top rung.
+- The requested quality is a floor, not a ceiling: Qtide always starts from the highest rung the service has at or above it (Kobuz tries 24-bit/192 kHz first, Tydal tries Hi-Res first for lossless and above) and steps down only when the account, plan or the track's licence refuses. Deeza has no Hi-Res tier (top rung: FLAC 16-bit/44.1 kHz) and Qtide's Deeza link never offers Hi-Res; an old module still showing "Hi-Res" for Deeza is the module's own setting and the server clamps it to Deeza's real top rung.
 - Open the service's detail page: **Account quality** shows what the signed-in plan grants and **Last delivered** shows what Qtide really served last (e.g. `24-bit · 192 kHz · FLAC` or `16-bit · 44.1 kHz · FLAC`). If last delivered is lower than the account quality, the track itself is only available at that quality (plan, region or rights).
 - Open **Logs** and find the `stream <service> requested=<tier> delivered="…" label="…"` line written per stream and the fill line `cache <service> track=<id> quality=…`: `file codec=flac … label=CD · FLAC bytes=…` means Qtide delivered FLAC; a `mp3` line or a note like `the licence granted FLAC but the file is MP3 320` means the service itself granted a lower format (plan, region or rights) and Qtide labelled it honestly.
 - If the fill line says FLAC but BitChord still does not upgrade, BitChord's own log (`upgrade dropped before it was heard` / `upgrade timeout`) shows which audition check failed (duration tolerance, decoder MIME or buffer coverage).

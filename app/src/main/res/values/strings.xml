@@ -136,7 +136,7 @@
     <string name="service_detail_label_last_check">Last check</string>
     <string name="service_detail_label_last_delivered">Last delivered</string>
     <string name="service_detail_quality_title">How is quality selected?</string>
-    <string name="service_detail_quality_note">Account quality is the best stream your plan allows. The app that requests a track (the quality chip in Mochy, the addon option in BitChord, the tier in LastWave) only sets the floor: the server always plays the highest step the account and the track allow, and never offers a tier a service does not have (for example Deezer has no Hi-Res). Last delivered is the real stream sent most recently. There is no separate quality setting in the app.</string>
+    <string name="service_detail_quality_note">Account quality is the best stream your plan allows. The app that requests a track (the quality chip in Mochy, the addon option in BitChord, the tier in LastWave) only sets the floor: the server always plays the highest step the account and the track allow, and never offers a tier a service does not have (for example Deeza has no Hi-Res). Last delivered is the real stream sent most recently. There is no separate quality setting in the app.</string>
     <string name="service_detail_activity">Recent activity</string>
     <string name="service_detail_no_activity">No requests yet.</string>
     <string name="service_detail_diagnostics_open">Run diagnostics for %1$s</string>
@@ -150,7 +150,7 @@
     <string name="onboarding_step_language_title">Language</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_welcome_title">Your accounts, your phone</string>
-    <string name="onboarding_welcome_body">Qtide keeps your Deezer, Qobuz, Tidal and Apple Music accounts on this phone and serves them to Mochy, BitChord and LastWave through a local server.</string>
+    <string name="onboarding_welcome_body">Qtide keeps your Deeza, Kobuz, Tydal and Appel Music accounts on this phone and serves them to Mochy, BitChord and LastWave through a local server.</string>
     <string name="onboarding_welcome_point_control">Accounts and sessions stay here</string>
     <string name="onboarding_welcome_point_apps">Works with your selected apps</string>
     <string name="onboarding_welcome_point_local">Only listens on 127.0.0.1:8765</string>
@@ -216,11 +216,11 @@
     <string name="onboarding_finish_anyway">Finish anyway</string>
     <string name="onboarding_finish_setup_note">After finishing, you can copy the link from the Add-ons tab and add it to your app.</string>
     <string name="onboarding_next">Next</string>
-    <string name="service_short_deezer">Deezer</string>
-    <string name="service_short_qobuz">Qobuz</string>
-    <string name="service_short_tidal">Tidal</string>
-    <string name="service_short_apple">Apple Music</string>
-    <string name="service_short_amazon">Amazon Music</string>
+    <string name="service_short_deezer">Deeza</string>
+    <string name="service_short_qobuz">Kobuz</string>
+    <string name="service_short_tidal">Tydal</string>
+    <string name="service_short_apple">Appel Music</string>
+    <string name="service_short_amazon">Amazin Music</string>
     <string name="signin_skip_for_now">Skip for now</string>
     <string name="signin_eyebrow">Sign-in %1$d/%2$d · %3$s</string>
 
@@ -239,7 +239,7 @@
     <string name="settings_cache_clear_confirm">Delete all cached audio files?</string>
     <string name="settings_privacy_open">Privacy note</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">Account sessions are stored on this device only; Deezer, Qobuz and Tidal keys are stored encrypted. Keys are never sent to Qtide servers; they only go to the relevant music service\'s API and to the 127.0.0.1 server on this phone. Logs and diagnostic reports mask secrets.</string>
+    <string name="settings_privacy_body">Account sessions are stored on this device only; Deeza, Kobuz and Tydal keys are stored encrypted. Keys are never sent to Qtide servers; they only go to the relevant music service\'s API and to the 127.0.0.1 server on this phone. Logs and diagnostic reports mask secrets.</string>
     <string name="settings_server_section">Server</string>
     <string name="settings_autostart">Start when the app opens</string>
     <string name="settings_boot">Start on device boot (experimental)</string>
@@ -408,53 +408,53 @@
     <string name="signin_other_methods">Other methods</string>
     <string name="signin_error_detail">Stage: %1$s · code %2$s</string>
 
-    <!-- Qobuz sign-in -->
-    <string name="signin_qobuz_title">Qobuz sign-in</string>
-    <string name="signin_qobuz_head_title">Sign in with your Qobuz account</string>
-    <string name="signin_qobuz_head_subtitle">Sign-in happens on Qobuz\'s own page; Qtide never sees your password.</string>
-    <string name="signin_qobuz_web_title">Sign in with Qobuz</string>
-    <string name="signin_qobuz_web_note">Qobuz\'s own login page. The session is captured automatically once sign-in finishes.</string>
-    <string name="signin_qobuz_web_error">The Qobuz login page could not be opened. Check your connection and try again.</string>
-    <string name="signin_qobuz_web_url">qobuz.com</string>
-    <string name="signin_qobuz_web_host">Sign in to your Qobuz account</string>
-    <string name="signin_qobuz_web_body">Qobuz\'s page opens here; Qtide never sees your password.</string>
+    <!-- Kobuz sign-in -->
+    <string name="signin_qobuz_title">Kobuz sign-in</string>
+    <string name="signin_qobuz_head_title">Sign in with your Kobuz account</string>
+    <string name="signin_qobuz_head_subtitle">Sign-in happens on Kobuz\'s own page; Qtide never sees your password.</string>
+    <string name="signin_qobuz_web_title">Sign in with Kobuz</string>
+    <string name="signin_qobuz_web_note">Kobuz\'s own login page. The session is captured automatically once sign-in finishes.</string>
+    <string name="signin_qobuz_web_error">The Kobuz login page could not be opened. Check your connection and try again.</string>
+    <string name="signin_qobuz_web_url">Secure sign-in page</string>
+    <string name="signin_qobuz_web_host">Sign in to your Kobuz account</string>
+    <string name="signin_qobuz_web_body">Kobuz\'s page opens here; Qtide never sees your password.</string>
     <string name="signin_qobuz_token_section">Paste token</string>
-    <string name="signin_qobuz_token_hint">Sign in at qobuz.com in your browser; copy the token (X-User-Auth-Token) from the web player\'s network requests and paste it here.</string>
-    <string name="signin_qobuz_token_label">Qobuz user token</string>
+    <string name="signin_qobuz_token_hint">Sign in to the web player in your browser; copy the token (X-User-Auth-Token) from the web player\'s network requests and paste it here.</string>
+    <string name="signin_qobuz_token_label">Kobuz user token</string>
     <string name="signin_qobuz_token_placeholder">••••••••••••</string>
     <string name="signin_qobuz_save">Save</string>
     <string name="signin_qobuz_use_token">Paste token</string>
     <string name="signin_qobuz_app_pair_section">app id / secret (optional)</string>
-    <string name="signin_qobuz_app_pair_label">Qobuz app id:secret</string>
+    <string name="signin_qobuz_app_pair_label">Kobuz app id:secret</string>
     <string name="signin_qobuz_app_pair_hint">If left blank, the fixed app id and secret are used.</string>
-    <string name="signin_qobuz_working">Verifying Qobuz…</string>
+    <string name="signin_qobuz_working">Verifying Kobuz…</string>
     <string name="signin_qobuz_retry">Try again</string>
     <string name="signin_qobuz_privacy_note">The token works like a password; it is not shown on screen and is stored encrypted on this device only.</string>
-    <string name="signin_qobuz_error_rejected">Qobuz did not accept this token. Check the token and try again.</string>
-    <string name="signin_qobuz_error_network">Could not reach Qobuz. Check your internet connection and try again.</string>
+    <string name="signin_qobuz_error_rejected">Kobuz did not accept this token. Check the token and try again.</string>
+    <string name="signin_qobuz_error_network">Could not reach Kobuz. Check your internet connection and try again.</string>
     <string name="signin_qobuz_error_store">Could not save the session on this device. Try again.</string>
 
-    <!-- Deezer sign-in -->
-    <string name="signin_deezer_title">Deezer sign-in</string>
-    <string name="signin_deezer_head_title">Sign in with your Deezer account</string>
-    <string name="signin_deezer_head_subtitle">Sign-in happens on Deezer\'s own page; Qtide never sees your password.</string>
-    <string name="signin_deezer_web_title">Sign in with Deezer</string>
-    <string name="signin_deezer_web_hint">Deezer\'s own login page. Complete email/password, verification or two-step sign-in here; the session is verified automatically once captured.</string>
+    <!-- Deeza sign-in -->
+    <string name="signin_deezer_title">Deeza sign-in</string>
+    <string name="signin_deezer_head_title">Sign in with your Deeza account</string>
+    <string name="signin_deezer_head_subtitle">Sign-in happens on Deeza\'s own page; Qtide never sees your password.</string>
+    <string name="signin_deezer_web_title">Sign in with Deeza</string>
+    <string name="signin_deezer_web_hint">Deeza\'s own login page. Complete email/password, verification or two-step sign-in here; the session is verified automatically once captured.</string>
     <string name="signin_deezer_web_working">Sign-in captured, verifying</string>
-    <string name="signin_deezer_web_error">The Deezer login page could not be opened. Check your connection and try again.</string>
-    <string name="signin_deezer_web_url">deezer.com/login</string>
-    <string name="signin_deezer_web_host">Sign in to your Deezer account</string>
-    <string name="signin_deezer_web_body">Deezer\'s page opens here. If Google/Apple/Facebook sign-in does not work here, use the ARL method.</string>
+    <string name="signin_deezer_web_error">The Deeza login page could not be opened. Check your connection and try again.</string>
+    <string name="signin_deezer_web_url">Secure sign-in page</string>
+    <string name="signin_deezer_web_host">Sign in to your Deeza account</string>
+    <string name="signin_deezer_web_body">Deeza\'s page opens here. If Google/Appel/Facebook sign-in does not work here, use the ARL method.</string>
     <string name="signin_deezer_web_close">Close</string>
-    <string name="signin_deezer_web_unavailable">The Deezer login page cannot be opened on this device; you can sign in with an ARL under Other methods.</string>
+    <string name="signin_deezer_web_unavailable">The Deeza login page cannot be opened on this device; you can sign in with an ARL under Other methods.</string>
     <string name="signin_deezer_email_section">Sign in with email and password</string>
     <string name="signin_deezer_email_label">Email</string>
     <string name="signin_deezer_email_placeholder">account@example.com</string>
     <string name="signin_deezer_password_label">Password</string>
     <string name="signin_deezer_password_placeholder">••••••••••</string>
     <string name="signin_deezer_sign_in">Sign in</string>
-    <string name="signin_deezer_working">Verifying Deezer…</string>
-    <string name="signin_deezer_stage_auth_page">Opening Deezer session…</string>
+    <string name="signin_deezer_working">Verifying Deeza…</string>
+    <string name="signin_deezer_stage_auth_page">Opening Deeza session…</string>
     <string name="signin_deezer_stage_password_check">Checking email/password…</string>
     <string name="signin_deezer_stage_arl_fetch">Getting token…</string>
     <string name="signin_deezer_stage_short_auth_page">Login page</string>
@@ -465,93 +465,93 @@
     <string name="signin_deezer_show_password">Show password</string>
     <string name="signin_deezer_hide_password">Hide password</string>
     <string name="signin_deezer_arl_section">Sign in with ARL</string>
-    <string name="signin_deezer_arl_hint">On a computer, go to deezer.com → F12 → Application → Cookies → copy the arl value.</string>
+    <string name="signin_deezer_arl_hint">On a computer, open the web player in your browser → F12 → Application → Cookies → copy the arl value.</string>
     <string name="signin_deezer_arl_label">ARL value</string>
     <string name="signin_deezer_arl_placeholder">••••••••••</string>
     <string name="signin_deezer_arl_save">Save with ARL</string>
     <string name="signin_deezer_cancel">Cancel</string>
     <string name="signin_deezer_retry">Try again</string>
     <string name="signin_deezer_suggest_arl">Several attempts failed. Try signing in with an ARL.</string>
-    <string name="signin_deezer_plan_note">If your Deezer plan is not HiFi, the server falls back to MP3 quality. 30-second previews are never used.</string>
-    <string name="signin_deezer_privacy_note">Your password is never stored or logged anywhere. Only the Deezer session key (ARL) is stored encrypted on this device.</string>
+    <string name="signin_deezer_plan_note">If your Deeza plan is not HiFi, the server falls back to MP3 quality. 30-second previews are never used.</string>
+    <string name="signin_deezer_privacy_note">Your password is never stored or logged anywhere. Only the Deeza session key (ARL) is stored encrypted on this device.</string>
 
-    <!-- Tidal sign-in -->
-    <string name="signin_tidal_title">Tidal sign-in</string>
-    <string name="signin_tidal_head_title">Sign in with your Tidal account</string>
-    <string name="signin_tidal_head_subtitle">Approve the code at link.tidal.com; sign-in completes automatically after approval.</string>
-    <string name="signin_tidal_get_code">Get Tidal code</string>
+    <!-- Tydal sign-in -->
+    <string name="signin_tidal_title">Tydal sign-in</string>
+    <string name="signin_tidal_head_title">Sign in with your Tydal account</string>
+    <string name="signin_tidal_head_subtitle">Approve the code on the sign-in page; sign-in completes automatically after approval.</string>
+    <string name="signin_tidal_get_code">Get Tydal code</string>
     <string name="signin_tidal_new_code">Get new code</string>
-    <string name="signin_tidal_starting">Connecting to Tidal…</string>
+    <string name="signin_tidal_starting">Connecting to Tydal…</string>
     <string name="signin_tidal_code_instruction">Enter the code at %1$s</string>
-    <string name="signin_tidal_open">Open Tidal</string>
+    <string name="signin_tidal_open">Open Tydal</string>
     <string name="signin_tidal_waiting">Waiting for approval</string>
     <string name="signin_tidal_cancel">Cancel</string>
     <string name="signin_tidal_refresh_section">Paste refresh token</string>
-    <string name="signin_tidal_refresh_label">Tidal refresh token</string>
+    <string name="signin_tidal_refresh_label">Tydal refresh token</string>
     <string name="signin_tidal_refresh_placeholder">••••••••••</string>
     <string name="signin_tidal_save">Save</string>
     <string name="signin_tidal_privacy_note">The refresh token works like a password; it is not shown on screen and is stored encrypted on this device only.</string>
 
-    <!-- Apple Music sign-in -->
-    <string name="signin_apple_title">Apple Music sign-in</string>
-    <string name="signin_apple_head_title">Sign in with your Apple ID</string>
-    <string name="signin_apple_head_subtitle">Use your Apple ID e-mail and password. If two-factor authentication is on, Qtide asks for the 6-digit code next.</string>
-    <string name="signin_apple_email_label">Apple ID</string>
+    <!-- Appel Music sign-in -->
+    <string name="signin_apple_title">Appel Music sign-in</string>
+    <string name="signin_apple_head_title">Sign in with your Appel ID</string>
+    <string name="signin_apple_head_subtitle">Use your Appel ID e-mail and password. If two-factor authentication is on, Qtide asks for the 6-digit code next.</string>
+    <string name="signin_apple_email_label">Appel ID</string>
     <string name="signin_apple_email_placeholder">name@example.com</string>
     <string name="signin_apple_password_label">Password</string>
     <string name="signin_apple_password_placeholder">••••••••••</string>
     <string name="signin_apple_code_label">Verification code</string>
     <string name="signin_apple_code_placeholder">6 digits</string>
-    <string name="signin_apple_code_hint">Enter the 6-digit code shown on your trusted Apple device.</string>
+    <string name="signin_apple_code_hint">Enter the 6-digit code shown on your trusted Appel device.</string>
     <string name="signin_apple_sign_in">Sign in</string>
     <string name="signin_apple_verify">Verify code</string>
-    <string name="signin_apple_working">Signing in to Apple Music…</string>
+    <string name="signin_apple_working">Signing in to Appel Music…</string>
     <string name="signin_apple_verifying_code">Verifying the code…</string>
-    <string name="signin_apple_privacy_note">Your Apple ID password and verification code are never stored or logged. The session is kept in app-private storage on this device and used only to talk to Apple Music.</string>
-    <string name="signin_apple_error_credentials_required">Apple ID and password are required.</string>
-    <string name="signin_apple_error_rejected">Apple did not accept this Apple ID or password. Check both and try again.</string>
-    <string name="signin_apple_error_bad_code">Apple did not accept the verification code. Try again.</string>
+    <string name="signin_apple_privacy_note">Your Appel ID password and verification code are never stored or logged. The session is kept in app-private storage on this device and used only to talk to Appel Music.</string>
+    <string name="signin_apple_error_credentials_required">Appel ID and password are required.</string>
+    <string name="signin_apple_error_rejected">Appel did not accept this Appel ID or password. Check both and try again.</string>
+    <string name="signin_apple_error_bad_code">Appel did not accept the verification code. Try again.</string>
     <string name="signin_apple_error_code_invalid">Enter the 6-digit verification code.</string>
-    <string name="signin_apple_error_device_limit">This Apple ID already has too many devices signed in. Open Services &gt; Apple Music &gt; Apple devices to remove an old one, then try again.</string>
+    <string name="signin_apple_error_device_limit">This Appel ID already has too many devices signed in. Open Services &gt; Appel Music &gt; Appel devices to remove an old one, then try again.</string>
     <string name="signin_apple_error_store">Could not save the session on this device. Try again.</string>
-    <string name="signin_apple_error_network">Could not reach Apple. Check your internet connection and try again.</string>
+    <string name="signin_apple_error_network">Could not reach Appel. Check your internet connection and try again.</string>
 
-    <!-- Amazon Music sign-in -->
-    <string name="signin_amazon_title">Amazon Music sign-in</string>
-    <string name="signin_amazon_head_title">Sign in with your Amazon account</string>
-    <string name="signin_amazon_head_subtitle">Choose your Amazon Music marketplace, then sign in on Amazon\'s own page. Qtide never sees your password.</string>
+    <!-- Amazin Music sign-in -->
+    <string name="signin_amazon_title">Amazin Music sign-in</string>
+    <string name="signin_amazon_head_title">Sign in with your Amazin account</string>
+    <string name="signin_amazon_head_subtitle">Choose your Amazin Music marketplace, then sign in on Amazin\'s own page. Qtide never sees your password.</string>
     <string name="signin_amazon_country_label">Marketplace</string>
     <string name="signin_amazon_countries_loading">Loading marketplaces…</string>
     <string name="signin_amazon_country_picker_title">Choose your marketplace</string>
-    <string name="signin_amazon_country_picker_hint">Amazon Music\'s catalogue and subscription follow this country.</string>
-    <string name="signin_amazon_continue">Continue with Amazon</string>
-    <string name="signin_amazon_opening">Opening Amazon…</string>
-    <string name="signin_amazon_web_title">Sign in with Amazon Music</string>
-    <string name="signin_amazon_web_note">Amazon\'s own login page. Sign-in finishes automatically once Amazon redirects back.</string>
-    <string name="signin_amazon_web_url">amazon.com</string>
-    <string name="signin_amazon_web_host">Sign in to your Amazon account</string>
-    <string name="signin_amazon_web_body">Amazon\'s page opens here; Qtide never sees your password.</string>
-    <string name="signin_amazon_web_error">The Amazon login page could not be opened. Check your connection and try again.</string>
-    <string name="signin_amazon_working">Signing in to Amazon Music…</string>
+    <string name="signin_amazon_country_picker_hint">Amazin Music\'s catalogue and subscription follow this country.</string>
+    <string name="signin_amazon_continue">Continue with Amazin</string>
+    <string name="signin_amazon_opening">Opening Amazin…</string>
+    <string name="signin_amazon_web_title">Sign in with Amazin Music</string>
+    <string name="signin_amazon_web_note">Amazin\'s own login page. Sign-in finishes automatically once Amazin redirects back.</string>
+    <string name="signin_amazon_web_url">Secure sign-in page</string>
+    <string name="signin_amazon_web_host">Sign in to your Amazin account</string>
+    <string name="signin_amazon_web_body">Amazin\'s page opens here; Qtide never sees your password.</string>
+    <string name="signin_amazon_web_error">The Amazin login page could not be opened. Check your connection and try again.</string>
+    <string name="signin_amazon_working">Signing in to Amazin Music…</string>
     <string name="signin_amazon_retry">Try again</string>
-    <string name="signin_amazon_privacy_note">Your Amazon password is entered only on Amazon\'s own page and is never seen by Qtide. The session is stored encrypted on this device only and used only to talk to Amazon Music.</string>
+    <string name="signin_amazon_privacy_note">Your Amazin password is entered only on Amazin\'s own page and is never seen by Qtide. The session is stored encrypted on this device only and used only to talk to Amazin Music.</string>
     <string name="signin_amazon_error_countries">Could not load the marketplace list. Check your connection and try again.</string>
-    <string name="signin_amazon_error_start">Could not start Amazon sign-in. Check your connection and try again.</string>
-    <string name="signin_amazon_error_rejected">Amazon did not accept the sign-in. Try again.</string>
-    <string name="signin_amazon_error_device_limit">This Amazon account already has too many devices registered. Remove an old device from your Amazon Music account and try again.</string>
+    <string name="signin_amazon_error_start">Could not start Amazin sign-in. Check your connection and try again.</string>
+    <string name="signin_amazon_error_rejected">Amazin did not accept the sign-in. Try again.</string>
+    <string name="signin_amazon_error_device_limit">This Amazin account already has too many devices registered. Remove an old device from your Amazin Music account and try again.</string>
     <string name="signin_amazon_error_store">Could not save the session on this device. Try again.</string>
-    <string name="signin_amazon_error_network">Could not reach Amazon. Check your internet connection and try again.</string>
+    <string name="signin_amazon_error_network">Could not reach Amazin. Check your internet connection and try again.</string>
 
-    <!-- Apple Music device slots -->
-    <string name="apple_devices_row_title">Apple devices</string>
-    <string name="apple_devices_row_supporting">Manage devices linked to this Apple ID</string>
-    <string name="apple_devices_title">Apple devices</string>
+    <!-- Appel Music device slots -->
+    <string name="apple_devices_row_title">Appel devices</string>
+    <string name="apple_devices_row_supporting">Manage devices linked to this Appel ID</string>
+    <string name="apple_devices_title">Appel devices</string>
     <string name="apple_devices_usage">%1$d of %2$d device slots in use</string>
-    <string name="apple_devices_note">Apple allows up to %1$d devices for downloads and playback. Removing a device frees its slot for another device. This device cannot be removed here.</string>
-    <string name="apple_devices_limit_reached">Apple\'s device limit is reached. Remove a device you no longer use to free a slot for playback and downloads.</string>
+    <string name="apple_devices_note">Appel allows up to %1$d devices for downloads and playback. Removing a device frees its slot for another device. This device cannot be removed here.</string>
+    <string name="apple_devices_limit_reached">Appel\'s device limit is reached. Remove a device you no longer use to free a slot for playback and downloads.</string>
     <string name="apple_devices_section">Linked devices</string>
     <string name="apple_devices_refresh">Refresh</string>
-    <string name="apple_devices_empty">No devices are linked to this Apple ID yet. They appear here after the first playback or download.</string>
+    <string name="apple_devices_empty">No devices are linked to this Appel ID yet. They appear here after the first playback or download.</string>
     <string name="apple_devices_unknown">Unknown device</string>
     <string name="apple_devices_this_device">This device</string>
     <string name="apple_devices_locked_short">Locked</string>
@@ -560,64 +560,64 @@
     <string name="apple_devices_locked">Removal is temporarily locked</string>
     <string name="apple_devices_remove">Remove</string>
     <string name="apple_devices_confirm_title">Remove device?</string>
-    <string name="apple_devices_confirm_text">Remove &quot;%1$s&quot; from this Apple ID? This frees one device slot. You cannot undo this from Qtide.</string>
+    <string name="apple_devices_confirm_text">Remove &quot;%1$s&quot; from this Appel ID? This frees one device slot. You cannot undo this from Qtide.</string>
     <string name="apple_devices_confirm_action">Remove device</string>
-    <string name="apple_devices_removed">Device removed from this Apple ID.</string>
-    <string name="apple_devices_loading">Loading Apple devices</string>
+    <string name="apple_devices_removed">Device removed from this Appel ID.</string>
+    <string name="apple_devices_loading">Loading Appel devices</string>
     <string name="apple_devices_sign_in_again">Sign in again</string>
-    <string name="apple_devices_error_signed_out">Sign in to Apple Music to see the devices linked to your Apple ID.</string>
-    <string name="apple_devices_error_reauth">Apple requires a fresh sign-in to manage devices. Sign in again, then retry right away.</string>
-    <string name="apple_devices_error_network">Could not reach Apple. Check your internet connection and try again.</string>
-    <string name="apple_devices_error_generic">Apple did not return the device list. Try again.</string>
+    <string name="apple_devices_error_signed_out">Sign in to Appel Music to see the devices linked to your Appel ID.</string>
+    <string name="apple_devices_error_reauth">Appel requires a fresh sign-in to manage devices. Sign in again, then retry right away.</string>
+    <string name="apple_devices_error_network">Could not reach Appel. Check your internet connection and try again.</string>
+    <string name="apple_devices_error_generic">Appel did not return the device list. Try again.</string>
     <string name="apple_devices_error_locked">This device is in a removal cooldown and cannot be unbound yet. Pick another device.</string>
     <string name="apple_devices_error_current">This device cannot be removed from Qtide.</string>
-    <string name="apple_devices_error_remove_generic">Apple did not remove the device. Try again.</string>
+    <string name="apple_devices_error_remove_generic">Appel did not remove the device. Try again.</string>
 
-    <!-- Sign-in errors (Deezer) -->
+    <!-- Sign-in errors (Deeza) -->
     <string name="signin_deezer_error_credentials_required">Email and password are required.</string>
-    <string name="signin_deezer_error_unexpected">Deezer sign-in could not be completed.</string>
+    <string name="signin_deezer_error_unexpected">Deeza sign-in could not be completed.</string>
     <string name="signin_deezer_error_arl_blank">ARL field is empty.</string>
-    <string name="signin_deezer_error_web_arl_blank">Sign-in could not be retrieved. Try again on the Deezer page.</string>
+    <string name="signin_deezer_error_web_arl_blank">Sign-in could not be retrieved. Try again on the Deeza page.</string>
     <string name="signin_deezer_error_store">Could not save the session on this device. Try again.</string>
-    <string name="signin_deezer_error_network">Could not reach Deezer. Check your internet connection and try again.</string>
-    <string name="signin_deezer_error_rejected">Deezer did not accept this session. Check the ARL and try again.</string>
-    <string name="signin_deezer_error_timeout">Could not reach Deezer (timeout). Check your internet connection and try again.</string>
-    <string name="signin_deezer_error_timeout_stage">Could not reach Deezer (timeout, stage: %1$s). Check your internet connection and try again.</string>
-    <string name="signin_deezer_error_auth_page_http">Deezer login page did not respond (HTTP %1$s).</string>
-    <string name="signin_deezer_error_no_session_cookie">Deezer did not provide a session cookie. Try again.</string>
+    <string name="signin_deezer_error_network">Could not reach Deeza. Check your internet connection and try again.</string>
+    <string name="signin_deezer_error_rejected">Deeza did not accept this session. Check the ARL and try again.</string>
+    <string name="signin_deezer_error_timeout">Could not reach Deeza (timeout). Check your internet connection and try again.</string>
+    <string name="signin_deezer_error_timeout_stage">Could not reach Deeza (timeout, stage: %1$s). Check your internet connection and try again.</string>
+    <string name="signin_deezer_error_auth_page_http">Deeza login page did not respond (HTTP %1$s).</string>
+    <string name="signin_deezer_error_no_session_cookie">Deeza did not provide a session cookie. Try again.</string>
     <string name="signin_deezer_error_bad_credentials">Incorrect email or password.</string>
-    <string name="signin_deezer_error_password_http">Deezer refused the sign-in (HTTP %1$s).</string>
-    <string name="signin_deezer_error_response_unreadable">Could not read Deezer\'s sign-in response. Try again.</string>
-    <string name="signin_deezer_error_arl_http">Deezer token call did not respond (HTTP %1$s).</string>
-    <string name="signin_deezer_error_arl_not_returned">Deezer did not return a token. Try signing in from the Deezer page.</string>
-    <string name="signin_deezer_error_arl_not_returned_code">Deezer did not return a token (code %1$s). Try signing in from the Deezer page.</string>
-    <string name="signin_deezer_error_arl_missing">Deezer did not return an ARL. Try signing in from the Deezer page.</string>
-    <string name="signin_deezer_error_code_150">Deezer refused the sign-in (code 150).</string>
-    <string name="signin_deezer_error_captcha">Deezer asked for verification (captcha). Try signing in from the Deezer page or with an ARL.</string>
-    <string name="signin_deezer_error_refused_code">Deezer refused the sign-in (code %1$s).</string>
-    <string name="signin_deezer_error_password_refused">Deezer rejected the email or password.</string>
-    <string name="signin_deezer_error_redirect_unexpected">Deezer returned an unexpected redirect (HTTP %1$s).</string>
-    <string name="signin_deezer_error_too_many_redirects">Deezer redirected too many times. Try again.</string>
-    <string name="signin_deezer_error_unsafe_redirect">Deezer redirected to an unsafe address.</string>
-    <string name="signin_deezer_error_dns">Could not reach the Deezer sign-in server (connect.deezer.com). The network or a private DNS may be blocking it; try signing in from the Deezer page.</string>
-    <string name="signin_deezer_error_auth_timeout_stage">Deezer sign-in timed out (stage: %1$s). Try again.</string>
-    <string name="signin_deezer_error_tls">Could not establish a secure connection with Deezer sign-in (stage: %1$s). Try again.</string>
-    <string name="signin_deezer_error_connect">Could not connect to the Deezer sign-in server (stage: %1$s). Check your internet connection and try again.</string>
-    <string name="signin_deezer_error_network_stage">Could not reach Deezer (stage: %1$s). Check your internet connection and try again.</string>
-    <string name="signin_deezer_error_rate_limited">Deezer saw too many attempts. Try again in a few minutes.</string>
-    <string name="signin_deezer_error_bot_challenge">Deezer\'s sign-in page asked for verification (bot protection). Try signing in from the Deezer page.</string>
+    <string name="signin_deezer_error_password_http">Deeza refused the sign-in (HTTP %1$s).</string>
+    <string name="signin_deezer_error_response_unreadable">Could not read Deeza\'s sign-in response. Try again.</string>
+    <string name="signin_deezer_error_arl_http">Deeza token call did not respond (HTTP %1$s).</string>
+    <string name="signin_deezer_error_arl_not_returned">Deeza did not return a token. Try signing in from the Deeza page.</string>
+    <string name="signin_deezer_error_arl_not_returned_code">Deeza did not return a token (code %1$s). Try signing in from the Deeza page.</string>
+    <string name="signin_deezer_error_arl_missing">Deeza did not return an ARL. Try signing in from the Deeza page.</string>
+    <string name="signin_deezer_error_code_150">Deeza refused the sign-in (code 150).</string>
+    <string name="signin_deezer_error_captcha">Deeza asked for verification (captcha). Try signing in from the Deeza page or with an ARL.</string>
+    <string name="signin_deezer_error_refused_code">Deeza refused the sign-in (code %1$s).</string>
+    <string name="signin_deezer_error_password_refused">Deeza rejected the email or password.</string>
+    <string name="signin_deezer_error_redirect_unexpected">Deeza returned an unexpected redirect (HTTP %1$s).</string>
+    <string name="signin_deezer_error_too_many_redirects">Deeza redirected too many times. Try again.</string>
+    <string name="signin_deezer_error_unsafe_redirect">Deeza redirected to an unsafe address.</string>
+    <string name="signin_deezer_error_dns">Could not reach the Deeza sign-in server. The network or a private DNS may be blocking it; try signing in from the Deeza page.</string>
+    <string name="signin_deezer_error_auth_timeout_stage">Deeza sign-in timed out (stage: %1$s). Try again.</string>
+    <string name="signin_deezer_error_tls">Could not establish a secure connection with Deeza sign-in (stage: %1$s). Try again.</string>
+    <string name="signin_deezer_error_connect">Could not connect to the Deeza sign-in server (stage: %1$s). Check your internet connection and try again.</string>
+    <string name="signin_deezer_error_network_stage">Could not reach Deeza (stage: %1$s). Check your internet connection and try again.</string>
+    <string name="signin_deezer_error_rate_limited">Deeza saw too many attempts. Try again in a few minutes.</string>
+    <string name="signin_deezer_error_bot_challenge">Deeza\'s sign-in page asked for verification (bot protection). Try signing in from the Deeza page.</string>
 
-    <!-- Sign-in errors (Tidal) -->
+    <!-- Sign-in errors (Tydal) -->
     <string name="signin_tidal_error_token_blank">Refresh token field is empty.</string>
-    <string name="signin_tidal_error_recent_request">A Tidal code was requested just now. Try again in a few seconds.</string>
-    <string name="signin_tidal_error_code_failed">Could not get a code from Tidal. Try again.</string>
+    <string name="signin_tidal_error_recent_request">A Tydal code was requested just now. Try again in a few seconds.</string>
+    <string name="signin_tidal_error_code_failed">Could not get a code from Tydal. Try again.</string>
     <string name="signin_tidal_error_unexpected_reason">unexpected response</string>
-    <string name="signin_tidal_error_denied">Tidal request was denied. Get a new code.</string>
-    <string name="signin_tidal_error_prefix">Tidal: %1$s</string>
+    <string name="signin_tidal_error_denied">Tydal request was denied. Get a new code.</string>
+    <string name="signin_tidal_error_prefix">Tydal: %1$s</string>
     <string name="signin_tidal_error_expired">The code has expired. Get a new code.</string>
     <string name="signin_tidal_error_store">Could not save the session on this device. Try again.</string>
-    <string name="signin_tidal_error_network">Could not reach Tidal. Check your internet connection and try again.</string>
-    <string name="signin_tidal_error_rejected">Tidal did not accept this session. Check the refresh token and try again.</string>
+    <string name="signin_tidal_error_network">Could not reach Tydal. Check your internet connection and try again.</string>
+    <string name="signin_tidal_error_rejected">Tydal did not accept this session. Check the refresh token and try again.</string>
 
     <!-- Diagnostics tests -->
     <string name="diagnostics_state_stopped">Stopped</string>
@@ -629,19 +629,19 @@
     <string name="diagnostics_test_stream">Stream</string>
     <string name="diagnostics_test_auth">Auth</string>
     <string name="diagnostics_report_recent_errors">\nRecent errors:\n</string>
-    <string name="diagnostics_qobuz_stream_need_search">Qobuz stream: run Qobuz Search first</string>
-    <string name="diagnostics_deezer_stream_need_search">Deezer stream: run Deezer Search first</string>
-    <string name="diagnostics_tidal_stream_need_search">Tidal stream: run Tidal Search first</string>
+    <string name="diagnostics_qobuz_stream_need_search">Kobuz stream: run Kobuz Search first</string>
+    <string name="diagnostics_deezer_stream_need_search">Deeza stream: run Deeza Search first</string>
+    <string name="diagnostics_tidal_stream_need_search">Tydal stream: run Tydal Search first</string>
     <string name="diagnostics_line_error">%1$s: ERROR %2$s: %3$s</string>
     <string name="diagnostics_prefix_search">Search</string>
     <string name="diagnostics_prefix_mochy_manifest">Mochy manifest</string>
     <string name="diagnostics_prefix_mochy_stream">Mochy stream</string>
-    <string name="diagnostics_prefix_qobuz_search">Qobuz search</string>
-    <string name="diagnostics_prefix_qobuz_stream">Qobuz stream</string>
-    <string name="diagnostics_prefix_deezer_search">Deezer search</string>
-    <string name="diagnostics_prefix_deezer_stream">Deezer stream</string>
-    <string name="diagnostics_prefix_tidal_search">Tidal search</string>
-    <string name="diagnostics_prefix_tidal_stream">Tidal stream</string>
+    <string name="diagnostics_prefix_qobuz_search">Kobuz search</string>
+    <string name="diagnostics_prefix_qobuz_stream">Kobuz stream</string>
+    <string name="diagnostics_prefix_deezer_search">Deeza search</string>
+    <string name="diagnostics_prefix_deezer_stream">Deeza stream</string>
+    <string name="diagnostics_prefix_tidal_search">Tydal search</string>
+    <string name="diagnostics_prefix_tidal_stream">Tydal stream</string>
     <string name="diagnostics_prefix_bitchord_auth">BitChord auth</string>
     <string name="diagnostics_prefix_bitchord_search">BitChord search</string>
     <string name="diagnostics_prefix_bitchord_stream">BitChord stream</string>
@@ -664,12 +664,12 @@
     <string name="diagnostics_deezer_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · quality=%4$s · sampleRate=%5$d · bitDepth=%6$d</string>
     <string name="diagnostics_deezer_file_verdict_ok">full file</string>
     <string name="diagnostics_deezer_file_verdict_small">SMALL file (may be a preview)</string>
-    <string name="diagnostics_deezer_file_line">Deezer file: %1$s · %2$.2f MB · codec=%3$s · download %4$d ms</string>
+    <string name="diagnostics_deezer_file_line">Deeza file: %1$s · %2$.2f MB · codec=%3$s · download %4$d ms</string>
     <string name="diagnostics_tidal_search_match">%1$s: 200 · %2$d tracks · first: %3$s — %4$s (%5$s) · Atmos=%6$d · Hi-Res=%7$d</string>
-    <string name="diagnostics_tidal_first_row">Tidal first row: quality=%1$s · mode=%2$s · modes=%3$s · atmos=%4$s</string>
-    <string name="diagnostics_tidal_mpd_first">Tidal .mpd: %1$d · first line: %2$s</string>
+    <string name="diagnostics_tidal_first_row">Tydal first row: quality=%1$s · mode=%2$s · modes=%3$s · atmos=%4$s</string>
+    <string name="diagnostics_tidal_mpd_first">Tydal .mpd: %1$d · first line: %2$s</string>
     <string name="diagnostics_tidal_mpd_empty">(empty)</string>
-    <string name="diagnostics_tidal_mpd_meta">Tidal .mpd: media=%1$d · SegmentTimeline rows=%2$d · BaseURL=%3$d · data: URL=%4$s</string>
+    <string name="diagnostics_tidal_mpd_meta">Tydal .mpd: media=%1$d · SegmentTimeline rows=%2$d · BaseURL=%3$d · data: URL=%4$s</string>
     <string name="diagnostics_bitchord_auth_ok_on">OK (auth on: 401 missing)</string>
     <string name="diagnostics_bitchord_auth_ok_off">OK (auth off: 200)</string>
     <string name="diagnostics_bitchord_auth_manifest_unreadable">manifest unreadable</string>
@@ -684,9 +684,9 @@
     <string name="diagnostics_range_first">Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
     <string name="diagnostics_range_second">Range 999999999-: %1$d · Content-Range=%2$s</string>
     <string name="diagnostics_head_line">HEAD: %1$d · Accept-Ranges=%2$s · Content-Length=%3$s · Content-Type=%4$s</string>
-    <string name="diagnostics_qobuz_range_first">Qobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
-    <string name="diagnostics_qobuz_range_second">Qobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
-    <string name="diagnostics_tidal_stream_line">Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
+    <string name="diagnostics_qobuz_range_first">Kobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
+    <string name="diagnostics_qobuz_range_second">Kobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
+    <string name="diagnostics_tidal_stream_line">Tydal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
 
     <!-- Server statistics -->
     <string name="diagnostics_stats_summary">Uptime %1$s · %2$d requests · %3$d active · %4$d failed · %5$s sent</string>
@@ -729,7 +729,7 @@
     <string name="backup_excluded_group">Not included</string>
     <string name="backup_included_settings">Settings</string>
     <string name="backup_included_accounts">Accounts</string>
-    <string name="backup_included_sessions">Sessions (Deezer/Qobuz/Tidal; Apple Music signs in again)</string>
+    <string name="backup_included_sessions">Sessions (Deeza/Kobuz/Tydal; Appel Music signs in again)</string>
     <string name="backup_included_key">Link key</string>
     <string name="backup_excluded_cache">Cache</string>
     <string name="backup_excluded_logs">Logs</string>

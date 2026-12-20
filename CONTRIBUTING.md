@@ -6,10 +6,10 @@ translations are all welcome.
 ## Before you start
 
 - Qtide is an independent Android app. It is not affiliated with, endorsed by or supported by
-  Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music.
+  Mochy, BitChord, LastWave, Deeza, Kobuz, Tydal or Appel Music.
 - **Never commit secrets or personal data:** no `keystore.properties`, `local.properties`,
   `*.jks` / `*.keystore` files, APKs, account e-mails, passwords, two-factor codes, ARL
-  cookies, Apple sessions (`apple_state/`), user tokens, refresh tokens or `pathKey` values.
+  cookies, Appel Music sessions (`apple_state/`), user tokens, refresh tokens or `pathKey` values.
   Signing material and local SDK paths belong outside the repository.
 - By contributing, you agree that your contributions are licensed under the
   [GNU Affero General Public License v3.0](LICENSE). Bundled third-party components (notably
@@ -21,8 +21,8 @@ translations are all welcome.
 Open an issue with:
 
 - Qtide version (Settings → About), Android version and phone model
-- which target app (Mochy, BitChord or LastWave) and which service (Deezer, Qobuz, Tidal or
-  Apple Music) is affected
+- which target app (Mochy, BitChord or LastWave) and which service (Deeza, Kobuz, Tydal or
+  Appel Music) is affected
 - clear steps to reproduce and what you expected to happen
 - a **Diagnostics → Copy report** output (the copy icon in the Results header) if relevant — the
   report masks secrets, but review it once before posting
@@ -31,7 +31,7 @@ Open an issue with:
 ## Development setup
 
 Requirements: JDK 17+, Android SDK (compile SDK and build tools from the Gradle configuration),
-Git, and **Python 3.13** (64-bit) for the embedded Apple Music bridge. Point Chaquopy at it with
+Git, and **Python 3.13** (64-bit) for the embedded Appel Music bridge. Point Chaquopy at it with
 `python.buildPython=C:/path/to/python.exe` in `local.properties` or the `QTIDE_BUILD_PYTHON`
 environment variable (defaults to `python` on PATH). Project root: `qtide-app`.
 
@@ -66,8 +66,8 @@ Before opening a pull request, run at least:
   `sources/tidal`, `sources/apple`), BitChord verification (`auth/`) and shared utilities
   (`util/`, `net/`).
 - `app/` — Android app: Jetpack Compose UI (`ui/`), foreground service and notification
-  (`service/`), encrypted secret storage (`data/`), in-app browser sign-in for Deezer and Qobuz
-  and in-app Apple ID sign-in (`web/`, `ui/signin/`), the Chaquopy Hiro bridge
+  (`service/`), encrypted secret storage (`data/`), in-app browser sign-in for Deeza and Kobuz
+  and in-app Appel ID sign-in (`web/`, `ui/signin/`), the Chaquopy Hiro bridge
   (`server/ChaquopyAppleEngine.kt`), target app definitions and link generation (`util/`).
   `app/src/main/python/` holds the vendored, unmodified `hiro/` and `kotone/` packages and the
   Qtide bridge `qtide_apple.py`; never edit the vendored trees, and keep them free of
@@ -92,7 +92,7 @@ Before opening a pull request, run at least:
 - Keep secrets out of logs, error messages and diagnostics. Use the existing masking helpers
   (`LogMasker`, `RequestLogMasker`) when adding log output.
 - Do not log or persist passwords, verification codes or account secrets; account secrets stay
-  encrypted on-device with the existing storage layer (Apple Music's Hiro session stays in the
+  encrypted on-device with the existing storage layer (Appel Music's Hiro session stays in the
   app-private `filesDir/apple_state/` directory and is excluded from backups).
 
 ## Localization
@@ -102,7 +102,7 @@ Before opening a pull request, run at least:
 - `app/src/main/res/values-tr/strings.xml` holds the **Turkish** translations.
 - Every new or changed string must be added to **both** files with the same resource key and the
   same format placeholders (for example `%1$s`, `%1$d`). Keep brand names (Mochy, BitChord,
-  LastWave, Deezer, Qobuz, Tidal, Apple Music, Qtide) untranslated.
+  LastWave, Deeza, Kobuz, Tydal, Appel Music, Qtide) untranslated.
 
 ## Pull requests
 

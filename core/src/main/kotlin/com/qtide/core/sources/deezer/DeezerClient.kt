@@ -110,11 +110,11 @@ class DeezerClient(
         val raw = try {
             DeezerDownloader.download(http, picked.url)
         } catch (e: IOException) {
-            lastReason = "Deezer file could not be downloaded (connection error)"
+            lastReason = "Deeza file could not be downloaded (connection error)"
             throw ServiceException("upstream_error", 502, cause = e)
         }
         if (raw == null) {
-            lastReason = "Deezer file was not downloaded (connection returned empty)"
+            lastReason = "Deeza file was not downloaded (connection returned empty)"
             throw ServiceException("upstream_error", 502)
         }
         val took = System.currentTimeMillis() - startedAt
@@ -165,13 +165,13 @@ class DeezerClient(
                 }
             })
         } catch (e: IOException) {
-            lastReason = "Deezer file could not be downloaded (connection error)"
+            lastReason = "Deeza file could not be downloaded (connection error)"
             throw ServiceException("upstream_error", 502, cause = e)
         } finally {
             runCatching { ready.delete() }
             runCatching { java.io.File(ready.path + ".tmp").delete() }
         } ?: run {
-            lastReason = "Deezer file was not downloaded (connection returned empty)"
+            lastReason = "Deeza file was not downloaded (connection returned empty)"
             throw ServiceException("upstream_error", 502)
         }
         val took = System.currentTimeMillis() - startedAt
@@ -257,11 +257,11 @@ class DeezerClient(
         lastTiming = ""
         val active = ensureSessionLocked(arl)
         if (!active.canStream) {
-            lastReason = "this Deezer account has no streaming (Free plan)"
+            lastReason = "this Deeza account has no streaming (Free plan)"
             throw ServiceException("not_streamable", 403)
         }
         if (active.licenseToken.isBlank()) {
-            lastReason = "Deezer gave no licence token (the ARL's session is dead)"
+            lastReason = "Deeza gave no licence token (the ARL's session is dead)"
             throw ServiceException("signed_out", 404)
         }
         val infoAnswer = try {
@@ -275,7 +275,7 @@ class DeezerClient(
         }
         if (!infoAnswer.httpOk) throw ServiceException("upstream_error", 502)
         if (infoAnswer.errors.isNotBlank()) {
-            lastReason = "Deezer's session was refused: ${infoAnswer.errors}"
+            lastReason = "Deeza's session was refused: ${infoAnswer.errors}"
             throw ServiceException("upstream_error", 502)
         }
         val rawInfo = infoAnswer.result ?: throw ServiceException("upstream_error", 502)
@@ -283,7 +283,7 @@ class DeezerClient(
         val personal = trackId.trim().startsWith("-")
         val trackToken = info.text("TRACK_TOKEN")?.takeIf { it.isBlank().not() }
         if (trackToken == null) {
-            lastReason = "Deezer has no file for this track (region or rights)" +
+            lastReason = "Deeza has no file for this track (region or rights)" +
                 if (lastRefusal.isNotBlank()) " — $lastRefusal" else ""
             return null
         }
@@ -294,7 +294,7 @@ class DeezerClient(
             val licence = try {
                 DeezerAuth.licence(http, active.licenseToken, trackToken, format)
             } catch (e: IOException) {
-                lastReason = "Deezer licence call could not be reached"
+                lastReason = "Deeza licence call could not be reached"
                 throw ServiceException("upstream_error", 502, cause = e)
             }
             when (licence) {
@@ -310,7 +310,7 @@ class DeezerClient(
                 }
                 is DeezerLicence.Failed -> {
                     lastRefusal = licence.reason
-                    lastReason = "Deezer's licence call failed (${licence.reason})"
+                    lastReason = "Deeza's licence call failed (${licence.reason})"
                     throw ServiceException("upstream_error", 502)
                 }
                 is DeezerLicence.Refused -> {
@@ -321,9 +321,9 @@ class DeezerClient(
         }
         lastReason = when {
             quality == Quality.LOSSLESS && !active.canLossless ->
-                "Deezer refused a full file: FLAC needs a HiFi plan, and MP3 was refused too"
-            qualitiesRefused.isNotBlank() -> "Deezer refused a full file: $qualitiesRefused"
-            else -> "Deezer refused every format this chip allows"
+                "Deeza refused a full file: FLAC needs a HiFi plan, and MP3 was refused too"
+            qualitiesRefused.isNotBlank() -> "Deeza refused a full file: $qualitiesRefused"
+            else -> "Deeza refused every format this chip allows"
         }
         throw ServiceException("stream_unavailable", 404)
     }

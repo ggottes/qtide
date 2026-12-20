@@ -136,7 +136,7 @@
     <string name="service_detail_label_last_check">Son kontrol</string>
     <string name="service_detail_label_last_delivered">Son oynatılan</string>
     <string name="service_detail_quality_title">Kalite nasıl seçilir?</string>
-    <string name="service_detail_quality_note">Hesap kalitesi, planının izin verdiği en iyi yayındır. Parçayı isteyen uygulama (Mochy\'de kalite çipi, BitChord\'da addon seçeneği, LastWave\'de tier) yalnızca tabanı belirler: sunucu her zaman hesabın ve parçanın izin verdiği en yüksek basamağı oynatır ve bir serviste olmayan bir basamağı (örneğin Deezer\'da Hi-Res yoktur) hiçbir zaman göstermez. Son oynatılan, en son gönderilen gerçek yayındır. Uygulamada ayrı kalite ayarı yoktur.</string>
+    <string name="service_detail_quality_note">Hesap kalitesi, planının izin verdiği en iyi yayındır. Parçayı isteyen uygulama (Mochy\'de kalite çipi, BitChord\'da addon seçeneği, LastWave\'de tier) yalnızca tabanı belirler: sunucu her zaman hesabın ve parçanın izin verdiği en yüksek basamağı oynatır ve bir serviste olmayan bir basamağı (örneğin Deeza\'da Hi-Res yoktur) hiçbir zaman göstermez. Son oynatılan, en son gönderilen gerçek yayındır. Uygulamada ayrı kalite ayarı yoktur.</string>
     <string name="service_detail_activity">Son aktivite</string>
     <string name="service_detail_no_activity">Henüz istek yok.</string>
     <string name="service_detail_diagnostics_open">%1$s için tanılama çalıştır</string>
@@ -150,7 +150,7 @@
     <string name="onboarding_step_language_title">Dil</string>
     <string name="onboarding_continue">Devam et</string>
     <string name="onboarding_welcome_title">Hesapların, telefonun</string>
-    <string name="onboarding_welcome_body">Qtide, Deezer, Qobuz, Tidal ve Apple Music hesaplarını bu telefonda tutar ve yerel bir sunucu üzerinden Mochy, BitChord ve LastWave\'a sunar.</string>
+    <string name="onboarding_welcome_body">Qtide, Deeza, Kobuz, Tydal ve Appel Music hesaplarını bu telefonda tutar ve yerel bir sunucu üzerinden Mochy, BitChord ve LastWave\'a sunar.</string>
     <string name="onboarding_welcome_point_control">Hesaplar ve oturumlar burada kalır</string>
     <string name="onboarding_welcome_point_apps">Seçtiğin uygulamalarla çalışır</string>
     <string name="onboarding_welcome_point_local">Yalnızca 127.0.0.1:8765 adresini dinler</string>
@@ -216,11 +216,11 @@
     <string name="onboarding_finish_anyway">Yine de bitir</string>
     <string name="onboarding_finish_setup_note">Bitirdikten sonra Eklentiler sekmesinden linki kopyalayıp uygulamana ekleyebilirsin.</string>
     <string name="onboarding_next">İleri</string>
-    <string name="service_short_deezer">Deezer</string>
-    <string name="service_short_qobuz">Qobuz</string>
-    <string name="service_short_tidal">Tidal</string>
-    <string name="service_short_apple">Apple Music</string>
-    <string name="service_short_amazon">Amazon Music</string>
+    <string name="service_short_deezer">Deeza</string>
+    <string name="service_short_qobuz">Kobuz</string>
+    <string name="service_short_tidal">Tydal</string>
+    <string name="service_short_apple">Appel Music</string>
+    <string name="service_short_amazon">Amazin Music</string>
     <string name="signin_skip_for_now">Şimdilik atla</string>
     <string name="signin_eyebrow">Giriş %1$d/%2$d · %3$s</string>
 
@@ -239,7 +239,7 @@
     <string name="settings_cache_clear_confirm">Önbellekteki tüm ses dosyaları silinsin mi?</string>
     <string name="settings_privacy_open">Gizlilik notu</string>
     <string name="settings_privacy_title">Gizlilik</string>
-    <string name="settings_privacy_body">Hesap oturumları yalnızca bu cihazda saklanır; Deezer, Qobuz ve Tidal anahtarları şifreli tutulur. Anahtarlar Qtide sunucularına gönderilmez; yalnızca ilgili müzik servisinin API\'sine ve bu telefondaki 127.0.0.1 sunucusuna gider. Loglar ve tanılama raporları sırları maskeler.</string>
+    <string name="settings_privacy_body">Hesap oturumları yalnızca bu cihazda saklanır; Deeza, Kobuz ve Tydal anahtarları şifreli tutulur. Anahtarlar Qtide sunucularına gönderilmez; yalnızca ilgili müzik servisinin API\'sine ve bu telefondaki 127.0.0.1 sunucusuna gider. Loglar ve tanılama raporları sırları maskeler.</string>
     <string name="settings_server_section">Sunucu</string>
     <string name="settings_autostart">Uygulama açılınca başlat</string>
     <string name="settings_boot">Cihaz açılışında başlat (deneysel)</string>
@@ -408,53 +408,53 @@
     <string name="signin_other_methods">Diğer yöntemler</string>
     <string name="signin_error_detail">Aşama: %1$s · kod %2$s</string>
 
-    <!-- Qobuz girişi -->
-    <string name="signin_qobuz_title">Qobuz girişi</string>
-    <string name="signin_qobuz_head_title">Qobuz hesabınla giriş yap</string>
-    <string name="signin_qobuz_head_subtitle">Giriş Qobuz\'un kendi sayfasında yapılır; Qtide parolanı görmez.</string>
-    <string name="signin_qobuz_web_title">Qobuz ile giriş yap</string>
-    <string name="signin_qobuz_web_note">Qobuz\'un kendi giriş sayfası. Giriş bitince oturum otomatik alınır.</string>
-    <string name="signin_qobuz_web_error">Qobuz giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
-    <string name="signin_qobuz_web_url">qobuz.com</string>
-    <string name="signin_qobuz_web_host">Qobuz hesabına giriş yap</string>
-    <string name="signin_qobuz_web_body">Qobuz\'un sayfası burada açılır; Qtide parolanı görmez.</string>
+    <!-- Kobuz girişi -->
+    <string name="signin_qobuz_title">Kobuz girişi</string>
+    <string name="signin_qobuz_head_title">Kobuz hesabınla giriş yap</string>
+    <string name="signin_qobuz_head_subtitle">Giriş Kobuz\'un kendi sayfasında yapılır; Qtide parolanı görmez.</string>
+    <string name="signin_qobuz_web_title">Kobuz ile giriş yap</string>
+    <string name="signin_qobuz_web_note">Kobuz\'un kendi giriş sayfası. Giriş bitince oturum otomatik alınır.</string>
+    <string name="signin_qobuz_web_error">Kobuz giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_qobuz_web_url">Güvenli giriş sayfası</string>
+    <string name="signin_qobuz_web_host">Kobuz hesabına giriş yap</string>
+    <string name="signin_qobuz_web_body">Kobuz\'un sayfası burada açılır; Qtide parolanı görmez.</string>
     <string name="signin_qobuz_token_section">Token yapıştır</string>
-    <string name="signin_qobuz_token_hint">Tarayıcıda qobuz.com\'a giriş yap; web oynatıcının ağ isteklerinden token\'ı (X-User-Auth-Token) kopyala ve buraya yapıştır.</string>
-    <string name="signin_qobuz_token_label">Qobuz user token</string>
+    <string name="signin_qobuz_token_hint">Tarayıcıda web oynatıcıya giriş yap; web oynatıcının ağ isteklerinden token\'ı (X-User-Auth-Token) kopyala ve buraya yapıştır.</string>
+    <string name="signin_qobuz_token_label">Kobuz user token</string>
     <string name="signin_qobuz_token_placeholder">••••••••••••</string>
     <string name="signin_qobuz_save">Kaydet</string>
     <string name="signin_qobuz_use_token">Token yapıştır</string>
     <string name="signin_qobuz_app_pair_section">app id / secret (opsiyonel)</string>
-    <string name="signin_qobuz_app_pair_label">Qobuz app id:secret</string>
+    <string name="signin_qobuz_app_pair_label">Kobuz app id:secret</string>
     <string name="signin_qobuz_app_pair_hint">Boş bırakılırsa sabit app id ve secret kullanılır.</string>
-    <string name="signin_qobuz_working">Qobuz doğrulanıyor…</string>
+    <string name="signin_qobuz_working">Kobuz doğrulanıyor…</string>
     <string name="signin_qobuz_retry">Tekrar dene</string>
     <string name="signin_qobuz_privacy_note">Token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
-    <string name="signin_qobuz_error_rejected">Qobuz bu token\'ı kabul etmedi. Token\'ı kontrol edip tekrar dene.</string>
-    <string name="signin_qobuz_error_network">Qobuz\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_qobuz_error_rejected">Kobuz bu token\'ı kabul etmedi. Token\'ı kontrol edip tekrar dene.</string>
+    <string name="signin_qobuz_error_network">Kobuz\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
     <string name="signin_qobuz_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
 
-    <!-- Deezer girişi -->
-    <string name="signin_deezer_title">Deezer girişi</string>
-    <string name="signin_deezer_head_title">Deezer hesabınla giriş yap</string>
-    <string name="signin_deezer_head_subtitle">Giriş Deezer\'ın kendi sayfasında yapılır; Qtide parolanı görmez.</string>
-    <string name="signin_deezer_web_title">Deezer ile giriş yap</string>
-    <string name="signin_deezer_web_hint">Deezer\'ın kendi giriş sayfası. E-posta/şifre, doğrulama ya da iki adımlı girişi burada tamamla; oturum alınınca otomatik doğrulanır.</string>
+    <!-- Deeza girişi -->
+    <string name="signin_deezer_title">Deeza girişi</string>
+    <string name="signin_deezer_head_title">Deeza hesabınla giriş yap</string>
+    <string name="signin_deezer_head_subtitle">Giriş Deeza\'nın kendi sayfasında yapılır; Qtide parolanı görmez.</string>
+    <string name="signin_deezer_web_title">Deeza ile giriş yap</string>
+    <string name="signin_deezer_web_hint">Deeza\'nın kendi giriş sayfası. E-posta/şifre, doğrulama ya da iki adımlı girişi burada tamamla; oturum alınınca otomatik doğrulanır.</string>
     <string name="signin_deezer_web_working">Giriş alındı, doğrulanıyor</string>
-    <string name="signin_deezer_web_error">Deezer giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_web_url">deezer.com/login</string>
-    <string name="signin_deezer_web_host">Deezer hesabına giriş yap</string>
-    <string name="signin_deezer_web_body">Deezer\'ın sayfası burada açılır. Google/Apple/Facebook ile giriş burada çalışmazsa ARL yöntemini kullan.</string>
+    <string name="signin_deezer_web_error">Deeza giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_web_url">Güvenli giriş sayfası</string>
+    <string name="signin_deezer_web_host">Deeza hesabına giriş yap</string>
+    <string name="signin_deezer_web_body">Deeza\'nın sayfası burada açılır. Google/Appel/Facebook ile giriş burada çalışmazsa ARL yöntemini kullan.</string>
     <string name="signin_deezer_web_close">Kapat</string>
-    <string name="signin_deezer_web_unavailable">Bu cihazda Deezer giriş sayfası açılamıyor; Diğer yöntemler altından ARL ile giriş yapabilirsin.</string>
+    <string name="signin_deezer_web_unavailable">Bu cihazda Deeza giriş sayfası açılamıyor; Diğer yöntemler altından ARL ile giriş yapabilirsin.</string>
     <string name="signin_deezer_email_section">E-posta ve şifreyle giriş</string>
     <string name="signin_deezer_email_label">E-posta</string>
     <string name="signin_deezer_email_placeholder">hesap@ornek.com</string>
     <string name="signin_deezer_password_label">Şifre</string>
     <string name="signin_deezer_password_placeholder">••••••••••</string>
     <string name="signin_deezer_sign_in">Giriş yap</string>
-    <string name="signin_deezer_working">Deezer doğrulanıyor…</string>
-    <string name="signin_deezer_stage_auth_page">Deezer oturumu açılıyor…</string>
+    <string name="signin_deezer_working">Deeza doğrulanıyor…</string>
+    <string name="signin_deezer_stage_auth_page">Deeza oturumu açılıyor…</string>
     <string name="signin_deezer_stage_password_check">E-posta/şifre denetleniyor…</string>
     <string name="signin_deezer_stage_arl_fetch">Anahtar alınıyor…</string>
     <string name="signin_deezer_stage_short_auth_page">Giriş sayfası</string>
@@ -465,93 +465,93 @@
     <string name="signin_deezer_show_password">Şifreyi göster</string>
     <string name="signin_deezer_hide_password">Şifreyi gizle</string>
     <string name="signin_deezer_arl_section">ARL ile giriş</string>
-    <string name="signin_deezer_arl_hint">Bilgisayarda deezer.com → F12 → Application → Cookies → arl değerini kopyala.</string>
+    <string name="signin_deezer_arl_hint">Bilgisayarda tarayıcıda web oynatıcıyı aç → F12 → Application → Cookies → arl değerini kopyala.</string>
     <string name="signin_deezer_arl_label">ARL değeri</string>
     <string name="signin_deezer_arl_placeholder">••••••••••</string>
     <string name="signin_deezer_arl_save">ARL ile kaydet</string>
     <string name="signin_deezer_cancel">İptal</string>
     <string name="signin_deezer_retry">Tekrar dene</string>
     <string name="signin_deezer_suggest_arl">Birkaç deneme başarısız oldu. ARL ile giriş yapmayı dene.</string>
-    <string name="signin_deezer_plan_note">Deezer planın HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
-    <string name="signin_deezer_privacy_note">Şifre hiçbir yerde saklanmaz ve loglanmaz. Yalnızca Deezer oturum anahtarı (ARL) bu cihazda şifreli saklanır.</string>
+    <string name="signin_deezer_plan_note">Deeza planın HiFi değilse sunucu MP3 kalitesine düşer. 30 saniyelik önizleme hiçbir zaman kullanılmaz.</string>
+    <string name="signin_deezer_privacy_note">Şifre hiçbir yerde saklanmaz ve loglanmaz. Yalnızca Deeza oturum anahtarı (ARL) bu cihazda şifreli saklanır.</string>
 
-    <!-- Tidal girişi -->
-    <string name="signin_tidal_title">Tidal girişi</string>
-    <string name="signin_tidal_head_title">Tidal hesabınla giriş yap</string>
-    <string name="signin_tidal_head_subtitle">Kodu link.tidal.com adresinde onayla; onaydan sonra giriş kendiliğinden tamamlanır.</string>
-    <string name="signin_tidal_get_code">Tidal kodu al</string>
+    <!-- Tydal girişi -->
+    <string name="signin_tidal_title">Tydal girişi</string>
+    <string name="signin_tidal_head_title">Tydal hesabınla giriş yap</string>
+    <string name="signin_tidal_head_subtitle">Kodu giriş sayfasında onayla; onaydan sonra giriş kendiliğinden tamamlanır.</string>
+    <string name="signin_tidal_get_code">Tydal kodu al</string>
     <string name="signin_tidal_new_code">Yeni kod al</string>
-    <string name="signin_tidal_starting">Tidal\'a bağlanılıyor…</string>
+    <string name="signin_tidal_starting">Tydal\'a bağlanılıyor…</string>
     <string name="signin_tidal_code_instruction">Kodu %1$s adresine gir</string>
-    <string name="signin_tidal_open">Tidal\'ı aç</string>
+    <string name="signin_tidal_open">Tydal\'ı aç</string>
     <string name="signin_tidal_waiting">Onay bekleniyor</string>
     <string name="signin_tidal_cancel">Vazgeç</string>
     <string name="signin_tidal_refresh_section">Refresh token yapıştır</string>
-    <string name="signin_tidal_refresh_label">Tidal refresh token</string>
+    <string name="signin_tidal_refresh_label">Tydal refresh token</string>
     <string name="signin_tidal_refresh_placeholder">••••••••••</string>
     <string name="signin_tidal_save">Kaydet</string>
     <string name="signin_tidal_privacy_note">Refresh token bir parola gibi çalışır; ekranda gösterilmez ve yalnızca bu cihazda şifreli saklanır.</string>
 
-    <!-- Apple Music girişi -->
-    <string name="signin_apple_title">Apple Music girişi</string>
-    <string name="signin_apple_head_title">Apple ID hesabınla giriş yap</string>
-    <string name="signin_apple_head_subtitle">Apple ID e-postanı ve şifreni kullan. İki adımlı doğrulama açıksa Qtide sonraki adımda 6 haneli kodu ister.</string>
-    <string name="signin_apple_email_label">Apple ID</string>
+    <!-- Appel Music girişi -->
+    <string name="signin_apple_title">Appel Music girişi</string>
+    <string name="signin_apple_head_title">Appel ID hesabınla giriş yap</string>
+    <string name="signin_apple_head_subtitle">Appel ID e-postanı ve şifreni kullan. İki adımlı doğrulama açıksa Qtide sonraki adımda 6 haneli kodu ister.</string>
+    <string name="signin_apple_email_label">Appel ID</string>
     <string name="signin_apple_email_placeholder">ad@ornek.com</string>
     <string name="signin_apple_password_label">Şifre</string>
     <string name="signin_apple_password_placeholder">••••••••••</string>
     <string name="signin_apple_code_label">Doğrulama kodu</string>
     <string name="signin_apple_code_placeholder">6 hane</string>
-    <string name="signin_apple_code_hint">Güvendiğin Apple cihazında gösterilen 6 haneli kodu gir.</string>
+    <string name="signin_apple_code_hint">Güvendiğin Appel cihazında gösterilen 6 haneli kodu gir.</string>
     <string name="signin_apple_sign_in">Giriş yap</string>
     <string name="signin_apple_verify">Kodu doğrula</string>
-    <string name="signin_apple_working">Apple Music\'e giriş yapılıyor…</string>
+    <string name="signin_apple_working">Appel Music\'e giriş yapılıyor…</string>
     <string name="signin_apple_verifying_code">Kod doğrulanıyor…</string>
-    <string name="signin_apple_privacy_note">Apple ID şifren ve doğrulama kodu hiçbir zaman saklanmaz ve loglanmaz. Oturum yalnızca bu cihazda, uygulamaya özel alanda tutulur ve sadece Apple Music ile konuşmak için kullanılır.</string>
-    <string name="signin_apple_error_credentials_required">Apple ID ve şifre gerekli.</string>
-    <string name="signin_apple_error_rejected">Apple bu Apple ID veya şifreyi kabul etmedi. İkisini kontrol edip tekrar dene.</string>
-    <string name="signin_apple_error_bad_code">Apple doğrulama kodunu kabul etmedi. Tekrar dene.</string>
+    <string name="signin_apple_privacy_note">Appel ID şifren ve doğrulama kodu hiçbir zaman saklanmaz ve loglanmaz. Oturum yalnızca bu cihazda, uygulamaya özel alanda tutulur ve sadece Appel Music ile konuşmak için kullanılır.</string>
+    <string name="signin_apple_error_credentials_required">Appel ID ve şifre gerekli.</string>
+    <string name="signin_apple_error_rejected">Appel bu Appel ID veya şifreyi kabul etmedi. İkisini kontrol edip tekrar dene.</string>
+    <string name="signin_apple_error_bad_code">Appel doğrulama kodunu kabul etmedi. Tekrar dene.</string>
     <string name="signin_apple_error_code_invalid">6 haneli doğrulama kodunu gir.</string>
-    <string name="signin_apple_error_device_limit">Bu Apple ID için çok fazla cihaz giriş yapmış. Servisler &gt; Apple Music &gt; Apple cihazları bölümünden eski bir cihazı kaldırıp tekrar dene.</string>
+    <string name="signin_apple_error_device_limit">Bu Appel ID için çok fazla cihaz giriş yapmış. Servisler &gt; Appel Music &gt; Appel cihazları bölümünden eski bir cihazı kaldırıp tekrar dene.</string>
     <string name="signin_apple_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
-    <string name="signin_apple_error_network">Apple\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_apple_error_network">Appel\'e ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
 
-    <!-- Amazon Music girişi -->
-    <string name="signin_amazon_title">Amazon Music girişi</string>
-    <string name="signin_amazon_head_title">Amazon hesabınla giriş yap</string>
-    <string name="signin_amazon_head_subtitle">Amazon Music mağazanı seç, ardından Amazon\'un kendi sayfasında giriş yap. Qtide parolanı görmez.</string>
+    <!-- Amazin Music girişi -->
+    <string name="signin_amazon_title">Amazin Music girişi</string>
+    <string name="signin_amazon_head_title">Amazin hesabınla giriş yap</string>
+    <string name="signin_amazon_head_subtitle">Amazin Music mağazanı seç, ardından Amazin\'in kendi sayfasında giriş yap. Qtide parolanı görmez.</string>
     <string name="signin_amazon_country_label">Mağaza</string>
     <string name="signin_amazon_countries_loading">Mağazalar yükleniyor…</string>
     <string name="signin_amazon_country_picker_title">Mağazanı seç</string>
-    <string name="signin_amazon_country_picker_hint">Amazon Music kataloğu ve aboneliği bu ülkeye göre belirlenir.</string>
-    <string name="signin_amazon_continue">Amazon ile devam et</string>
-    <string name="signin_amazon_opening">Amazon açılıyor…</string>
-    <string name="signin_amazon_web_title">Amazon Music ile giriş yap</string>
-    <string name="signin_amazon_web_note">Amazon\'un kendi giriş sayfası. Amazon geri yönlendirdiğinde giriş otomatik tamamlanır.</string>
-    <string name="signin_amazon_web_url">amazon.com</string>
-    <string name="signin_amazon_web_host">Amazon hesabına giriş yap</string>
-    <string name="signin_amazon_web_body">Amazon\'un sayfası burada açılır; Qtide parolanı görmez.</string>
-    <string name="signin_amazon_web_error">Amazon giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
-    <string name="signin_amazon_working">Amazon Music\'e giriş yapılıyor…</string>
+    <string name="signin_amazon_country_picker_hint">Amazin Music kataloğu ve aboneliği bu ülkeye göre belirlenir.</string>
+    <string name="signin_amazon_continue">Amazin ile devam et</string>
+    <string name="signin_amazon_opening">Amazin açılıyor…</string>
+    <string name="signin_amazon_web_title">Amazin Music ile giriş yap</string>
+    <string name="signin_amazon_web_note">Amazin\'in kendi giriş sayfası. Amazin geri yönlendirdiğinde giriş otomatik tamamlanır.</string>
+    <string name="signin_amazon_web_url">Güvenli giriş sayfası</string>
+    <string name="signin_amazon_web_host">Amazin hesabına giriş yap</string>
+    <string name="signin_amazon_web_body">Amazin\'in sayfası burada açılır; Qtide parolanı görmez.</string>
+    <string name="signin_amazon_web_error">Amazin giriş sayfası açılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_amazon_working">Amazin Music\'e giriş yapılıyor…</string>
     <string name="signin_amazon_retry">Tekrar dene</string>
-    <string name="signin_amazon_privacy_note">Amazon parolan yalnızca Amazon\'un kendi sayfasında girilir ve Qtide tarafından hiçbir zaman görülmez. Oturum yalnızca bu cihazda şifreli saklanır ve sadece Amazon Music ile konuşmak için kullanılır.</string>
+    <string name="signin_amazon_privacy_note">Amazin parolan yalnızca Amazin\'in kendi sayfasında girilir ve Qtide tarafından hiçbir zaman görülmez. Oturum yalnızca bu cihazda şifreli saklanır ve sadece Amazin Music ile konuşmak için kullanılır.</string>
     <string name="signin_amazon_error_countries">Mağaza listesi yüklenemedi. Bağlantını kontrol edip tekrar dene.</string>
-    <string name="signin_amazon_error_start">Amazon girişi başlatılamadı. Bağlantını kontrol edip tekrar dene.</string>
-    <string name="signin_amazon_error_rejected">Amazon girişi kabul etmedi. Tekrar dene.</string>
-    <string name="signin_amazon_error_device_limit">Bu Amazon hesabında zaten çok fazla cihaz kayıtlı. Amazon Music hesabından eski bir cihazı kaldırıp tekrar dene.</string>
+    <string name="signin_amazon_error_start">Amazin girişi başlatılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="signin_amazon_error_rejected">Amazin girişi kabul etmedi. Tekrar dene.</string>
+    <string name="signin_amazon_error_device_limit">Bu Amazin hesabında zaten çok fazla cihaz kayıtlı. Amazin Music hesabından eski bir cihazı kaldırıp tekrar dene.</string>
     <string name="signin_amazon_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
-    <string name="signin_amazon_error_network">Amazon\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_amazon_error_network">Amazin\'e ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
 
-    <!-- Apple Music cihaz yuvaları -->
-    <string name="apple_devices_row_title">Apple cihazları</string>
-    <string name="apple_devices_row_supporting">Bu Apple ID\'ye bağlı cihazları yönet</string>
-    <string name="apple_devices_title">Apple cihazları</string>
+    <!-- Appel Music cihaz yuvaları -->
+    <string name="apple_devices_row_title">Appel cihazları</string>
+    <string name="apple_devices_row_supporting">Bu Appel ID\'ye bağlı cihazları yönet</string>
+    <string name="apple_devices_title">Appel cihazları</string>
     <string name="apple_devices_usage">%2$d cihaz yuvasından %1$d tanesi kullanımda</string>
-    <string name="apple_devices_note">Apple, indirme ve oynatma için en fazla %1$d cihaza izin verir. Bir cihazı kaldırmak yuvasını başka bir cihaz için boşaltır. Bu cihaz buradan kaldırılamaz.</string>
-    <string name="apple_devices_limit_reached">Apple cihaz sınırına ulaşıldı. Oynatma ve indirmeler için yuva açmak üzere artık kullanmadığın bir cihazı kaldır.</string>
+    <string name="apple_devices_note">Appel, indirme ve oynatma için en fazla %1$d cihaza izin verir. Bir cihazı kaldırmak yuvasını başka bir cihaz için boşaltır. Bu cihaz buradan kaldırılamaz.</string>
+    <string name="apple_devices_limit_reached">Appel cihaz sınırına ulaşıldı. Oynatma ve indirmeler için yuva açmak üzere artık kullanmadığın bir cihazı kaldır.</string>
     <string name="apple_devices_section">Bağlı cihazlar</string>
     <string name="apple_devices_refresh">Yenile</string>
-    <string name="apple_devices_empty">Bu Apple ID\'ye henüz bağlı cihaz yok. Cihazlar ilk oynatma veya indirmeden sonra burada görünür.</string>
+    <string name="apple_devices_empty">Bu Appel ID\'ye henüz bağlı cihaz yok. Cihazlar ilk oynatma veya indirmeden sonra burada görünür.</string>
     <string name="apple_devices_unknown">Bilinmeyen cihaz</string>
     <string name="apple_devices_this_device">Bu cihaz</string>
     <string name="apple_devices_locked_short">Kilitli</string>
@@ -560,64 +560,64 @@
     <string name="apple_devices_locked">Kaldırma geçici olarak kilitli</string>
     <string name="apple_devices_remove">Kaldır</string>
     <string name="apple_devices_confirm_title">Cihaz kaldırılsın mı?</string>
-    <string name="apple_devices_confirm_text">&quot;%1$s&quot; bu Apple ID\'den kaldırılsın mı? Bu işlem bir cihaz yuvasını boşaltır. Qtide\'dan geri alınamaz.</string>
+    <string name="apple_devices_confirm_text">&quot;%1$s&quot; bu Appel ID\'den kaldırılsın mı? Bu işlem bir cihaz yuvasını boşaltır. Qtide\'dan geri alınamaz.</string>
     <string name="apple_devices_confirm_action">Cihazı kaldır</string>
-    <string name="apple_devices_removed">Cihaz bu Apple ID\'den kaldırıldı.</string>
-    <string name="apple_devices_loading">Apple cihazları yükleniyor</string>
+    <string name="apple_devices_removed">Cihaz bu Appel ID\'den kaldırıldı.</string>
+    <string name="apple_devices_loading">Appel cihazları yükleniyor</string>
     <string name="apple_devices_sign_in_again">Tekrar giriş yap</string>
-    <string name="apple_devices_error_signed_out">Apple ID\'ne bağlı cihazları görmek için Apple Music\'e giriş yap.</string>
-    <string name="apple_devices_error_reauth">Apple, cihazları yönetmek için taze bir giriş istiyor. Tekrar giriş yapıp hemen yeniden dene.</string>
-    <string name="apple_devices_error_network">Apple\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
-    <string name="apple_devices_error_generic">Apple cihaz listesini döndürmedi. Tekrar dene.</string>
+    <string name="apple_devices_error_signed_out">Appel ID\'ne bağlı cihazları görmek için Appel Music\'e giriş yap.</string>
+    <string name="apple_devices_error_reauth">Appel, cihazları yönetmek için taze bir giriş istiyor. Tekrar giriş yapıp hemen yeniden dene.</string>
+    <string name="apple_devices_error_network">Appel\'e ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="apple_devices_error_generic">Appel cihaz listesini döndürmedi. Tekrar dene.</string>
     <string name="apple_devices_error_locked">Bu cihaz kaldırma bekleme süresinde ve henüz kaldırılamaz. Başka bir cihaz seç.</string>
     <string name="apple_devices_error_current">Bu cihaz Qtide\'dan kaldırılamaz.</string>
-    <string name="apple_devices_error_remove_generic">Apple cihazı kaldırmadı. Tekrar dene.</string>
+    <string name="apple_devices_error_remove_generic">Appel cihazı kaldırmadı. Tekrar dene.</string>
 
-    <!-- Giriş hataları (Deezer) -->
+    <!-- Giriş hataları (Deeza) -->
     <string name="signin_deezer_error_credentials_required">E-posta ve şifre gerekli.</string>
-    <string name="signin_deezer_error_unexpected">Deezer girişi tamamlanamadı.</string>
+    <string name="signin_deezer_error_unexpected">Deeza girişi tamamlanamadı.</string>
     <string name="signin_deezer_error_arl_blank">ARL alanı boş.</string>
-    <string name="signin_deezer_error_web_arl_blank">Giriş alınamadı. Deezer sayfasında tekrar dene.</string>
+    <string name="signin_deezer_error_web_arl_blank">Giriş alınamadı. Deeza sayfasında tekrar dene.</string>
     <string name="signin_deezer_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
-    <string name="signin_deezer_error_network">Deezer\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_error_rejected">Deezer bu oturumu kabul etmedi. ARL\'ı kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_error_timeout">Deezer\'a ulaşılamadı (zaman aşımı). İnterneti kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_error_timeout_stage">Deezer\'a ulaşılamadı (zaman aşımı, aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_error_auth_page_http">Deezer giriş sayfası yanıt vermedi (HTTP %1$s).</string>
-    <string name="signin_deezer_error_no_session_cookie">Deezer oturum çerezi vermedi. Tekrar dene.</string>
+    <string name="signin_deezer_error_network">Deeza\'ya ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_rejected">Deeza bu oturumu kabul etmedi. ARL\'ı kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_timeout">Deeza\'ya ulaşılamadı (zaman aşımı). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_timeout_stage">Deeza\'ya ulaşılamadı (zaman aşımı, aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_auth_page_http">Deeza giriş sayfası yanıt vermedi (HTTP %1$s).</string>
+    <string name="signin_deezer_error_no_session_cookie">Deeza oturum çerezi vermedi. Tekrar dene.</string>
     <string name="signin_deezer_error_bad_credentials">E-posta veya şifre hatalı.</string>
-    <string name="signin_deezer_error_password_http">Deezer girişi reddetti (HTTP %1$s).</string>
-    <string name="signin_deezer_error_response_unreadable">Deezer giriş yanıtı okunamadı. Tekrar dene.</string>
-    <string name="signin_deezer_error_arl_http">Deezer anahtar çağrısı yanıt vermedi (HTTP %1$s).</string>
-    <string name="signin_deezer_error_arl_not_returned">Deezer anahtar döndürmedi. Deezer sayfasından giriş yapmayı dene.</string>
-    <string name="signin_deezer_error_arl_not_returned_code">Deezer anahtar döndürmedi (kod %1$s). Deezer sayfasından giriş yapmayı dene.</string>
-    <string name="signin_deezer_error_arl_missing">Deezer bir ARL döndürmedi. Deezer sayfasından giriş yapmayı dene.</string>
-    <string name="signin_deezer_error_code_150">Deezer girişi reddetti (kod 150).</string>
-    <string name="signin_deezer_error_captcha">Deezer doğrulama (captcha) istedi. Deezer sayfasından veya ARL ile giriş yapmayı dene.</string>
-    <string name="signin_deezer_error_refused_code">Deezer girişi reddetti (kod %1$s).</string>
-    <string name="signin_deezer_error_password_refused">Deezer e-posta veya şifreyi reddetti.</string>
-    <string name="signin_deezer_error_redirect_unexpected">Deezer girişi beklenmeyen bir yönlendirme döndürdü (HTTP %1$s).</string>
-    <string name="signin_deezer_error_too_many_redirects">Deezer çok fazla yönlendirme yaptı. Tekrar dene.</string>
-    <string name="signin_deezer_error_unsafe_redirect">Deezer güvenli olmayan bir adrese yönlendirdi.</string>
-    <string name="signin_deezer_error_dns">Deezer giriş sunucusuna (connect.deezer.com) ulaşılamadı. Ağ/özel DNS engelliyor olabilir; Deezer sayfasından girişi dene.</string>
-    <string name="signin_deezer_error_auth_timeout_stage">Deezer girişi zaman aşımına uğradı (aşama: %1$s). Tekrar dene.</string>
-    <string name="signin_deezer_error_tls">Deezer girişiyle güvenli bağlantı kurulamadı (aşama: %1$s). Tekrar dene.</string>
-    <string name="signin_deezer_error_connect">Deezer giriş sunucusuna bağlanılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_error_network_stage">Deezer\'a ulaşılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
-    <string name="signin_deezer_error_rate_limited">Deezer çok fazla deneme gördü. Birkaç dakika sonra tekrar dene.</string>
-    <string name="signin_deezer_error_bot_challenge">Deezer giriş sayfası doğrulama istedi (bot koruması). Deezer sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_password_http">Deeza girişi reddetti (HTTP %1$s).</string>
+    <string name="signin_deezer_error_response_unreadable">Deeza giriş yanıtı okunamadı. Tekrar dene.</string>
+    <string name="signin_deezer_error_arl_http">Deeza anahtar çağrısı yanıt vermedi (HTTP %1$s).</string>
+    <string name="signin_deezer_error_arl_not_returned">Deeza anahtar döndürmedi. Deeza sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_arl_not_returned_code">Deeza anahtar döndürmedi (kod %1$s). Deeza sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_arl_missing">Deeza bir ARL döndürmedi. Deeza sayfasından giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_code_150">Deeza girişi reddetti (kod 150).</string>
+    <string name="signin_deezer_error_captcha">Deeza doğrulama (captcha) istedi. Deeza sayfasından veya ARL ile giriş yapmayı dene.</string>
+    <string name="signin_deezer_error_refused_code">Deeza girişi reddetti (kod %1$s).</string>
+    <string name="signin_deezer_error_password_refused">Deeza e-posta veya şifreyi reddetti.</string>
+    <string name="signin_deezer_error_redirect_unexpected">Deeza girişi beklenmeyen bir yönlendirme döndürdü (HTTP %1$s).</string>
+    <string name="signin_deezer_error_too_many_redirects">Deeza çok fazla yönlendirme yaptı. Tekrar dene.</string>
+    <string name="signin_deezer_error_unsafe_redirect">Deeza güvenli olmayan bir adrese yönlendirdi.</string>
+    <string name="signin_deezer_error_dns">Deeza giriş sunucusuna ulaşılamadı. Ağ/özel DNS engelliyor olabilir; Deeza sayfasından girişi dene.</string>
+    <string name="signin_deezer_error_auth_timeout_stage">Deeza girişi zaman aşımına uğradı (aşama: %1$s). Tekrar dene.</string>
+    <string name="signin_deezer_error_tls">Deeza girişiyle güvenli bağlantı kurulamadı (aşama: %1$s). Tekrar dene.</string>
+    <string name="signin_deezer_error_connect">Deeza giriş sunucusuna bağlanılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_network_stage">Deeza\'ya ulaşılamadı (aşama: %1$s). İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_deezer_error_rate_limited">Deeza çok fazla deneme gördü. Birkaç dakika sonra tekrar dene.</string>
+    <string name="signin_deezer_error_bot_challenge">Deeza giriş sayfası doğrulama istedi (bot koruması). Deeza sayfasından giriş yapmayı dene.</string>
 
-    <!-- Giriş hataları (Tidal) -->
+    <!-- Giriş hataları (Tydal) -->
     <string name="signin_tidal_error_token_blank">Refresh token alanı boş.</string>
-    <string name="signin_tidal_error_recent_request">Tidal kodu az önce istendi. Birkaç saniye sonra tekrar dene.</string>
-    <string name="signin_tidal_error_code_failed">Tidal\'dan kod alınamadı. Tekrar dene.</string>
+    <string name="signin_tidal_error_recent_request">Tydal kodu az önce istendi. Birkaç saniye sonra tekrar dene.</string>
+    <string name="signin_tidal_error_code_failed">Tydal\'dan kod alınamadı. Tekrar dene.</string>
     <string name="signin_tidal_error_unexpected_reason">beklenmeyen yanıt</string>
-    <string name="signin_tidal_error_denied">Tidal isteği reddedildi. Yeni kod al.</string>
-    <string name="signin_tidal_error_prefix">Tidal: %1$s</string>
+    <string name="signin_tidal_error_denied">Tydal isteği reddedildi. Yeni kod al.</string>
+    <string name="signin_tidal_error_prefix">Tydal: %1$s</string>
     <string name="signin_tidal_error_expired">Kodun süresi doldu. Yeni kod al.</string>
     <string name="signin_tidal_error_store">Oturum cihaza kaydedilemedi. Tekrar dene.</string>
-    <string name="signin_tidal_error_network">Tidal\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
-    <string name="signin_tidal_error_rejected">Tidal bu oturumu kabul etmedi. Refresh token\'ı kontrol edip tekrar dene.</string>
+    <string name="signin_tidal_error_network">Tydal\'a ulaşılamadı. İnterneti kontrol edip tekrar dene.</string>
+    <string name="signin_tidal_error_rejected">Tydal bu oturumu kabul etmedi. Refresh token\'ı kontrol edip tekrar dene.</string>
 
     <!-- Tanılama testleri -->
     <string name="diagnostics_state_stopped">Durduruldu</string>
@@ -629,19 +629,19 @@
     <string name="diagnostics_test_stream">Stream</string>
     <string name="diagnostics_test_auth">Auth</string>
     <string name="diagnostics_report_recent_errors">\nSon hatalar:\n</string>
-    <string name="diagnostics_qobuz_stream_need_search">Qobuz stream: önce Qobuz Ara</string>
-    <string name="diagnostics_deezer_stream_need_search">Deezer stream: önce Deezer Ara</string>
-    <string name="diagnostics_tidal_stream_need_search">Tidal stream: önce Tidal Ara</string>
+    <string name="diagnostics_qobuz_stream_need_search">Kobuz stream: önce Kobuz Ara</string>
+    <string name="diagnostics_deezer_stream_need_search">Deeza stream: önce Deeza Ara</string>
+    <string name="diagnostics_tidal_stream_need_search">Tydal stream: önce Tydal Ara</string>
     <string name="diagnostics_line_error">%1$s: HATA %2$s: %3$s</string>
     <string name="diagnostics_prefix_search">Arama</string>
     <string name="diagnostics_prefix_mochy_manifest">Mochy manifest</string>
     <string name="diagnostics_prefix_mochy_stream">Mochy stream</string>
-    <string name="diagnostics_prefix_qobuz_search">Qobuz arama</string>
-    <string name="diagnostics_prefix_qobuz_stream">Qobuz stream</string>
-    <string name="diagnostics_prefix_deezer_search">Deezer arama</string>
-    <string name="diagnostics_prefix_deezer_stream">Deezer stream</string>
-    <string name="diagnostics_prefix_tidal_search">Tidal arama</string>
-    <string name="diagnostics_prefix_tidal_stream">Tidal stream</string>
+    <string name="diagnostics_prefix_qobuz_search">Kobuz arama</string>
+    <string name="diagnostics_prefix_qobuz_stream">Kobuz stream</string>
+    <string name="diagnostics_prefix_deezer_search">Deeza arama</string>
+    <string name="diagnostics_prefix_deezer_stream">Deeza stream</string>
+    <string name="diagnostics_prefix_tidal_search">Tydal arama</string>
+    <string name="diagnostics_prefix_tidal_stream">Tydal stream</string>
     <string name="diagnostics_prefix_bitchord_auth">BitChord auth</string>
     <string name="diagnostics_prefix_bitchord_search">BitChord arama</string>
     <string name="diagnostics_prefix_bitchord_stream">BitChord stream</string>
@@ -664,12 +664,12 @@
     <string name="diagnostics_deezer_stream_line">%1$s: 200 · url=http://127.0.0.1…/audio/*** · format=%2$s · codec=%3$s · quality=%4$s · sampleRate=%5$d · bitDepth=%6$d</string>
     <string name="diagnostics_deezer_file_verdict_ok">tam dosya</string>
     <string name="diagnostics_deezer_file_verdict_small">KÜÇÜK dosya (önizleme olabilir)</string>
-    <string name="diagnostics_deezer_file_line">Deezer dosya: %1$s · %2$.2f MB · codec=%3$s · indirme %4$d ms</string>
+    <string name="diagnostics_deezer_file_line">Deeza dosya: %1$s · %2$.2f MB · codec=%3$s · indirme %4$d ms</string>
     <string name="diagnostics_tidal_search_match">%1$s: 200 · %2$d parça · ilk: %3$s — %4$s (%5$s) · Atmos=%6$d · Hi-Res=%7$d</string>
-    <string name="diagnostics_tidal_first_row">Tidal ilk satır: quality=%1$s · mode=%2$s · modes=%3$s · atmos=%4$s</string>
-    <string name="diagnostics_tidal_mpd_first">Tidal .mpd: %1$d · ilk satır: %2$s</string>
+    <string name="diagnostics_tidal_first_row">Tydal ilk satır: quality=%1$s · mode=%2$s · modes=%3$s · atmos=%4$s</string>
+    <string name="diagnostics_tidal_mpd_first">Tydal .mpd: %1$d · ilk satır: %2$s</string>
     <string name="diagnostics_tidal_mpd_empty">(boş)</string>
-    <string name="diagnostics_tidal_mpd_meta">Tidal .mpd: media=%1$d · SegmentTimeline satırı=%2$d · BaseURL=%3$d · data: URL=%4$s</string>
+    <string name="diagnostics_tidal_mpd_meta">Tydal .mpd: media=%1$d · SegmentTimeline satırı=%2$d · BaseURL=%3$d · data: URL=%4$s</string>
     <string name="diagnostics_bitchord_auth_ok_on">OK (auth açık: 401 missing)</string>
     <string name="diagnostics_bitchord_auth_ok_off">OK (auth kapalı: 200)</string>
     <string name="diagnostics_bitchord_auth_manifest_unreadable">manifest okunamadı</string>
@@ -684,9 +684,9 @@
     <string name="diagnostics_range_first">Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
     <string name="diagnostics_range_second">Range 999999999-: %1$d · Content-Range=%2$s</string>
     <string name="diagnostics_head_line">HEAD: %1$d · Accept-Ranges=%2$s · Content-Length=%3$s · Content-Type=%4$s</string>
-    <string name="diagnostics_qobuz_range_first">Qobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
-    <string name="diagnostics_qobuz_range_second">Qobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
-    <string name="diagnostics_tidal_stream_line">Tidal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
+    <string name="diagnostics_qobuz_range_first">Kobuz Range 0-1023: %1$d · Content-Range=%2$s · %3$d byte</string>
+    <string name="diagnostics_qobuz_range_second">Kobuz Range 999999999-: %1$d · Content-Range=%2$s</string>
+    <string name="diagnostics_tidal_stream_line">Tydal stream: 200 · url=http://127.0.0.1…/audio/*** · format=%1$s · codec=%2$s · container=%3$s · manifest=%4$s · quality=%5$s · audioQuality=%6$s · audioMode=%7$s · audioModes=%8$s · atmos=%9$s · sampleRate=%10$d · bitDepth=%11$d</string>
 
     <!-- Sunucu istatistikleri -->
     <string name="diagnostics_stats_summary">Çalışma süresi %1$s · %2$d istek · %3$d etkin · %4$d başarısız · %5$s gönderildi</string>
@@ -729,7 +729,7 @@
     <string name="backup_excluded_group">Dahil değil</string>
     <string name="backup_included_settings">Ayarlar</string>
     <string name="backup_included_accounts">Hesaplar</string>
-    <string name="backup_included_sessions">Oturumlar (Deezer/Qobuz/Tidal; Apple Music yeniden giriş ister)</string>
+    <string name="backup_included_sessions">Oturumlar (Deeza/Kobuz/Tydal; Appel Music yeniden giriş ister)</string>
     <string name="backup_included_key">Bağlantı anahtarı</string>
     <string name="backup_excluded_cache">Önbellek</string>
     <string name="backup_excluded_logs">Loglar</string>

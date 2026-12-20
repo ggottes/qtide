@@ -385,7 +385,7 @@ function footer() {
           </div>
         </div>
         <div class="site-footer__bottom micro">
-          <p>© <span data-year>2026</span> Qtide contributors — AGPLv3. Not affiliated with Mochy, BitChord, LastWave, Deezer, Qobuz, Tidal or Apple Music.</p>
+          <p>© <span data-year>2026</span> Qtide contributors — AGPLv3. Not affiliated with any third-party music service or target app.</p>
           <p>Type: Anton, Instrument Serif, JetBrains Mono (OFL) · Roboto &amp; Material Symbols via <a href="https://github.com/materialwebunofficial/materialwebunofficial.github.io" target="_blank" rel="noopener">md3e-web</a>, GitHub-hosted.</p>
         </div>
       </div>

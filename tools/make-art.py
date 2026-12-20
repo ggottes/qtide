@@ -7,7 +7,7 @@ Writes:
   docs/assets/qtide-icon.png            512x512 app icon: the white mark on an ink tile
   docs/assets/qtide-logo.png            monochrome lockup: mark + QTIDE in Anton (for dark backgrounds)
   docs/assets/qtide-logo-light.png      monochrome lockup: mark + QTIDE in Anton (for light backgrounds)
-  docs/assets/mochy/icon-<service>.png  512x512 Mochy web-module icons (deezer, qobuz, tidal, apple, amazon, pool)
+  docs/assets/mochy/icon-<alias>.png    512x512 Mochy web-module icons (deeza, kobuz, tydal, appel, amazin, pool)
   docs/assets/mochy/banner.png          1200x600 Mochy web-module banner
 
 Qtide has one logo: the white Q mark (ring, play triangle, wave tail) on the ink tile. The
@@ -19,8 +19,10 @@ visible 72 dp launcher tile maps the 108 dp viewport, so the mark uses outer rad
 0.288 * 72 = 20.736 dp with its bounding box centred on (54, 54); the ring centre sits at
 (51.16, 51.16) because the tail extends to the lower right.
 
-The docs/assets/mochy files are the copies published under assets/brand in the public
-ggottes/qtide-old repository, which is where Mochy's manifest points (jsDelivr).
+The docs/assets/mochy files are published on the Qtide GitHub Pages site and are where
+Mochy's manifest points (ManifestBuilder.ART_WEB_BASE). Each music service is an original
+letter tile: the alias's first letter (D, K, T, A, A) in the Anton display face on that
+service's accent gradient. No service logo is drawn or bundled.
 
 Mochy takes a square icon (512 is plenty) and a wide banner whose bottom third stays calm
 (the icon and the module's name sit over it) and takes the page tint from the banner.
@@ -50,12 +52,13 @@ TEAL = "2BD4C4"
 VIOLET = "7658F5"
 WHITE = "FFFFFF"
 
-SERVICE_ACCENTS = {
-    "deezer": "A238FF",
-    "qobuz": "1E6BFF",
-    "tidal": "39D5C8",
-    "apple": "FC3C44",
-    "amazon": "46C3FF",
+# Service art is keyed by the alias: accent colour, tile gradient and the tile's letter.
+SERVICE_ART = {
+    "deeza": ("A238FF", ("A238FF", "7A1FE0"), "D", WHITE),
+    "kobuz": ("1E6BFF", ("2E7CFF", "1450D6"), "K", WHITE),
+    "tydal": ("39D5C8", ("182131", "0B0F18"), "T", WHITE),
+    "appel": ("FC3C44", ("FC3C44", "C4182E"), "A", WHITE),
+    "amazin": ("46C3FF", ("46C3FF", "0F7FB3"), "A", INK),
 }
 
 FONT_CANDIDATES = (
@@ -211,52 +214,37 @@ def draw_wave(
     canvas.drawPath(path, stroke_paint(hex_rgb, stroke_width, alpha))
 
 
-def glyph_image(service: str, size: int) -> skia.Image:
-    """The service glyph as white art on a transparent square (the SVG's background tile removed)."""
-    svg = (SERVICE_SVGS / f"{service}.svg").read_text(encoding="utf-8")
-    svg = re.sub(r"<rect\b[^>]*/>", "", svg, count=1)
-    # SVGDOM lays the viewBox out inside the svg's width/height attributes, so scale by the
-    # declared width (the three docs SVGs declare 64 even when the viewBox is 180).
-    width = re.search(r'\bwidth="([0-9.]+)"', svg)
-    if width is None or "viewBox" not in svg:
-        raise SystemExit(f"{service}.svg needs a width and a viewBox")
-    source_w = float(width.group(1))
-    surface = skia.Surface(size, size)
-    canvas = surface.getCanvas()
-    canvas.clear(skia.ColorTRANSPARENT)
-    scale = size / source_w
+def draw_letter(canvas: skia.Canvas, letter: str, cx: float, cy: float, height: float, hex_rgb: str) -> None:
+    """The alias initial drawn from the Anton glyph outline, scaled to [height] and centred."""
+    font = skia.Font(ANTON, 100)
+    glyph = font.textToGlyphs(letter)
+    path = font.getPath(glyph[0]) if glyph else None
+    if path is None or path.isEmpty():
+        raise SystemExit(f"Anton has no glyph for {letter!r}")
+    bounds = path.getBounds()
+    scale = height / bounds.height()
+    canvas.save()
+    canvas.translate(
+        cx - (bounds.left() + bounds.right()) / 2.0 * scale,
+        cy - (bounds.top() + bounds.bottom()) / 2.0 * scale,
+    )
     canvas.scale(scale, scale)
-    stream = skia.MemoryStream(skia.Data.MakeWithCopy(svg.encode("utf-8")))
-    dom = skia.SVGDOM.MakeFromStream(stream)
-    dom.render(canvas)
-    return surface.makeImageSnapshot()
+    canvas.drawPath(path, fill_paint(hex_rgb=hex_rgb))
+    canvas.restore()
 
 
 def draw_service_tile(canvas: skia.Canvas, service: str, x: float, y: float, size: float, accent: str) -> None:
     radius = size * 0.24
-    tile_colors = {
-        "deezer": ("A238FF", "7A1FE0"),
-        "qobuz": ("2E7CFF", "1450D6"),
-        "tidal": ("182131", "0B0F18"),
-        "apple": ("FC3C44", "C4182E"),
-        "amazon": ("46C3FF", "0F7FB3"),
-    }[service]
+    _, (top, bottom), letter, letter_hex = SERVICE_ART[service]
     shader = skia.GradientShader.MakeLinear(
         [skia.Point(x, y), skia.Point(x + size, y + size)],
-        [color(tile_colors[0]), color(tile_colors[1])],
+        [color(top), color(bottom)],
     )
     canvas.drawRRect(skia.RRect.MakeRectXY(rect(x, y, size, size), radius, radius), fill_paint(shader=shader))
-    if service == "tidal":
+    if service == "tydal":
         border = stroke_paint(WHITE, 2.0, 64)
         canvas.drawRRect(skia.RRect.MakeRectXY(rect(x, y, size, size), radius, radius), border)
-    glyph = glyph_image(service, int(round(size)))
-    canvas.drawImageRect(
-        glyph,
-        rect(0, 0, glyph.width(), glyph.height()),
-        rect(x, y, size, size),
-        skia.SamplingOptions(skia.FilterMode.kLinear),
-        fill_paint(),
-    )
+    draw_letter(canvas, letter, x + size / 2.0, y + size / 2.0, size * 0.52, letter_hex)
 
 
 def draw_pool_tile(canvas: skia.Canvas, x: float, y: float, size: float) -> None:
@@ -382,7 +370,7 @@ def banner(path: Path) -> None:
     draw_mark(canvas, start_x + mark_r, center_y, mark_r, tail_hex=TEAL)
     draw_wordmark(canvas, 0, center_y, "QTIDE", text_size, WHITE, tracking, left=start_x + mark_r * 2.0 + gap)
 
-    draw_wordmark(canvas, w / 2.0, 336, "DEEZER  ·  QOBUZ  ·  TIDAL", 28, "9AA7C7", 6.0)
+    draw_wordmark(canvas, w / 2.0, 336, "DEEZA  ·  KOBUZ  ·  TYDAL", 28, "9AA7C7", 6.0)
     draw_wave(canvas, 476, 724, 380, 5.0, 2.0, TEAL, 3.0, 190)
 
     # keep the bottom third quiet: the module icon and name sit there
@@ -418,7 +406,7 @@ def main() -> int:
     app_icon(OUT / "qtide-icon.png")
     logo(OUT / "qtide-logo.png", SITE_PAPER)
     logo(OUT / "qtide-logo-light.png", SITE_INK)
-    for service, accent in SERVICE_ACCENTS.items():
+    for service, (accent, *_rest) in SERVICE_ART.items():
         service_icon(service, accent, MOCHY_OUT / f"icon-{service}.png")
     # the retired Pool module's icon, kept with the old module's refreshed assets
     pool_icon(MOCHY_OUT / "icon-pool.png")

@@ -52,13 +52,12 @@ class ManifestBuilderTest {
             assertNull(m["checkValidLossless"])
             assertNull(m["bitchordAuth"])
             // Mochy needs public HTTPS pictures and the cover CDNs declared so artwork loads.
-            val iconBase = when (service) {
-                Service.APPLE -> ManifestBuilder.APPLE_ICON
-                Service.AMAZON -> ManifestBuilder.AMAZON_ICON
-                else -> "${ManifestBuilder.ART_WEB_BASE}/icon-${service.slug}.png"
-            }
-            assertEquals(iconBase, m["icon"]!!.jsonPrimitive.content)
+            val iconUrl = "${ManifestBuilder.ART_WEB_BASE}/icon-${ManifestBuilder.artName(service)}.png"
+            assertEquals(iconUrl, m["icon"]!!.jsonPrimitive.content)
+            assertEquals(ManifestBuilder.MODULE_BANNER, m["banner"]!!.jsonPrimitive.content)
             assertEquals("${ManifestBuilder.ART_WEB_BASE}/banner.png", m["banner"]!!.jsonPrimitive.content)
+            assertFalse(m["icon"]!!.jsonPrimitive.content.contains(service.slug))
+            assertFalse(m["icon"]!!.jsonPrimitive.content.contains("qtide-old"))
             assertTrue(m["icon"]!!.jsonPrimitive.content.startsWith("https://"))
             assertTrue(m["banner"]!!.jsonPrimitive.content.startsWith("https://"))
             assertEquals(
@@ -82,12 +81,16 @@ class ManifestBuilderTest {
             ),
             ManifestBuilder.artworkDomains(Service.APPLE),
         )
-        assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-apple.png", ManifestBuilder.APPLE_ICON)
+        assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-appel.png", ManifestBuilder.moduleIcon(Service.APPLE))
         assertEquals(
             listOf("m.media-amazon.com", "images-na.ssl-images-amazon.com"),
             ManifestBuilder.artworkDomains(Service.AMAZON),
         )
-        assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-amazon.png", ManifestBuilder.AMAZON_ICON)
+        assertEquals("https://ggottes.github.io/qtide/assets/mochy/icon-amazin.png", ManifestBuilder.moduleIcon(Service.AMAZON))
+        assertEquals(
+            listOf("deeza", "kobuz", "tydal", "appel", "amazin"),
+            Service.entries.map { ManifestBuilder.artName(it) },
+        )
     }
 
     @Test

@@ -90,7 +90,7 @@ class MediaRouteTest {
             assertEquals("no-store", mochy.header("cache-control"))
             val mj = json(mochy)
             assertEquals("qtide-deezer", mj["id"]!!.jsonPrimitive.content)
-            assertEquals("Qtide Deezer", mj["name"]!!.jsonPrimitive.content)
+            assertEquals("Qtide Deeza", mj["name"]!!.jsonPrimitive.content)
             assertNull(mj["allowDownloads"])
             assertNull(mj["bitchordAuth"])
 
@@ -98,7 +98,7 @@ class MediaRouteTest {
             assertEquals(1, bc["allowDownloads"]!!.jsonPrimitive.int)
             assertEquals(0, bc["checkValidLossless"]!!.jsonPrimitive.int)
             assertFalse(bc["bitchordAuth"]!!.jsonPrimitive.boolean)
-            assertEquals("Qtide Deezer", bc["name"]!!.jsonPrimitive.content)
+            assertEquals("Qtide Deeza", bc["name"]!!.jsonPrimitive.content)
 
             val search = h.get("/$pathKey/deezer/search?q=Daft+Punk%20Harder&quality=lossless&atmos=auto")
             assertEquals(200, search.status)

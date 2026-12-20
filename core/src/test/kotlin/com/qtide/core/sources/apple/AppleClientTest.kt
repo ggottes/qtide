@@ -311,7 +311,7 @@ class AppleClientTest {
             assertEquals("AAC", aacMeta.label)
             assertEquals("audio/mp4", aacMeta.mime)
 
-            assertEquals("Apple Music", AppleClient.labelFor(null, null, null))
+            assertEquals("Appel Music", AppleClient.labelFor(null, null, null))
         } finally {
             dir.deleteRecursively()
         }
@@ -717,7 +717,7 @@ class AppleClientTest {
 
         val info = client.verify(NoSecrets)
         assertNotNull(info)
-        assertEquals("Apple Music", info!!.plan)
+        assertEquals("Appel Music", info!!.plan)
         assertEquals("US", info.country)
         assertEquals("Hi-Res · Lossless · Atmos", info.qualitySummary)
         assertNull(info.displayName)

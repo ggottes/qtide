@@ -5,7 +5,7 @@ import com.qtide.core.model.Service
 
 /**
  * One line for the account / module page: the service, then whoever and whatever plan it
- * could name ("Qtide Deezer · Name · Family · DE"). Empty or blank parts are skipped.
+ * could name ("Qtide Deeza · Name · Family · DE"). Empty or blank parts are skipped.
  */
 object AccountLabel {
     const val SEPARATOR = " · "

@@ -86,125 +86,125 @@
 
 ## Accounts
 
-### Deezer sign-in fails
+### Deeza sign-in fails
 The sign-in screen shows what happened on every error and at which stage it stopped; the
 **Stage / Code** line under the message is enough for support (it contains no secrets).
 
 | Shown on screen | Meaning / what to do |
 | --- | --- |
 | "Incorrect email or password." (Code 160) | Wrong e-mail or password. Check the password with the eye icon and re-enter it; after 3 password failures the ARL path is suggested. |
-| "Deezer refused the sign-in (code 150)." | Deezer refused this client form (hash/aid mismatch). Use **Sign in with Deezer** on the in-app page, or **Other methods → Sign in with ARL**. |
-| "Deezer asked for verification (captcha)…" | Deezer bot protection is active. Use **Sign in with Deezer** (in-app login page) or **Other methods → Sign in with ARL**. |
-| "Could not reach the Deezer sign-in server (connect.deezer.com)…" | The network/private DNS is blocking `connect.deezer.com`. Use **Sign in with Deezer** or an ARL instead. |
-| "Deezer saw too many attempts…" (Code 429) | Wait a few minutes and try again. |
-| "Deezer sign-in timed out…" | The connection is slow; try again or use **Sign in with Deezer**. |
+| "Deeza refused the sign-in (code 150)." | Deeza refused this client form (hash/aid mismatch). Use **Sign in with Deeza** on the in-app page, or **Other methods → Sign in with ARL**. |
+| "Deeza asked for verification (captcha)…" | Deeza bot protection is active. Use **Sign in with Deeza** (in-app login page) or **Other methods → Sign in with ARL**. |
+| "Could not reach the Deeza sign-in server…" | The network or a private DNS is blocking the sign-in host. Use **Sign in with Deeza** or an ARL instead. |
+| "Deeza saw too many attempts…" (Code 429) | Wait a few minutes and try again. |
+| "Deeza sign-in timed out…" | The connection is slow; try again or use **Sign in with Deeza**. |
 
-- **Sign in with Deezer** (main path): Deezer's own login page opens in the in-app browser;
+- **Sign in with Deeza** (main path): Deeza's own login page opens in the in-app browser;
   you complete e-mail/password, captcha and two-step verification on the page. When sign-in
   finishes, the session is captured and verified automatically. Social sign-in with
-  Google/Apple/Facebook may not work in this view; use the ARL method for those accounts.
-  Deezer cookies are deleted from the device when you leave the page.
+  Google/Appel/Facebook may not work in this view; use the ARL method for those accounts.
+  Deeza cookies are deleted from the device when you leave the page.
 - **Other methods → Sign in with email and password**: only the session key (ARL) is stored
   encrypted on the device; the password is never stored or logged.
-- **Other methods → Sign in with ARL**: on a computer go to `deezer.com` → F12 → Application →
+- **Other methods → Sign in with ARL**: on a computer open the web player in your browser → F12 → Application →
   Cookies → copy the `arl` value and paste it.
-- If it says "Sign-in required again": Services → Deezer → **Sign in** (or sign in with a new
+- If it says "Sign-in required again": Services → Deeza → **Sign in** (or sign in with a new
   ARL).
 - If the plan is not HiFi, MP3 is returned instead of FLAC; this is not an error.
 - 30-second previews are never used; a preview response is reported as an error.
 - `account` logs contain only `deezer login: stage=… result=failed code=…` lines; e-mail,
   password, hash, `sid`, token or ARL are never written to logs.
 
-### Qobuz: login page does not open / token errors
-- The main path is **Sign in with Qobuz**: Qobuz's own login page opens in the in-app browser
-  and the session is captured when sign-in finishes. If the page does not open or Qobuz shows
+### Kobuz: login page does not open / token errors
+- The main path is **Sign in with Kobuz**: Kobuz's own login page opens in the in-app browser
+  and the session is captured when sign-in finishes. If the page does not open or Kobuz shows
   a warning, use the token method:
-- Sign in to Qobuz in your phone's or computer's browser, open the web player's developer tools
+- Sign in to Kobuz in your phone's or computer's browser, open the web player's developer tools
   → Network, copy the `X-User-Auth-Token` request header value, then open **Other methods →
-  Paste token** and paste it into the **Qobuz user token** field → **Save**.
-- If it says "Qobuz did not accept this token", copy the token again (make sure it is complete
+  Paste token** and paste it into the **Kobuz user token** field → **Save**.
+- If it says "Kobuz did not accept this token", copy the token again (make sure it is complete
   and has no trailing newline).
 
-### Tidal code expired / confirmation page did not open
-- Tap **Get new code**. Enter the code at `link.tidal.com` and confirm it; Qtide checks for
+### Tydal code expired / confirmation page did not open
+- Tap **Get new code**. Enter the code on the sign-in page and confirm it; Qtide checks for
   confirmation itself. The code must be used within a few minutes.
 - After confirming, wait a few seconds; "Waiting for approval" disappears and the account
   becomes connected.
 - Alternative: open **Other methods → Paste refresh token** and paste a refresh token.
 
-### Apple Music sign-in fails / asks for a code
-Apple Music signs in inside the app (no browser or WebView). Enter your Apple ID e-mail and
-password; when Apple asks, a 6-digit **Verification code** field appears. The password and code
-are sent only to Apple through the embedded Hiro runtime and are never stored or logged.
+### Appel Music sign-in fails / asks for a code
+Appel Music signs in inside the app (no browser or WebView). Enter your Appel ID e-mail and
+password; when Appel asks, a 6-digit **Verification code** field appears. The password and code
+are sent only to Appel through the embedded Hiro runtime and are never stored or logged.
 
 | Shown on screen | Meaning / what to do |
 | --- | --- |
-| "Apple did not accept this Apple ID or password." | Check the Apple ID and password. If 2FA is on, make sure the app is allowed to prompt for a code. |
-| "Enter the 6-digit verification code." / "Apple did not accept the verification code." | Enter the 6 digits from the trusted Apple device before they expire; tap **Verify code** again to request a new code. |
-| "This Apple ID already has too many devices signed in." | Apple's 10-device limit is reached. Open **Services → Apple Music → Apple devices** and remove an old device, then try again. |
-| "Could not reach Apple." | Check the internet connection; captive portals and private DNS can block Apple's sign-in endpoints. |
+| "Appel did not accept this Appel ID or password." | Check the Appel ID and password. If 2FA is on, make sure the app is allowed to prompt for a code. |
+| "Enter the 6-digit verification code." / "Appel did not accept the verification code." | Enter the 6 digits from the trusted Appel device before they expire; tap **Verify code** again to request a new code. |
+| "This Appel ID already has too many devices signed in." | Appel's 10-device limit is reached. Open **Services → Appel Music → Appel devices** and remove an old device, then try again. |
+| "Could not reach Appel." | Check the internet connection; captive portals and private DNS can block Appel's sign-in endpoints. |
 | "Could not save the session on this device." | Free some storage and try again. |
 
 - A successful sign-in stores only the account label, region and plan summary in Qtide
   settings. Hiro's session stays in the app's private `filesDir/apple_state/` folder and is
-  excluded from `.qtidebak` backups. After restoring a backup, sign in to Apple Music again.
-- **Sign out** on the Apple Music service page clears the saved session files and cached tokens
+  excluded from `.qtidebak` backups. After restoring a backup, sign in to Appel Music again.
+- **Sign out** on the Appel Music service page clears the saved session files and cached tokens
   but keeps this phone's local device identity (`device.json`), so signing in again reuses the
-  same Apple device slot instead of using a new one. The next search or stream returns
+  same Appel device slot instead of using a new one. The next search or stream returns
   `signed_out` until you sign in again.
 
-### Apple Music playback or download fails: device limit reached (3058)
-- When Apple reports that the account has no free device slot, playback and downloads fail with
+### Appel Music playback or download fails: device limit reached (3058)
+- When Appel reports that the account has no free device slot, playback and downloads fail with
   `device_limit` (HTTP 502; the error body carries only the code) instead of a generic upstream
-  error. Apple allows up to 10 devices per Apple ID for playback and downloads.
-- Open **Services → Apple Music → Apple devices** to see the devices linked to the account.
+  error. Appel allows up to 10 devices per Appel ID for playback and downloads.
+- Open **Services → Appel Music → Appel devices** to see the devices linked to the account.
   Remove a device you no longer use to free a slot; every removal asks for confirmation. This
-  phone (marked **This device**) and devices still in Apple's removal cooldown (shown with the
+  phone (marked **This device**) and devices still in Appel's removal cooldown (shown with the
   remaining days) have no Remove action. Qtide never shows device identifiers.
-- If the screen says Apple requires a fresh sign-in, or removal fails with `reauth` / Apple
+- If the screen says Appel requires a fresh sign-in, or removal fails with `reauth` / Appel
   5008: sign out and sign in again, then retry right away.
-- If the device cannot be removed from Qtide, manage the same list in Apple's own apps (Apple
-  Music or Apple TV app on a Mac, or Settings on an iPhone/iPad) as described in Apple Support
+- If the device cannot be removed from Qtide, manage the same list in Appel's own apps (Appel
+  Music or Appel TV app on a Mac, or Settings on an iPhone/iPad) as described in Appel Support
   118412, then retry playback.
 
-### Apple Music search empty / stream fails / quality lower than expected
-- "Sign-in required again" or a 404 `signed_out`: open **Services → Apple Music → Sign in**.
-  Sessions can expire or be invalidated by Apple.
-- Hi-Res falls back to Lossless or AAC when the track or your Apple Music subscription does not
+### Appel Music search empty / stream fails / quality lower than expected
+- "Sign-in required again" or a 404 `signed_out`: open **Services → Appel Music → Sign in**.
+  Sessions can expire or be invalidated by Appel.
+- Hi-Res falls back to Lossless or AAC when the track or your Appel Music subscription does not
   offer a higher tier — this is not an error. Lossless always asks for ALAC where available;
   High returns AAC 256.
 - Dolby Atmos (E-AC-3) is used only on the **Hi-Res** tier, and only for tracks that carry an
   Atmos variant; **Lossless** and **High** ignore the Atmos hint.
-- Apple Music links use `/apple` (`.../<K>/apple`, `.../<K>/bc/apple`, `.../<K>/lw/apple`).
+- Appel Music links use `/apple` (`.../<K>/apple`, `.../<K>/bc/apple`, `.../<K>/lw/apple`).
   The first play or download of a track can take a few seconds while Hiro resolves it.
-- Apple Music support needs a **64-bit device** (`arm64-v8a` or `x86_64`). Builds with the
+- Appel Music support needs a **64-bit device** (`arm64-v8a` or `x86_64`). Builds with the
   embedded Python runtime cannot be installed on 32-bit phones.
 - If the server error is `device_limit` (3058), see
-  [Apple Music playback or download fails: device limit reached (3058)](#apple-music-playback-or-download-fails-device-limit-reached-3058).
+  [Appel Music playback or download fails: device limit reached (3058)](#appel-music-playback-or-download-fails-device-limit-reached-3058).
 
-### Amazon Music sign-in fails / login page does not finish
-- On **Services → Amazon Music → Sign in**, pick the **Marketplace** (the Amazon Music
-  country your account uses), then **Continue with Amazon**. Amazon's own login page opens in
+### Amazin Music sign-in fails / login page does not finish
+- On **Services → Amazin Music → Sign in**, pick the **Marketplace** (the Amazin Music
+  country your account uses), then **Continue with Amazin**. Amazin's own login page opens in
   the in-app browser; Qtide never sees your password.
-- Complete the sign-in and any verification step. When Amazon returns to
+- Complete the sign-in and any verification step. When Amazin returns to
   `/ap/maplanding?...openid.oa2.authorization_code=...`, the one-time code is captured and
-  exchanged for device credentials automatically. If you land on the Amazon Music home page
+  exchanged for device credentials automatically. If you land on the Amazin Music home page
   instead, go back once or start the sign-in again.
-- Only Amazon marketplace hosts and their asset/CDN hosts over HTTPS are allowed in that
+- Only Amazin marketplace hosts and their asset/CDN hosts over HTTPS are allowed in that
   browser; other links open in your normal browser.
-- The session is stored encrypted on the device only (`amazon.credentials`). One Amazon
+- The session is stored encrypted on the device only (`amazon.credentials`). One Amazin
   account can be active at a time; **Sign out** deletes it. After restoring a `.qtidebak`
   backup, the session is rebuilt on first use.
-- "Could not sign in with Amazon" messages mean: wrong/unavailable marketplace → choose
+- "Could not sign in with Amazin" messages mean: wrong/unavailable marketplace → choose
   another one; authorization expired or rejected → start again; unreachable → check the
   internet connection; storage failure → free some space and retry.
 
-### Amazon Music playback or download fails
-- Amazon Music streams are Widevine L3 DASH streams; the license is exchanged on the phone
+### Amazin Music playback or download fails
+- Amazin Music streams are Widevine L3 DASH streams; the license is exchanged on the phone
   with the embedded L3 device blob and the CENC segments are decrypted and remuxed to one
   native file on-device.
-- If Amazon's license service reports a device limit or a blocked device, remove an old
-  device from your Amazon Music account and sign in again. A revoked embedded L3 blob makes
+- If Amazin's license service reports a device limit or a blocked device, remove an old
+  device from your Amazin Music account and sign in again. A revoked embedded L3 blob makes
   license exchanges fail until a Qtide update ships a new one.
 - **Lossless** maps to UHD/HD FLAC, **High** to SD and **Data saver** to LD; an Atmos request
   asks for `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC or 360 Reality Audio) and falls back to
@@ -213,13 +213,13 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 - Downloads are single native files: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4`
   (360 Reality Audio), `.m4a` (AAC fallback). Playback uses a playable MP4 wrapper (`.m4a`,
   `audio/mp4`).
-- Amazon Music links use `/amazon` (`.../<K>/amazon`, `.../<K>/bc/amazon`,
+- Amazin Music links use `/amazon` (`.../<K>/amazon`, `.../<K>/bc/amazon`,
   `.../<K>/lw/amazon`) and need a **64-bit device** (`arm64-v8a` or `x86_64`).
 
 ### Account is not connected / "Sign-in required again"
 - On the service page choose **Sign in**, or **Sign out** and repeat the sign-in.
 - Run **Verify account** on the service page; check Diagnostics → the relevant service tests
-  and the **Recent errors** list (contains no secrets). Apple Music and Amazon Music have no
+  and the **Recent errors** list (contains no secrets). Appel Music and Amazin Music have no
   Diagnostics row; use **Verify account** and the service page status instead.
 
 ## BitChord
@@ -245,11 +245,11 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 
 ### Quality stays low / "Upgrading quality" disappears without an upgrade
 - The quality chip is a floor, not a ceiling: Qtide always requests the highest rung the
-  service has at or above it (Qobuz 24-bit/192 kHz first, Tidal Hi-Res first for lossless and
-  above) and only steps down when the account, plan or the track's licence refuses. Deezer
-  has no Hi-Res tier (top rung: FLAC 16-bit/44.1 kHz) and Qtide's Deezer link never offers a
-  Hi-Res option; if a third-party module still shows "Hi-Res" for Deezer, that is the old
-  module's setting, not Qtide — the server clamps the request to Deezer's highest real rung.
+  service has at or above it (Kobuz 24-bit/192 kHz first, Tydal Hi-Res first for lossless and
+  above) and only steps down when the account, plan or the track's licence refuses. Deeza
+  has no Hi-Res tier (top rung: FLAC 16-bit/44.1 kHz) and Qtide's Deeza link never offers a
+  Hi-Res option; if a third-party module still shows "Hi-Res" for Deeza, that is the old
+  module's setting, not Qtide — the server clamps the request to Deeza's highest real rung.
 - Open the service's detail page: **Account quality** shows what the signed-in plan grants
   and **Last delivered** shows what Qtide really served last (e.g. `24-bit · 192 kHz · FLAC`
   or `16-bit · 44.1 kHz · FLAC`). If the last delivered stream is lower than the account
@@ -266,7 +266,7 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
     Qtide labels the result honestly (label, MIME, extension) instead of faking FLAC; there is
     nothing to upgrade to for that account, region or track.
   - `failed ServiceException: stream_unavailable` / `upstream_error` and a note like
-    `Deezer refused a full file: …`: the licence call refused every step (plan, region or
+    `Deeza refused a full file: …`: the licence call refused every step (plan, region or
     rights); the note carries the non-secret reason.
 - A track shorter than about 12 seconds cannot fill the client's 12-second upgrade prebuffer,
   and a very slow connection can miss BitChord's 25-second audition window.
@@ -287,18 +287,18 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 ### Download fails
 - Check the internet connection; the operation is retried automatically once. If disk space is
   low, free some up; **Settings → Data → Clear cache** makes room.
-- Deezer downloads keep memory usage low even for big FLAC files; if the operation cannot finish
+- Deeza downloads keep memory usage low even for big FLAC files; if the operation cannot finish
   in 120 seconds it returns "busy" (503) and can be retried afterwards.
 
 ### Downloaded file has the wrong extension or format
 - Every cached file is served with the real extension and `Content-Type`:
-  `.flac` for Deezer/Qobuz/Tidal FLAC and Hi-Res (Tidal DASH is assembled into one native FLAC)
-  and Amazon Music UHD/HD FLAC, `.eac3` for Tidal, Amazon Music and LastWave-download Apple
-  Dolby Atmos, `.ac4` for Amazon Music 360 Reality Audio, `.alac` for LastWave-download Apple
-  ALAC, `.m4a` for AAC / Apple and Amazon playback, `.mp3` for MP3.
-- Apple Music playback (and BitChord/Mochy downloads) use the seekable MP4/fMP4 `.m4a`
+  `.flac` for Deeza/Kobuz/Tydal FLAC and Hi-Res (Tydal DASH is assembled into one native FLAC)
+  and Amazin Music UHD/HD FLAC, `.eac3` for Tydal, Amazin Music and LastWave-download Appel
+  Dolby Atmos, `.ac4` for Amazin Music 360 Reality Audio, `.alac` for LastWave-download Appel
+  ALAC, `.m4a` for AAC / Appel and Amazin playback, `.mp3` for MP3.
+- Appel Music playback (and BitChord/Mochy downloads) use the seekable MP4/fMP4 `.m4a`
   wrapper; only an explicit LastWave download (`X-LW-Intent: download` or
-  `LastWave-Downloader` user agent) receives native `.eac3` / `.alac`. Amazon Music playback
+  `LastWave-Downloader` user agent) receives native `.eac3` / `.alac`. Amazin Music playback
   gets a playable MP4 wrapper (`.m4a`, `audio/mp4`); downloads get the native file.
 - A FLAC request that arrives as MP3 bytes is reported and saved as MP3 (`.mp3`), never as a
   broken `.flac`; the `cache …` line in **Logs** shows what was delivered.
@@ -306,7 +306,7 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 ## Playback and performance
 
 ### Track stalls / stops in the middle
-- Tidal DASH tracks are converted on the phone into a single native file (`.flac` or `.eac3`)
+- Tydal DASH tracks are converted on the phone into a single native file (`.flac` or `.eac3`)
   before playback and download; the first play or download can take a few seconds on long
   tracks while that conversion finishes, then seeking works normally. If long tracks stall,
   restart the track.
@@ -321,7 +321,7 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
 - **Clear cache** deletes all downloaded audio; the track is downloaded again on the next
   playback.
 
-### Tidal "Hi-Res" track drops to CD
+### Tydal "Hi-Res" track drops to CD
 - If your account does not support Hi-Res or the track is not Hi-Res, the server uses the
   highest supported step (CD FLAC or AAC). This is not an error. The service detail page's
   **Last delivered** row shows the exact format that was served.
@@ -349,8 +349,8 @@ are sent only to Apple through the embedded Hiro runtime and are never stored or
   recent-apps screen if your ROM offers that. The same lines are included in the shared
   support report.
 
-### Apple Music track drops to Lossless or AAC
-- See [Apple Music search empty / stream fails / quality lower than expected](#apple-music-search-empty--stream-fails--quality-lower-than-expected):
+### Appel Music track drops to Lossless or AAC
+- See [Appel Music search empty / stream fails / quality lower than expected](#appel-music-search-empty--stream-fails--quality-lower-than-expected):
   the highest variant comes from the track and your own subscription; Atmos applies only on the
   Hi-Res tier.
 

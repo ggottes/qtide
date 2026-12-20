@@ -458,25 +458,25 @@ object DeezerAuth {
     internal fun open(arl: String, http: HttpClient): DeezerOpen {
         val trimmed = arl.trim()
         if (trimmed.isEmpty()) {
-            return DeezerOpen.Failed("No Deezer session.", signedOut = true)
+            return DeezerOpen.Failed("No Deeza session.", signedOut = true)
         }
         val answer = gateway(http, trimmed, null, "deezer.getUserData", null, null)
         if (answer.status == 401 || answer.status == 403) {
-            return DeezerOpen.Failed("Deezer session rejected (HTTP ${answer.status}).", "HTTP ${answer.status}", signedOut = true)
+            return DeezerOpen.Failed("Deeza session rejected (HTTP ${answer.status}).", "HTTP ${answer.status}", signedOut = true)
         }
         if (!answer.httpOk) {
             val refusal = answer.errors.ifBlank { "HTTP ${answer.status}" }
-            return DeezerOpen.Failed("Could not reach Deezer ($refusal).", refusal)
+            return DeezerOpen.Failed("Could not reach Deeza ($refusal).", refusal)
         }
         val user = answer.result
             ?: return DeezerOpen.Failed(
-                "Deezer session rejected${if (answer.errors.isNotBlank()) ": ${answer.errors}" else ""}.",
+                "Deeza session rejected${if (answer.errors.isNotBlank()) ": ${answer.errors}" else ""}.",
                 answer.errors,
             )
         val validTokenRequired = user.text("VALID_TOKEN_REQUIRED").orEmpty()
         val token = user.text("checkForm")?.takeIf { it.isNotBlank() }
             ?: return DeezerOpen.Failed(
-                "Deezer session could not be verified${if (validTokenRequired.isNotBlank()) ": $validTokenRequired" else ""}.",
+                "Deeza session could not be verified${if (validTokenRequired.isNotBlank()) ": $validTokenRequired" else ""}.",
                 validTokenRequired,
             )
         val sid = user.text("SESSION_ID").orEmpty()
@@ -491,7 +491,7 @@ object DeezerAuth {
         if (userId == 0L) {
             val offer = user.text("OFFER_NAME") ?: "no plan"
             return DeezerOpen.Failed(
-                "Deezer sees this session as a guest ($offer). The ARL may be stale or the network looks anonymous.",
+                "Deeza sees this session as a guest ($offer). The ARL may be stale or the network looks anonymous.",
                 "guest user 0",
                 signedOut = true,
             )

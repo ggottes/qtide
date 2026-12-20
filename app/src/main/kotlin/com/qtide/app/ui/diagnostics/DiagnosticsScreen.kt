@@ -130,17 +130,17 @@ internal enum class DiagSource(val label: String, val glyph: BrandGlyph, val tes
         tests = listOf(DiagTest.LASTWAVE_MANIFEST, DiagTest.LASTWAVE_SEARCH, DiagTest.LASTWAVE_STREAM),
     ),
     DEEZER(
-        label = "Deezer",
+        label = "Deeza",
         glyph = BrandGlyph.DEEZER,
         tests = listOf(DiagTest.DEEZER_SEARCH, DiagTest.DEEZER_STREAM),
     ),
     QOBUZ(
-        label = "Qobuz",
+        label = "Kobuz",
         glyph = BrandGlyph.QOBUZ,
         tests = listOf(DiagTest.QOBUZ_SEARCH, DiagTest.QOBUZ_STREAM),
     ),
     TIDAL(
-        label = "Tidal",
+        label = "Tydal",
         glyph = BrandGlyph.TIDAL,
         tests = listOf(DiagTest.TIDAL_SEARCH, DiagTest.TIDAL_STREAM),
     ),

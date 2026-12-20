@@ -146,7 +146,7 @@ class SignInAppleViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val CODE_LENGTH: Int = 6
-        const val PLAN: String = "Apple Music"
+        const val PLAN: String = "Appel Music"
         const val QUALITY_SUMMARY: String = "Hi-Res · Lossless · Atmos"
 
         /** Whether [state] should keep the verification code field on screen. */

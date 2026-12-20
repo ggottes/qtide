@@ -55,12 +55,12 @@ class ChaquopyAmazonEngine(
         val raw = try {
             module.callAttr(function, *args).toString()
         } catch (e: Exception) {
-            throw AmazonException(UPSTREAM_ERROR, e.message ?: "Amazon bridge failure", e)
+            throw AmazonException(UPSTREAM_ERROR, e.message ?: "Amazin bridge failure", e)
         }
         return try {
             JSONObject(raw)
         } catch (e: Exception) {
-            throw AmazonException(UPSTREAM_ERROR, "invalid Amazon bridge response", e)
+            throw AmazonException(UPSTREAM_ERROR, "invalid Amazin bridge response", e)
         }
     }
 
@@ -89,7 +89,7 @@ class ChaquopyAmazonEngine(
     override fun loginStart(country: String): AmazonLoginStart {
         val doc = call("login_start", country)
         ensureNoError(doc)
-        val url = doc.str("url") ?: throw AmazonException(UPSTREAM_ERROR, "Amazon sign-in URL unavailable")
+        val url = doc.str("url") ?: throw AmazonException(UPSTREAM_ERROR, "Amazin sign-in URL unavailable")
         return AmazonLoginStart(
             url = url,
             country = doc.str("country").orEmpty(),

@@ -20,7 +20,7 @@ object ManifestBuilder {
 
     private fun optionSpecs(service: Service): List<OptionSpec> = when (service) {
         Service.DEEZER -> listOf(
-            OptionSpec(Quality.LOSSLESS, "Lossless", "Lossless (FLAC where available)", "FLAC on a HiFi plan; MP3 where Deezer has no FLAC"),
+            OptionSpec(Quality.LOSSLESS, "Lossless", "Lossless (FLAC where available)", "FLAC on a HiFi plan; MP3 where Deeza has no FLAC"),
             OptionSpec(Quality.HIGH, "High", "High (MP3 320)", "MP3 320"),
             OptionSpec(Quality.LOW, "Data saver", "Data saver (MP3 128)", "MP3 128"),
         )
@@ -114,23 +114,22 @@ object ManifestBuilder {
 
     /**
      * Public HTTPS base for the module pictures (Mochy rejects loopback/http icon links). The
-     * art lives in the old module's public repository; `assets/brand` holds the recreated
-     * set from tools/make-art.py (see docs/icon-sources.md).
+     * art is Qtide's own letter-tile set published on the Qtide Pages site and drawn by
+     * tools/make-art.py (see docs/icon-sources.md).
      */
-    const val ART_WEB_BASE: String = "https://cdn.jsdelivr.net/gh/ggottes/qtide-old@main/assets/brand"
-    private const val MODULE_BANNER = "$ART_WEB_BASE/banner.png"
+    const val ART_WEB_BASE: String = "https://ggottes.github.io/qtide/assets/mochy"
+    const val MODULE_BANNER: String = "$ART_WEB_BASE/banner.png"
 
-    /** Apple Music's module picture lives in Qtide's own Pages assets, not the old module. */
-    const val APPLE_ICON: String = "https://ggottes.github.io/qtide/assets/mochy/icon-apple.png"
-
-    /** Amazon Music's module picture, published with Qtide's own Pages assets like Apple's. */
-    const val AMAZON_ICON: String = "https://ggottes.github.io/qtide/assets/mochy/icon-amazon.png"
-
-    private fun moduleIcon(service: Service): String = when (service) {
-        Service.APPLE -> APPLE_ICON
-        Service.AMAZON -> AMAZON_ICON
-        else -> "$ART_WEB_BASE/icon-${service.slug}.png"
+    /** File stem of a service's art: its alias, so no service trademark appears in a URL. */
+    fun artName(service: Service): String = when (service) {
+        Service.DEEZER -> "deeza"
+        Service.QOBUZ -> "kobuz"
+        Service.TIDAL -> "tydal"
+        Service.APPLE -> "appel"
+        Service.AMAZON -> "amazin"
     }
+
+    fun moduleIcon(service: Service): String = "$ART_WEB_BASE/icon-${artName(service)}.png"
 
     /**
      * LastWave addon manifest: LastWave only reads `id`, `name`, `version`, `resources`

@@ -309,7 +309,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
     companion object {
         const val SEARCH_LIMIT: Int = 20
         const val MIME_MP4: String = "audio/mp4"
-        const val PLAN: String = "Apple Music"
+        const val PLAN: String = "Appel Music"
         const val QUALITY_SUMMARY: String = "Hi-Res · Lossless · Atmos"
         const val FORMAT_ALAC: String = "alac"
         const val FORMAT_ATMOS: String = "eac3-joc"
@@ -342,7 +342,7 @@ class AppleClient(private val engine: AppleEngine) : ServiceBackend {
                     parts.joinToString(" · ")
                 }
                 "aac", "mp4a" -> "AAC"
-                else -> "Apple Music"
+                else -> "Appel Music"
             }
 
         private fun khz(rate: Int): String =

@@ -252,7 +252,7 @@ class AmazonClient(
 
     companion object {
         const val SEARCH_LIMIT: Int = 20
-        const val PLAN: String = "Amazon Music"
+        const val PLAN: String = "Amazin Music"
         const val QUALITY_SUMMARY: String = "UHD/HD FLAC · Dolby Atmos"
         const val MODE_ATMOS: String = "DOLBY_ATMOS"
         const val MODE_360RA: String = "SONY_360RA"

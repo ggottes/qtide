@@ -326,7 +326,8 @@ class DeezerAuthTest {
         assertTrue(dnsResult.retryable)
         assertTrue(dnsResult.webFallbackSuggested)
         assertEquals("UnknownHostException", dnsResult.exception)
-        assertTrue(dnsResult.message.contains("connect.deezer.com"))
+        assertTrue(dnsResult.message.contains("Deeza sign-in server"))
+        assertFalse(dnsResult.message.contains("deezer.com"))
         assertFalse(dnsResult.message.contains(password))
 
         val timeout = FakeDeezerHttp().apply {

@@ -63,16 +63,11 @@ These packages include their own license files in the installed distributions.
 
 ## Brand artwork and icons
 
-- **Apple Music** glyph (`app/src/main/res/drawable/ic_brand_apple.xml`,
-  `docs/assets/services/apple.svg`): Simple Icons
-  <https://github.com/simple-icons/simple-icons/blob/develop/icons/applemusic.svg>, CC0 1.0.
-  Used only to identify the service.
-- **Amazon Music** glyph (`app/src/main/res/drawable/ic_brand_amazon.xml`,
-  `docs/assets/services/amazon.svg`): Simple Icons
-  <https://github.com/simple-icons/simple-icons/blob/develop/icons/amazonmusic.svg>, CC0 1.0.
-  Used only to identify the service.
-- **Tidal** and **Deezer** glyphs, Mochy, BitChord, Qobuz and LastWave marks: see
-  [docs/icon-sources.md](docs/icon-sources.md) for each source and license.
+- **Mochy, BitChord and LastWave** marks: see [docs/icon-sources.md](docs/icon-sources.md) for
+  each source and license.
+- **Music service tiles** (`docs/assets/services/*.svg`, `docs/assets/mochy/icon-*.png` and the
+  letters drawn by `BrandTile`): original Qtide artwork — the alias's initial set in Anton on
+  the service's accent colour; no music service logo is bundled.
 - **Site fonts**: Anton, Instrument Serif and JetBrains Mono (SIL Open Font License 1.1);
   Roboto and Material Symbols via `md3e-web` (Apache License 2.0).
 

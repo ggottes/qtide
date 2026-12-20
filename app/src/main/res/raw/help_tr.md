@@ -24,40 +24,40 @@
 - Bağlantıyı Qtide'ın **Eklentiler** sekmesinden yeniden kopyala ve Mochy, BitChord veya LastWave'deki modülü ya da eklentiyi güncelle.
 
 ### Parça ortada takılıyor ya da duruyor
-- Tidal DASH akışlarında segment adresleri Tidal CDN'e aittir ve süresi dolabilir; parçayı yeniden başlat.
+- Tydal DASH akışlarında segment adresleri Tydal CDN'e aittir ve süresi dolabilir; parçayı yeniden başlat.
 - Sunucu yoğunsa (ör. aynı anda birkaç indirme ve oynatma) bir istek 503 `busy` dönebilir; birkaç saniye içinde kendiliğinden düzelir.
 - Ekran kilitliyken oynatma duruyorsa pil optimizasyonu muafiyetini ve bildirim iznini kontrol et.
 
-### Tidal "Hi-Res" parça CD'ye düşüyor
+### Tydal "Hi-Res" parça CD'ye düşüyor
 - Hesabın Hi-Res desteklemiyorsa ya da parça Hi-Res değilse sunucu desteklenen en yüksek basamağı (CD FLAC ya da AAC) kullanır. Bu bir hata değildir.
 
 ## Hesaplar
 
-### Deezer girişi başarısız
-- Deezer giriş ekranında **Deezer ile giriş yap**'a dokun: Deezer'ın kendi sayfası açılır ve girişi tamamlayınca oturum kendiliğinden yakalanır.
-- O sayfada Google/Apple/Facebook girişi çalışmazsa ya da giriş reddedilirse **Diğer yöntemler** bölümünü kullan: e-posta ve parolayla giriş yap ya da bir ARL yapıştır. ARL için bilgisayarda `deezer.com` → F12 → Application → Cookies → `arl` değerini kopyala ve yapıştır.
+### Deeza girişi başarısız
+- Deeza giriş ekranında **Deeza ile giriş yap**'a dokun: Deeza'nın kendi sayfası açılır ve girişi tamamlayınca oturum kendiliğinden yakalanır.
+- O sayfada Google/Appel/Facebook girişi çalışmazsa ya da giriş reddedilirse **Diğer yöntemler** bölümünü kullan: e-posta ve parolayla giriş yap ya da bir ARL yapıştır. ARL için bilgisayarda tarayıcıda web oynatıcıyı aç → F12 → Application → Cookies → `arl` değerini kopyala ve yapıştır.
 - 30 saniyelik önizlemeler asla kullanılmaz; planın HiFi değilse FLAC yerine MP3 döner.
 
-### Qobuz: token ya da app id/secret
-- Ana yol **Qobuz ile giriş yap**'tır; Qobuz'un kendi sayfasını açar ve bitirince oturumu yakalar.
-- Alternatif: tarayıcıdan `qobuz.com` adresine giriş yap, web oynatıcının geliştirici araçlarını aç → Network, `X-User-Auth-Token` istek başlığının değerini kopyala ve **Diğer yöntemler → Token yapıştır** alanına yapıştır.
+### Kobuz: token ya da app id/secret
+- Ana yol **Kobuz ile giriş yap**'tır; Kobuz'un kendi sayfasını açar ve bitirince oturumu yakalar.
+- Alternatif: tarayıcıda web oynatıcıya giriş yap, geliştirici araçlarını aç → Network, `X-User-Auth-Token` istek başlığının değerini kopyala ve **Diğer yöntemler → Token yapıştır** alanına yapıştır.
 
-### Tidal kodu süresi doldu / onay sayfası açılmadı
-- **Yeni kod al**'a dokun. Kodu tarayıcıda `link.tidal.com` adresine gir ve onayla; Qtide onayı kendisi kontrol eder. Kod birkaç dakika içinde kullanılmalıdır.
+### Tydal kodu süresi doldu / onay sayfası açılmadı
+- **Yeni kod al**'a dokun. Kodu tarayıcıda giriş sayfasına gir ve onayla; Qtide onayı kendisi kontrol eder. Kod birkaç dakika içinde kullanılmalıdır.
 - Alternatif: **Diğer yöntemler** altından bir yenileme token'ı yapıştır.
 
-### Amazon Music girişi başarısız / giriş sayfası tamamlanmıyor
-- **Servisler → Amazon Music → Giriş yap** ekranında Amazon Music hesabının kullandığı pazaryerini (ülkeyi) seç, sonra **Amazon ile devam et**'e dokun. Amazon'un kendi giriş sayfası uygulama içi tarayıcıda açılır; Qtide parolanı asla görmez.
-- Amazon girişini ve varsa doğrulama adımını (OTP/2FA) tamamla. Amazon girişten sonra `/ap/maplanding` sayfasına döndüğünde tek kullanımlık kod otomatik yakalanır; Amazon Music ana sayfasına düştüysen bir kez geri dön ya da girişi yeniden başlat.
-- Kaydedilen oturum cihazda şifreli tutulur (`amazon.credentials`) ve aynı anda yalnızca bir Amazon hesabı etkin olabilir. **Çıkış yap** bu kaydı siler.
-- Dört "Amazon ile giriş yapılamadı" mesajı: ülke/pazaryeri sorunu → başka bir pazaryeri seç; süresi dolmuş ya da reddedilmiş yetki → yeniden başlat; ağ hatası → internet bağlantısını kontrol et; depolama hatası → biraz yer açıp yeniden dene.
+### Amazin Music girişi başarısız / giriş sayfası tamamlanmıyor
+- **Servisler → Amazin Music → Giriş yap** ekranında Amazin Music hesabının kullandığı pazaryerini (ülkeyi) seç, sonra **Amazin ile devam et**'e dokun. Amazin'in kendi giriş sayfası uygulama içi tarayıcıda açılır; Qtide parolanı asla görmez.
+- Amazin girişini ve varsa doğrulama adımını (OTP/2FA) tamamla. Amazin girişten sonra `/ap/maplanding` sayfasına döndüğünde tek kullanımlık kod otomatik yakalanır; Amazin Music ana sayfasına düştüysen bir kez geri dön ya da girişi yeniden başlat.
+- Kaydedilen oturum cihazda şifreli tutulur (`amazon.credentials`) ve aynı anda yalnızca bir Amazin hesabı etkin olabilir. **Çıkış yap** bu kaydı siler.
+- Dört "Amazin ile giriş yapılamadı" mesajı: ülke/pazaryeri sorunu → başka bir pazaryeri seç; süresi dolmuş ya da reddedilmiş yetki → yeniden başlat; ağ hatası → internet bağlantısını kontrol et; depolama hatası → biraz yer açıp yeniden dene.
 
-### Amazon Music oynatma ya da indirme başarısız
-- Amazon Music akışları Widevine L3 DASH akışlarıdır. Lisans cihazda gömülü L3 cihaz bilgisiyle alınır; Amazon'un lisans sunucusu cihazın engellendiğini ya da sınıra ulaşıldığını bildirirse Amazon Music hesabından eski bir cihazı kaldır ve yeniden giriş yap. İptal edilen bir L3 bilgisi uygulama güncellemesi gerektirir (sürüm için **Yardım → Hakkında**).
+### Amazin Music oynatma ya da indirme başarısız
+- Amazin Music akışları Widevine L3 DASH akışlarıdır. Lisans cihazda gömülü L3 cihaz bilgisiyle alınır; Amazin'in lisans sunucusu cihazın engellendiğini ya da sınıra ulaşıldığını bildirirse Amazin Music hesabından eski bir cihazı kaldır ve yeniden giriş yap. İptal edilen bir L3 bilgisi uygulama güncellemesi gerektirir (sürüm için **Yardım → Hakkında**).
 - **Lossless** UHD/HD FLAC ister, **High** SD'ye, **Veri tasarrufu** LD'ye karşılık gelir; Atmos isteği `SPATIAL_ATMOS` (Dolby Atmos E-AC-3 JOC ya da 360 Reality Audio) ister ve parçada ya da planında uzamsal sürüm yoksa stereoya düşer. Verilen codec, mod ve etiket gerçek olanlardır.
 - İndirmeler ve akışlar tek bir yerel dosyadır: `.flac` (UHD/HD FLAC), `.eac3` (Dolby Atmos), `.ac4` (360 Reality Audio), `.m4a` (AAC yedeği). Oynatma çalınabilir bir MP4 zarfı (`.m4a`, `audio/mp4`) kullanır.
-- Amazon Music bağlantıları `/amazon` kullanır (`.../<K>/amazon`, `.../<K>/bc/amazon`, `.../<K>/lw/amazon`) ve 64-bit cihaz (`arm64-v8a` ya da `x86_64`) gerektirir.
-- Amazon Music'in Tanılama satırı yoktur; servis sayfasında **Hesabı doğrula**'yı çalıştır ve **Son hatalar**'a bak.
+- Amazin Music bağlantıları `/amazon` kullanır (`.../<K>/amazon`, `.../<K>/bc/amazon`, `.../<K>/lw/amazon`) ve 64-bit cihaz (`arm64-v8a` ya da `x86_64`) gerektirir.
+- Amazin Music'in Tanılama satırı yoktur; servis sayfasında **Hesabı doğrula**'yı çalıştır ve **Son hatalar**'a bak.
 
 ### Hesap "Bağlı" görünmüyor / "Yeniden giriş gerekli"
 - Servis sayfasında yeniden **Giriş yap**'ı seç ya da **Çıkış yap**'ıp girişi yinele.
@@ -82,12 +82,12 @@
 - LastWave loopback HTTP kabul eder; bağlantı yine de olmuyorsa Qtide sunucusunun **Çalışıyor** olduğunu kontrol et ve bağlantıyı yeniden kopyala.
 
 ### İndirilen dosyanın uzantısı ya da biçimi yanlış
-- Önbellekteki her dosya gerçek uzantısı ve `Content-Type` değeriyle sunulur: Deezer/Qobuz/Tidal FLAC ve Hi-Res için `.flac` (Tidal DASH tek native FLAC olur) ve Amazon Music UHD/HD FLAC için `.flac`, Tidal, Amazon Music ve LastWave indirmelerindeki Apple Dolby Atmos için `.eac3`, Amazon Music 360 Reality Audio için `.ac4`, LastWave indirmelerindeki Apple ALAC için `.alac`, AAC / Apple ve Amazon oynatma için `.m4a`, MP3 için `.mp3`.
-- Apple Music oynatma ve BitChord/Mochy indirmeleri aranabilir MP4/fMP4 `.m4a` zarfını alır; yalnızca açık LastWave indirmesi (`X-LW-Intent: download` veya `LastWave-Downloader` user agent) native `.eac3` / `.alac` alır. Amazon Music oynatma çalınabilir bir MP4 zarfı (`.m4a`, `audio/mp4`) alır; indirmeler yerel dosyayı alır.
-- Deezer FLAC yerine MP3 verirse dosya `.mp3` olarak etiketlenir ve kaydedilir, bozuk `.flac` olarak asla.
+- Önbellekteki her dosya gerçek uzantısı ve `Content-Type` değeriyle sunulur: Deeza/Kobuz/Tydal FLAC ve Hi-Res için `.flac` (Tydal DASH tek native FLAC olur) ve Amazin Music UHD/HD FLAC için `.flac`, Tydal, Amazin Music ve LastWave indirmelerindeki Appel Dolby Atmos için `.eac3`, Amazin Music 360 Reality Audio için `.ac4`, LastWave indirmelerindeki Appel ALAC için `.alac`, AAC / Appel ve Amazin oynatma için `.m4a`, MP3 için `.mp3`.
+- Appel Music oynatma ve BitChord/Mochy indirmeleri aranabilir MP4/fMP4 `.m4a` zarfını alır; yalnızca açık LastWave indirmesi (`X-LW-Intent: download` veya `LastWave-Downloader` user agent) native `.eac3` / `.alac` alır. Amazin Music oynatma çalınabilir bir MP4 zarfı (`.m4a`, `audio/mp4`) alır; indirmeler yerel dosyayı alır.
+- Deeza FLAC yerine MP3 verirse dosya `.mp3` olarak etiketlenir ve kaydedilir, bozuk `.flac` olarak asla.
 
 ### Kalite düşük kalıyor / "Kalite yükseltiliyor" yükseltmeden kayboluyor
-- İstenen kalite bir tabandır, tavan değil: Qtide her zaman servisin sunduğu en yüksek basamaktan başlar (Qobuz'da önce 24-bit/192 kHz, Tidal'da lossless ve üstü isteklerde önce Hi-Res) ve yalnızca hesap, plan ya da parçanın lisansı reddedince basamak düşürür. Deezer'da Hi-Res katmanı yoktur (en üst basamak FLAC 16-bit/44.1 kHz) ve Qtide'ın Deezer bağlantısı Hi-Res seçeneği hiç sunmaz; eski bir modül hâlâ Deezer için "Hi-Res" gösteriyorsa bu modülün ayarıdır, sunucu isteği Deezer'ın gerçek en üst basamağına kısar.
+- İstenen kalite bir tabandır, tavan değil: Qtide her zaman servisin sunduğu en yüksek basamaktan başlar (Kobuz'da önce 24-bit/192 kHz, Tydal'da lossless ve üstü isteklerde önce Hi-Res) ve yalnızca hesap, plan ya da parçanın lisansı reddedince basamak düşürür. Deeza'da Hi-Res katmanı yoktur (en üst basamak FLAC 16-bit/44.1 kHz) ve Qtide'ın Deeza bağlantısı Hi-Res seçeneği hiç sunmaz; eski bir modül hâlâ Deeza için "Hi-Res" gösteriyorsa bu modülün ayarıdır, sunucu isteği Deeza'nın gerçek en üst basamağına kısar.
 - Servisin detay sayfasını aç: **Hesap kalitesi** giriş yapılan planın ne verdiğini, **Son oynatılan** ise Qtide'ın en son gerçekte ne sunduğunu gösterir (ör. `24-bit · 192 kHz · FLAC` ya da `16-bit · 44.1 kHz · FLAC`). Son oynatılan hesap kalitesinden düşükse parçanın kendisi o kalitede sunuluyordur (plan, bölge ya da haklar).
 - **Loglar**'ı aç ve her akış için yazılan `stream <service> requested=<tier> delivered="…" label="…"` satırını ya da `cache <service> track=<id> quality=…` dolum satırını bul: `file codec=flac … label=CD · FLAC bytes=…` Qtide'ın FLAC verdiği anlamına gelir; `mp3` satırı ya da `the licence granted FLAC but the file is MP3 320` gibi bir not, servisin kendisinin daha düşük biçim verdiğini gösterir (plan, bölge ya da haklar); Qtide sonucu dürüstçe etiketler.
 - Dolum satırı FLAC diyorsa ama BitChord yine yükseltmiyorsa, BitChord'ın kendi logu (`upgrade dropped before it was heard` / `upgrade timeout`) hangi denetimin takıldığını söyler (süre toleransı, decoder MIME ya da tampon kapsaması).

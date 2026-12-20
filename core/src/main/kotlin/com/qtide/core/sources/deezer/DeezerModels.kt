@@ -87,41 +87,41 @@ sealed interface DeezerLoginResult {
             get() {
                 val stageText = stageText(stage)
                 return when (reason) {
-                    DeezerFailure.AUTH_PAGE_HTTP -> "Deezer login page did not respond (HTTP ${code.orEmpty()})."
-                    DeezerFailure.NO_SESSION_COOKIE -> "Deezer did not provide a session cookie. Try again."
+                    DeezerFailure.AUTH_PAGE_HTTP -> "Deeza login page did not respond (HTTP ${code.orEmpty()})."
+                    DeezerFailure.NO_SESSION_COOKIE -> "Deeza did not provide a session cookie. Try again."
                     DeezerFailure.BAD_CREDENTIALS -> "Incorrect email or password."
-                    DeezerFailure.PASSWORD_CHECK_HTTP -> "Deezer refused the sign-in (HTTP ${code.orEmpty()})."
-                    DeezerFailure.PASSWORD_RESPONSE_UNREADABLE -> "Could not read Deezer's sign-in response. Try again."
-                    DeezerFailure.ARL_HTTP -> "Deezer token call did not respond (HTTP ${code.orEmpty()})."
+                    DeezerFailure.PASSWORD_CHECK_HTTP -> "Deeza refused the sign-in (HTTP ${code.orEmpty()})."
+                    DeezerFailure.PASSWORD_RESPONSE_UNREADABLE -> "Could not read Deeza's sign-in response. Try again."
+                    DeezerFailure.ARL_HTTP -> "Deeza token call did not respond (HTTP ${code.orEmpty()})."
                     DeezerFailure.ARL_NOT_RETURNED ->
                         if (code != null) {
-                            "Deezer did not return a token (code $code). Try signing in from the Deezer page."
+                            "Deeza did not return a token (code $code). Try signing in from the Deeza page."
                         } else {
-                            "Deezer did not return a token. Try signing in from the Deezer page."
+                            "Deeza did not return a token. Try signing in from the Deeza page."
                         }
-                    DeezerFailure.ARL_MISSING -> "Deezer did not return an ARL. Try signing in from the Deezer page."
-                    DeezerFailure.CODE_150 -> "Deezer refused the sign-in (code 150)."
+                    DeezerFailure.ARL_MISSING -> "Deeza did not return an ARL. Try signing in from the Deeza page."
+                    DeezerFailure.CODE_150 -> "Deeza refused the sign-in (code 150)."
                     DeezerFailure.CAPTCHA ->
-                        "Deezer asked for verification (captcha). Try signing in from the Deezer page or with an ARL."
-                    DeezerFailure.PASSWORD_REFUSED_CODE -> "Deezer refused the sign-in (code ${code.orEmpty()})."
-                    DeezerFailure.PASSWORD_REFUSED -> "Deezer rejected the email or password."
-                    DeezerFailure.REDIRECT_UNEXPECTED -> "Deezer returned an unexpected redirect (HTTP ${code.orEmpty()})."
-                    DeezerFailure.TOO_MANY_REDIRECTS -> "Deezer redirected too many times. Try again."
-                    DeezerFailure.UNSAFE_REDIRECT -> "Deezer redirected to an unsafe address."
+                        "Deeza asked for verification (captcha). Try signing in from the Deeza page or with an ARL."
+                    DeezerFailure.PASSWORD_REFUSED_CODE -> "Deeza refused the sign-in (code ${code.orEmpty()})."
+                    DeezerFailure.PASSWORD_REFUSED -> "Deeza rejected the email or password."
+                    DeezerFailure.REDIRECT_UNEXPECTED -> "Deeza returned an unexpected redirect (HTTP ${code.orEmpty()})."
+                    DeezerFailure.TOO_MANY_REDIRECTS -> "Deeza redirected too many times. Try again."
+                    DeezerFailure.UNSAFE_REDIRECT -> "Deeza redirected to an unsafe address."
                     DeezerFailure.DNS_FAILED ->
-                        "Could not reach the Deezer sign-in server (connect.deezer.com). The network or a private " +
-                            "DNS may be blocking it; try signing in from the Deezer page."
-                    DeezerFailure.TIMEOUT -> "Deezer sign-in timed out (stage: $stageText). Try again."
-                    DeezerFailure.TLS_FAILED -> "Could not establish a secure connection with Deezer sign-in (stage: $stageText). Try again."
+                        "Could not reach the Deeza sign-in server. The network or a private " +
+                            "DNS may be blocking it; try signing in from the Deeza page."
+                    DeezerFailure.TIMEOUT -> "Deeza sign-in timed out (stage: $stageText). Try again."
+                    DeezerFailure.TLS_FAILED -> "Could not establish a secure connection with Deeza sign-in (stage: $stageText). Try again."
                     DeezerFailure.CONNECT_FAILED ->
-                        "Could not connect to the Deezer sign-in server (stage: $stageText). Check your internet " +
+                        "Could not connect to the Deeza sign-in server (stage: $stageText). Check your internet " +
                             "connection and try again."
                     DeezerFailure.NETWORK_FAILED ->
-                        "Could not reach Deezer (stage: $stageText). Check your internet connection and try again."
-                    DeezerFailure.RATE_LIMITED -> "Deezer saw too many attempts. Try again in a few minutes."
+                        "Could not reach Deeza (stage: $stageText). Check your internet connection and try again."
+                    DeezerFailure.RATE_LIMITED -> "Deeza saw too many attempts. Try again in a few minutes."
                     DeezerFailure.BOT_CHALLENGE ->
-                        "Deezer's sign-in page asked for verification (bot protection). Try signing in from the Deezer page."
-                    DeezerFailure.UNEXPECTED -> "Deezer sign-in could not be completed."
+                        "Deeza's sign-in page asked for verification (bot protection). Try signing in from the Deeza page."
+                    DeezerFailure.UNEXPECTED -> "Deeza sign-in could not be completed."
                 }
             }
 
