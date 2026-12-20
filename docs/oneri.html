@@ -1,0 +1,2410 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ECE9DF">
+<title>Qtide — Arayüz önerileri (1.5.4 önizleme)</title>
+<style>
+/* ============================================================
+   Qtide 1.5.4 öneri sayfası — showcase chrome
+   ============================================================ */
+:root{
+  --sans:'Roboto',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:Georgia,'Times New Roman',serif;
+  --mono:ui-monospace,'JetBrains Mono','Cascadia Code',Consolas,monospace;
+  --bg:#ECE9DF; --bg2:#E4E0D4; --card:#F8F7F2; --card2:#FFFFFF;
+  --soft:rgba(17,18,15,.05); --ink:#11120F; --mute:#62635A; --faint:#8B8B80;
+  --line:rgba(17,18,15,.095); --line2:rgba(17,18,15,.19);
+  --lime:#C6F135; --lime-ink:#10120C; --amber:#A85F00; --red:#BE3339;
+  --hero:#11130F; --hero-ink:#F4F3EA; --hero-mute:rgba(244,243,234,.58);
+  --phone:#0A0B09; --phone-shadow:rgba(35,33,22,.42);
+  --hide:#4A463B;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#080A08; --bg2:#0E110E; --card:#121511; --card2:#181C17;
+  --soft:rgba(243,242,234,.06); --ink:#F3F2EA; --mute:#9EA297; --faint:#72776C;
+  --line:rgba(243,242,234,.09); --line2:rgba(243,242,234,.18);
+  --lime:#CDF24A; --lime-ink:#0B0D08; --amber:#FFB84D; --red:#FF7377;
+  --phone:#050604; --phone-shadow:rgba(0,0,0,.7);
+  --hide:#C8C5B8;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .3s ease,color .3s ease}
+::selection{background:var(--lime);color:#10120C}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3,h4,p{margin:0}
+.mono{font-family:var(--mono)}
+.ic{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
+
+.top{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:10px;padding:9px 16px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);border-bottom:1px solid var(--line)}
+.top-brand{display:flex;align-items:baseline;gap:6px;line-height:1;white-space:nowrap;min-width:0}
+.top-brand .wm{font-weight:800;font-size:19px;letter-spacing:-.03em}
+.top-brand .slash{color:var(--faint);font-weight:400;font-size:15px}
+.top-brand .serif{font-family:var(--serif);font-style:italic;font-size:18px;color:var(--ink)}
+.top-brand .tag{font:600 8.5px var(--mono);letter-spacing:.1em;color:var(--mute);border:1px solid var(--line2);padding:3px 6px;border-radius:999px;margin-left:4px;align-self:center}
+.top-spacer{flex:1}
+.theme-switch{display:flex;padding:3px;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;flex:none}
+.theme-switch button{appearance:none;border:0;background:transparent;color:var(--mute);font:600 11px var(--sans);padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+.theme-switch button.is-on{background:var(--ink);color:var(--bg)}
+.theme-switch .ic{width:13px;height:13px}
+
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.intro{padding:30px 0 6px;position:relative}
+.kicker{font:600 9.5px var(--mono);letter-spacing:.15em;color:var(--mute);display:flex;align-items:center;gap:9px;text-transform:uppercase}
+.kicker::before{content:"";width:20px;height:1px;background:var(--ink)}
+.intro h1{font-size:clamp(32px,7.4vw,66px);line-height:1;letter-spacing:-.04em;font-weight:750;margin-top:14px;max-width:900px}
+.intro h1 em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
+.lede{font-size:14.5px;line-height:1.6;color:var(--mute);max-width:720px;margin-top:14px}
+.lede b{color:var(--ink);font-weight:640}
+.meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;align-items:center}
+.meta-chip{font:650 10px var(--mono);letter-spacing:.05em;padding:5px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.meta-chip.h{background:#E7DEFF;color:#2C1A85}
+.meta-chip.s{background:#9DF2E6;color:#003732}
+.meta-chip.d{background:#FFDCC0;color:#6D3900}
+.meta-chip.g{background:#C6F135;color:#10120C}
+.meta-chip.n{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+
+.hint{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 13px;margin-top:16px;font-size:12.5px;line-height:1.55;color:var(--mute)}
+.hint .ic{color:var(--ink);margin-top:2px}
+.hint b{color:var(--ink);font-weight:640}
+.hint ul{margin:0;padding-left:16px}
+.hint li+li{margin-top:2px}
+
+.toc{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 12px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.toc::-webkit-scrollbar{display:none}
+.toc a{flex:none;font-size:12px;font-weight:620;color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.toc a:hover{color:var(--ink);border-color:var(--line2)}
+
+.sec{padding:34px 0 4px;border-top:1px solid var(--line);margin-top:26px}
+.sec-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.sec-no{font:700 10px var(--mono);letter-spacing:.08em;background:var(--ink);color:var(--bg);padding:5px 7px;border-radius:7px;flex:none;margin-top:5px}
+.sec-head h2{font-size:clamp(23px,4.6vw,34px);line-height:1.04;letter-spacing:-.035em;font-weight:750}
+.sec-head h2 em{font-family:var(--serif);font-style:italic;font-weight:400}
+.sec-head p{font-size:13px;line-height:1.55;color:var(--mute);margin-top:6px;max-width:680px}
+
+.stage{display:flex;flex-wrap:wrap;gap:24px 22px;align-items:flex-start;justify-content:center}
+.demo{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:392px}
+.demo-head{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.demo-title{font-size:13.5px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:6px;min-width:0}
+.demo-title small{font:600 9px var(--mono);letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.seg{display:inline-flex;padding:3px;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;flex:none}
+.seg button{appearance:none;border:0;background:transparent;color:var(--mute);font:640 11.5px var(--sans);padding:6px 11px;border-radius:999px;transition:background .15s,color .15s}
+.seg button.is-on{background:var(--ink);color:var(--bg)}
+.cap{font-size:12px;line-height:1.5;color:var(--mute);text-align:center;max-width:360px}
+.cap b{color:var(--ink);font-weight:640}
+
+/* toggle before/after */
+.demo .v-before{display:none}
+.demo.show-before .v-before{display:flex}
+.demo.show-before .v-after{display:none}
+.demo .v-after{display:flex}
+.demo .v-before,.demo .v-after{flex-direction:column;align-items:center;width:100%}
+
+/* ============================================================
+   Phone hardware
+   ============================================================ */
+.phone{position:relative;width:100%;max-width:382px;height:784px;padding:8px;border-radius:46px;background:var(--phone);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.09),inset 0 0 0 3px #050604,0 36px 56px -34px var(--phone-shadow),0 10px 22px -16px rgba(0,0,0,.35);flex:none}
+.phone.short{height:auto;min-height:520px}
+.phone.short .screen{min-height:520px}
+.screen{position:relative;width:100%;height:100%;border-radius:39px;overflow:hidden;background:var(--a-bg);color:var(--a-on);display:flex;flex-direction:column;font-family:var(--sans);font-size:13px;line-height:1.35;letter-spacing:-.005em;transition:background .3s ease,color .3s ease}
+.cam{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:10px;height:10px;border-radius:50%;background:#020302;z-index:45;box-shadow:0 0 0 2px rgba(255,255,255,.05)}
+.sbar{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0 24px;font:650 11px var(--mono);letter-spacing:.01em;position:relative;z-index:30;color:var(--a-on)}
+.sb-ic{display:flex;align-items:center;gap:5px}
+.sb-sig{width:13px;height:9px;display:inline-block;background:linear-gradient(to right,currentColor 0 2px,transparent 2px 3.5px,currentColor 3.5px 5.5px,transparent 5.5px 7px,currentColor 7px 9px,transparent 9px 10.5px,currentColor 10.5px 13px);clip-path:polygon(0 100%,100% 0,100% 100%);opacity:.9}
+.sb-bat{width:19px;height:9px;border:1.3px solid currentColor;border-radius:2.5px;position:relative;display:inline-block;opacity:.9}
+.sb-bat::before{content:"";position:absolute;inset:1.3px 4px 1.3px 1.3px;background:currentColor;border-radius:1px}
+.sb-bat::after{content:"";position:absolute;right:-3.5px;top:2px;width:2px;height:3.5px;background:currentColor;border-radius:0 1px 1px 0}
+
+/* app palette (Qtide Material 3 light/dark) */
+.screen{
+  --a-bg:#FDF8FF;--a-lowest:#FFFFFF;--a-low:#F8F3FC;--a-cont:#F2EDF7;--a-cont-h:#ECE7F2;--a-cont-hi:#E6E1EC;--a-dim:#DDD8E3;
+  --a-on:#1C1B21;--a-onvar:#49454F;--a-primary:#5B45C9;--a-onprimary:#FFFFFF;--a-pcont:#E7DEFF;--a-onpcont:#1C0E5E;
+  --a-scont:#9DF2E6;--a-onscont:#00201D;--a-tcont:#FFDCC0;--a-ontcont:#2E1500;--a-tert:#8F4C00;
+  --a-error:#BA1A1A;--a-econt:#FFDAD6;--a-onecont:#410002;--a-outline:#79747E;--a-outlinev:#CAC4D0;
+  --a-succ-cont:#C2F2D9;--a-on-succ:#00311C;--a-succ-dot:#1B8A52;--a-succ:#1B7A4B;
+  --a-pfixed:#E7DEFF;--a-onpfixed:#1C0E5E;
+  --a-card-bg:var(--a-cont);--a-card-line:rgba(121,116,126,.30);
+}
+[data-theme="dark"] .screen{
+  --a-bg:#131318;--a-lowest:#0E0D13;--a-low:#1B1A20;--a-cont:#1F1E24;--a-cont-h:#2A2930;--a-cont-hi:#35343B;--a-dim:#35343B;
+  --a-on:#E6E1E9;--a-onvar:#CAC4D0;--a-primary:#C9BCFF;--a-onprimary:#2C1A85;--a-pcont:#4229A8;--a-onpcont:#E7DEFF;
+  --a-scont:#00504A;--a-onscont:#9DF2E6;--a-tcont:#6D3900;--a-ontcont:#FFDCC0;--a-tert:#FFB77C;
+  --a-error:#FFB4AB;--a-econt:#93000A;--a-onecont:#FFDAD6;--a-outline:#948F99;--a-outlinev:#49454F;
+  --a-succ-cont:#0B3D26;--a-on-succ:#B7F5D2;--a-succ-dot:#5FD394;--a-succ:#86DBAE;
+  --a-pfixed:#E7DEFF;--a-onpfixed:#1C0E5E;
+  --a-card-bg:var(--a-cont);--a-card-line:rgba(148,143,153,.26);
+}
+
+/* app primitives */
+.screen button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+.appbody{flex:1;min-height:0;overflow-y:auto;padding:0 14px 8px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none;overscroll-behavior:contain;position:relative}
+.appbody::-webkit-scrollbar{display:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 16px;flex:none}
+.tb-title{font-size:23px;font-weight:750;letter-spacing:-.035em;line-height:1.15;flex:1;min-width:0}
+.tb-actions{display:flex;gap:2px}
+.ib{appearance:none;border:0;background:transparent;color:var(--a-onvar);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none;transition:transform .12s ease,background .12s ease}
+.ib:active{transform:scale(.92);background:var(--a-cont)}
+.ib .ic{width:20px;height:20px}
+.bigtitle{font-size:37px;font-weight:750;letter-spacing:-.045em;line-height:1.08;padding:2px 16px 10px}
+.topbar-before{display:flex;align-items:flex-start;padding:2px 8px 0 16px;flex:none}
+.topbar-before .bigtitle{padding:0;flex:1}
+
+.tile{width:var(--s,36px);height:var(--s,36px);flex:none;display:inline-grid;place-items:center;border-radius:calc(var(--s,36px) * .30);font-weight:800;font-size:calc(var(--s,36px) * .48);line-height:1;letter-spacing:-.02em}
+.tile .ic{width:58%;height:58%}
+.t-deeza{background:#A238FF;color:#fff}
+.t-kobuz{background:#1E6BFF;color:#fff}
+.t-tydal{background:#0B0F14;color:#fff}
+.t-appel{background:#FC3C44;color:#fff}
+.t-amazin{background:#46C3FF;color:#0B0F14}
+.t-mochy{background:var(--a-scont);color:var(--a-onscont)}
+.t-bitchord{background:var(--a-tcont);color:var(--a-ontcont)}
+.t-lastwave{background:var(--a-pfixed);color:var(--a-onpfixed)}
+
+.pill{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;font-size:10.5px;font-weight:700;letter-spacing:.01em;padding:5px 9px;border-radius:999px;line-height:1.1}
+.pill.sm{font-size:9.5px;padding:4px 7.5px;gap:4px}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pill.ok{background:var(--a-succ-cont);color:var(--a-on-succ)}
+.pill.ok .dot{background:var(--a-succ-dot);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--a-succ-dot) 26%,transparent)}
+.pill.start{background:var(--a-tcont);color:var(--a-ontcont)}
+.pill.start .dot{background:var(--a-tert)}
+.pill.off{background:var(--a-cont-hi);color:var(--a-onvar)}
+.pill.off .dot{background:var(--a-onvar)}
+.pill.info{background:var(--a-pcont);color:var(--a-onpcont)}
+.pill.primary{background:var(--a-primary);color:var(--a-onprimary)}
+.pill .tick{display:none;width:11px;height:11px}
+.pill.flash{animation:pillFlash 1.7s ease both}
+.pill.flash .tick{display:inline-block}
+.pill.flash .dot{display:none}
+@keyframes pillFlash{0%{transform:scale(1)}14%{transform:scale(1.09);box-shadow:0 0 0 0 color-mix(in srgb,var(--a-succ-dot) 55%,transparent)}45%{transform:scale(1);box-shadow:0 0 0 7px color-mix(in srgb,var(--a-succ-dot) 0%,transparent)}100%{transform:scale(1)}}
+.pill.spin .dot{width:8px;height:8px;background:transparent;border:1.5px solid currentColor;border-top-color:transparent;box-shadow:none;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.btn{appearance:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:680;letter-spacing:-.01em;white-space:nowrap;background:transparent;color:var(--a-on);transition:transform .13s ease,opacity .13s ease}
+.btn:active,.press:active{transform:scale(.955)}
+.btn .ic{width:16px;height:16px}
+.btn.primary{background:var(--a-primary);color:var(--a-onprimary)}
+.btn.tonal{background:var(--a-scont);color:var(--a-onscont)}
+.btn.outline{box-shadow:inset 0 0 0 1px var(--a-outline)}
+.btn.stop{background:var(--a-econt);color:var(--a-onecont)}
+.btn.danger-o{color:var(--a-error);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a-error) 48%,transparent)}
+.btn.full{width:100%}
+.btn:disabled,.btn[disabled]{opacity:.38;pointer-events:none}
+.ta{appearance:none;border:0;background:none;color:var(--a-primary);font-size:12.5px;font-weight:680;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:4px;padding:8px 6px;min-height:40px;border-radius:999px;white-space:nowrap}
+.ta .ic{width:15px;height:15px}
+.ta.danger{color:var(--a-error)}
+.ta:active{transform:scale(.96)}
+
+.qtag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:560;line-height:1.2;color:var(--a-onvar);white-space:nowrap}
+.qw{width:13px;height:7px;flex:none;fill:currentColor;display:inline-block}
+.qw.atmos{width:11.5px;height:8px}
+
+/* ============================================================
+   App-specific blocks
+   ============================================================ */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{appearance:none;border:0;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px 0 9px;border-radius:999px;font-size:12px;font-weight:650;letter-spacing:-.01em;transition:transform .13s ease}
+.chip .ic{width:16px;height:16px}
+.chip-p{background:var(--a-pcont);color:var(--a-onpcont)}
+.chip-t{background:var(--a-tcont);color:var(--a-ontcont)}
+
+.bigbadge{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border-radius:999px;font-size:13.5px;font-weight:660;letter-spacing:-.01em;padding:8px 10px;white-space:nowrap;overflow:hidden}
+.bigbadge .ic{width:20px;height:20px}
+.bigbadge-p{background:var(--a-pcont);color:var(--a-onpcont)}
+.bigbadge-t{background:var(--a-tcont);color:var(--a-ontcont)}
+
+.hero{background:var(--a-cont-h);border-radius:28px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;flex:none}
+.hero.before{background:var(--a-cont-h);border-radius:28px;gap:6px}
+.hero-top{display:flex;align-items:center;gap:8px;min-height:30px}
+.hero-top .sp{flex:1}
+.targets{display:flex;gap:6px;align-items:center}
+.ttile{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;border:0;padding:0;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 0 1.5px color-mix(in srgb,var(--a-on) 16%,transparent);transition:transform .13s ease}
+.ttile .ic{width:17px;height:17px}
+.ttile:active{transform:scale(.9)}
+.targets.dim{opacity:.55}
+.ttile.plain{width:26px;height:26px;border-radius:8.5px;box-shadow:none}
+.ttile.plain .ic{width:15px;height:15px}
+
+.ipchip{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;border-radius:14px;background:var(--a-lowest);box-shadow:inset 0 0 0 1px var(--a-outlinev);padding:2px 4px 2px 12px;color:var(--a-on);appearance:none;text-align:left;transition:box-shadow .2s ease,transform .13s ease}
+.ipchip .ip{flex:1;min-width:0;font-family:var(--mono);font-size:13px;font-weight:650;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copyic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--a-pcont);color:var(--a-onpcont);flex:none;transition:background .2s ease,color .2s ease,transform .2s ease}
+.copyic .ic{width:14px;height:14px}
+.copyic .i-check{display:none}
+.ipchip.copied{box-shadow:inset 0 0 0 1.5px var(--a-succ-dot)}
+.ipchip.copied .copyic{background:var(--a-succ-cont);color:var(--a-on-succ);transform:scale(1.06)}
+.ipchip.copied .i-copy{display:none}
+.ipchip.copied .i-check{display:inline-block}
+.ipchip.before{min-height:38px;padding:2px 5px 2px 12px}
+.ipchip.before .copyic{width:28px;height:28px;background:var(--a-pcont);color:var(--a-onpcont)}
+
+.stats{display:flex;gap:10px;align-items:flex-start}
+.stat{flex:1;min-width:0}
+.stat.grow{flex:1.3}
+.stat .l{font-size:10.5px;font-weight:550;color:var(--a-onvar);line-height:1.25;white-space:nowrap}
+.stat .v{font-size:16.5px;font-weight:680;letter-spacing:.01em;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}
+.stat .v.tick{animation:tick .34s ease}
+@keyframes tick{0%{transform:translateY(-4px);opacity:.25}100%{transform:none;opacity:1}}
+
+.lastreq{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--a-onvar);padding-top:7px;border-top:1px solid color-mix(in srgb,var(--a-on) 9%,transparent);white-space:nowrap;overflow:hidden}
+.lastreq .lr-k{font-weight:600;color:var(--a-on)}
+.lastreq .mini{width:15px;height:15px;border-radius:4.5px;font-size:8px;display:inline-grid;place-items:center;font-weight:800;flex:none}
+.lastreq .lr-b{font-weight:650;color:var(--a-on)}
+.lastreq .sep{opacity:.5}
+.lastreq .lr-t{margin-left:auto;opacity:.85}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--a-succ-dot);box-shadow:0 0 0 0 color-mix(in srgb,var(--a-succ-dot) 55%,transparent);animation:pulse 2s ease-out infinite;flex:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a-succ-dot) 55%,transparent)}70%{box-shadow:0 0 0 5px color-mix(in srgb,var(--a-succ-dot) 0%,transparent)}100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a-succ-dot) 0%,transparent)}}
+
+.actions{display:flex;gap:7px;align-items:center}
+.actions .btn{flex:1;min-width:0;height:42px;font-size:12px;padding:0 8px;gap:5px}
+.actions .btn .ic{width:15px;height:15px}
+
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0 2px;min-height:36px;flex:none}
+.sechead h3{font-size:15.5px;font-weight:680;letter-spacing:-.02em}
+.sechead .ta{min-height:36px;padding:6px 4px}
+
+.grid{display:flex;flex-direction:column;gap:8px}
+.grid.hide{display:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.scard{appearance:none;text-align:left;font-family:inherit;color:inherit;background:var(--a-cont);border:1px solid var(--a-card-line);border-radius:20px;display:flex;position:relative;width:100%;transition:transform .13s ease,background .15s ease}
+.scard:active{transform:scale(.965)}
+.scard.old{background:var(--a-low);border-color:transparent}
+.scard.dim{background:transparent;border-color:var(--a-card-line)}
+.scard.dim .tile{opacity:.9}
+.scard.wide{align-items:center;gap:10px;padding:11px 10px 11px 12px;min-height:68px}
+.sc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sc-name{font-size:15.5px;font-weight:680;letter-spacing:-.02em;line-height:1.2;display:block}
+.sc-sub{font-size:11px;color:var(--a-onvar);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.sc-tags{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-top:1px}
+.sc-ago{font-size:10px;color:var(--a-onvar);opacity:.82;white-space:nowrap;line-height:1.2}
+.sc-end{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.scard .chev{width:18px;height:18px;color:var(--a-onvar);flex:none;opacity:.8}
+.scard.compact{flex-direction:column;gap:5px;padding:9px 10px 10px}
+.sc-top{display:flex;align-items:center;gap:6px;width:100%}
+.sc-top .sc-name{flex:1;min-width:0;font-size:13.5px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sc-top .tile{--s:27px}
+.compact .pill{padding:3.5px 6.5px;font-size:9px;gap:3.5px;flex:none}
+.compact .pill .dot{width:5px;height:5px}
+.compact .sc-tags{gap:1px 6px;margin-top:0}
+.compact .qtag{font-size:10px;gap:2.5px}
+.compact .qw{width:11px;height:6px}
+.compact .qw.atmos{width:10px;height:7px}
+.scard.old .compact-old{display:flex;flex-direction:column;gap:3px;width:100%}
+.old-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.old-name{font-size:14.5px;font-weight:680;letter-spacing:-.02em;line-height:1.2}
+.old-sub{font-size:11px;color:var(--a-onvar);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.navwrap{flex:none;display:flex;justify-content:center;padding:4px 10px 9px;background:var(--a-bg)}
+.navbar{background:var(--a-cont);border-radius:28px;padding:5px;display:flex;gap:2px}
+.navitem{appearance:none;border:0;background:transparent;color:var(--a-onvar);min-width:78px;height:46px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px}
+.navitem .ic{width:19px;height:19px}
+.navitem span{font-size:10px;font-weight:650;line-height:1.1;letter-spacing:.01em}
+.navitem.on{background:var(--a-scont);color:var(--a-onscont)}
+
+/* toast inside phone */
+.toast{position:absolute;left:50%;bottom:74px;transform:translate(-50%,12px);z-index:130;background:var(--a-on);color:var(--a-bg);font:620 11.5px var(--sans);letter-spacing:-.01em;padding:9px 13px;border-radius:13px;white-space:nowrap;max-width:86%;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s cubic-bezier(.2,.8,.2,1);box-shadow:0 12px 26px -12px rgba(0,0,0,.5)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* pull-to-refresh handle */
+.pullhandle{display:flex;align-items:center;justify-content:center;gap:5px;height:22px;margin:-6px 0 -4px;font-size:10.5px;font-weight:600;color:var(--a-onvar);opacity:.85;touch-action:none;user-select:none;flex:none;cursor:grab}
+.pullhandle .ic{width:13px;height:13px}
+.pullspin{display:none;width:12px;height:12px;border:1.6px solid var(--a-primary);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.pullhandle.loading .pullspin{display:inline-block}
+.pullhandle.loading .ic{display:none}
+
+/* dim + bottom sheet */
+.dimlayer{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:90;opacity:0;pointer-events:none;transition:opacity .22s ease}
+.dimlayer.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:120;background:var(--a-low);border-radius:28px 28px 0 0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:9px;transform:translateY(104%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -18px 40px -22px rgba(0,0,0,.45)}
+.sheet.on{transform:none}
+.grab{width:30px;height:4px;border-radius:99px;background:var(--a-outlinev);margin:0 auto 2px;flex:none}
+.sheet-head{display:flex;align-items:center;gap:11px}
+.appicon{width:48px;height:48px;border-radius:14px;background:#15161B;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.appicon svg{width:30px;height:30px}
+.sheet-title{font-size:15.5px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.sheet-sub{font-size:11.5px;color:var(--a-onvar);line-height:1.3;margin-top:1px}
+.sheet-title.err{color:var(--a-error)}
+.notes-prev{display:flex;flex-direction:column;gap:5px;padding:10px 11px;border-radius:16px;background:var(--a-cont);font-size:11.5px;line-height:1.42;color:var(--a-onvar)}
+.notes-prev .np-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--a-onvar);opacity:.8}
+.notes-prev .np-l{display:flex;gap:6px;align-items:flex-start}
+.notes-prev .np-l::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--a-primary);margin-top:5px;flex:none}
+.link-inline{appearance:none;border:0;background:none;padding:0;color:var(--a-primary);font:inherit;font-weight:700;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.link-inline .ic{width:11px;height:11px}
+.progress{height:4px;border-radius:99px;background:var(--a-cont-hi);overflow:hidden}
+.progress i{display:block;height:100%;border-radius:99px;background:var(--a-primary);width:0%;transition:width .12s linear}
+.prog-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--a-onvar);font-variant-numeric:tabular-nums}
+.prog-meta b{color:var(--a-on);font-weight:650}
+.sheet-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.menu-head{display:flex;align-items:center;gap:10px;padding:2px 2px 4px}
+.menu-head .m-name{font-size:15.5px;font-weight:680;letter-spacing:-.02em;line-height:1.2}
+.menu-head .m-sub{font-size:11.5px;color:var(--a-onvar);line-height:1.3}
+.menu-list{display:flex;flex-direction:column;border-radius:20px;background:var(--a-cont);overflow:hidden}
+.mrow{appearance:none;border:0;background:transparent;color:var(--a-on);display:flex;align-items:center;gap:11px;width:100%;min-height:50px;padding:8px 13px;font-size:13.5px;font-weight:600;letter-spacing:-.01em;text-align:left;position:relative;transition:background .13s}
+.mrow+.mrow::before{content:"";position:absolute;left:13px;right:0;top:0;height:1px;background:var(--a-card-line)}
+.mrow:active{background:var(--a-cont-h)}
+.mrow .ic{width:19px;height:19px;color:var(--a-onvar)}
+.mrow.red{color:var(--a-error)}
+.mrow.red .ic{color:var(--a-error)}
+.mrow .m-tail{margin-left:auto;font-size:11px;color:var(--a-onvar);font-weight:500}
+
+/* detail */
+.dhero{background:var(--a-cont-h);border-radius:28px;padding:13px 14px;display:flex;flex-direction:column;gap:9px}
+.dhero-top{display:flex;align-items:center;gap:12px}
+.dhero-col{flex:1;min-width:0}
+.dhero-svc{font-size:11.5px;font-weight:600;color:var(--a-onvar);line-height:1.3}
+.dhero-label{font-size:17px;font-weight:690;letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere}
+.dhero-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dhero-meta .ago{font-size:11px;color:var(--a-onvar)}
+.card{background:var(--a-cont);border:1px solid var(--a-card-line);border-radius:20px;overflow:hidden}
+.card.old{background:var(--a-low);border-color:transparent}
+.drow{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:42px}
+.drow+.drow,.drow+.drowq,.drowq+.drow{box-shadow:inset 0 1px 0 var(--a-card-line)}
+.drow .dl{font-size:13.5px;color:var(--a-on);flex:none}
+.drow .dv{flex:1;text-align:right;font-size:13.5px;font-weight:550;color:var(--a-onvar);overflow-wrap:anywhere}
+.drowq{padding:8px 14px 9px;display:flex;flex-direction:column;gap:4px}
+.drowq .dl{font-size:12.5px;color:var(--a-onvar)}
+.drowq .qv{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.drowq .qtag{font-size:12.5px}
+.drowq .qw{width:15px;height:8px}
+.drowq .qw.atmos{width:13px;height:9px}
+.dact{display:flex;gap:8px;align-items:stretch}
+.dact .btn{flex:1;min-width:0}
+.accord{display:flex;align-items:center;gap:10px;padding:9px 12px;min-height:48px;width:100%;appearance:none;border:0;background:transparent;color:var(--a-on);text-align:left;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.accord .ic{width:18px;height:18px;color:var(--a-onvar)}
+.accord .chev{margin-left:auto;width:18px;height:18px;color:var(--a-onvar);transition:transform .2s ease}
+.accord.open .chev{transform:rotate(90deg)}
+.accord-body{display:none;padding:0 14px 11px;font-size:12px;line-height:1.55;color:var(--a-onvar)}
+.accord.open+.accord-body{display:block}
+.ptile{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--a-scont);color:var(--a-onscont);flex:none}
+.ptile .ic{width:18px;height:18px}
+.dcard-title{font-size:13.5px;font-weight:680;letter-spacing:-.02em;padding:0 2px 4px}
+.sechead.plain{padding:2px 2px 0 2px;min-height:0}
+
+/* empty state card */
+.emptycard{background:var(--a-cont);border:1px solid var(--a-card-line);border-radius:24px;padding:18px 16px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.empty-ic{width:52px;height:52px;border-radius:50%;background:var(--a-pcont);color:var(--a-onpcont);display:grid;place-items:center}
+.empty-ic .ic{width:25px;height:25px}
+.emptycard h4{font-size:15.5px;font-weight:680;letter-spacing:-.02em}
+.emptycard p{font-size:12px;line-height:1.5;color:var(--a-onvar);max-width:250px}
+.emptycard .btn{height:42px;padding:0 20px;margin-top:4px}
+
+/* services guide */
+.guidehead{padding:2px 2px 4px}
+.guidehead h3{font-size:19px;font-weight:730;letter-spacing:-.03em;line-height:1.15}
+.guidehead p{font-size:12px;color:var(--a-onvar);line-height:1.5;margin-top:4px}
+.guidecard{background:var(--a-cont);border:1px solid var(--a-card-line);border-radius:22px;overflow:hidden}
+.grow-item{appearance:none;border:0;background:transparent;color:var(--a-on);display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;text-align:left;position:relative;min-height:54px}
+.grow-item+.grow-item::before{content:"";position:absolute;left:12px;right:0;top:0;height:1px;background:var(--a-card-line)}
+.grow-item:active{background:var(--a-cont-h)}
+.grow-t{flex:1;min-width:0}
+.grow-t b{display:block;font-size:13.5px;font-weight:660;letter-spacing:-.015em;line-height:1.25}
+.grow-t span{display:block;font-size:11px;color:var(--a-onvar);line-height:1.3;margin-top:1px}
+.grow-item .chev{width:17px;height:17px;color:var(--a-onvar);flex:none}
+.grow-item .pill{flex:none}
+
+/* services summary + filter */
+.sumtext{flex:1;min-width:0}
+.sumtext .s1{font-size:16.5px;font-weight:710;letter-spacing:-.025em;line-height:1.2}
+.sumtext .s2{font-size:11.5px;color:var(--a-onvar);line-height:1.35;margin-top:1px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sumtext .s2 .qtag{font-size:11.5px}
+.segfilter{display:flex;width:100%;height:40px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--a-outline);overflow:hidden;flex:none}
+.segfilter button{appearance:none;border:0;background:transparent;color:var(--a-on);flex:1;font-size:12.5px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:100%;transition:background .15s ease}
+.segfilter button.on{background:var(--a-scont);color:var(--a-onscont)}
+.segfilter button .cnt{font-size:10px;font-weight:700;padding:1px 5px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+
+/* pins */
+.pin{position:absolute;z-index:60;width:19px;height:19px;border-radius:50%;background:var(--lime);color:#10120C;font:800 10px var(--mono);display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg),0 4px 10px -2px rgba(0,0,0,.45);pointer-events:none}
+.pin.right{right:-7px}
+.pin.left{left:-7px}
+
+/* notes */
+.notes{display:grid;grid-template-columns:1fr;gap:8px;margin-top:22px}
+@media(min-width:760px){.notes{grid-template-columns:1fr 1fr}}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px}
+.tag{flex:none;font:700 9.5px var(--mono);letter-spacing:.04em;padding:4px 6px;border-radius:7px;line-height:1;margin-top:1px;white-space:nowrap}
+.tag.h{background:#E7DEFF;color:#2C1A85}
+.tag.s{background:#9DF2E6;color:#003732}
+.tag.d{background:#FFDCC0;color:#6D3900}
+.tag.g{background:#C6F135;color:#10120C}
+.note b{font-size:12.5px;font-weight:670;letter-spacing:-.01em;display:block}
+.note span{font-size:12px;line-height:1.5;color:var(--mute);display:block;margin-top:1px}
+.note span em{font-style:normal;color:var(--ink);font-weight:600}
+
+/* wide screen frame (G3) */
+.wide-demo{width:100%;max-width:940px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tframe{width:100%;position:relative}
+.tframe .tglass{width:100%;border-radius:34px;background:var(--phone);padding:9px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.09),0 36px 56px -36px var(--phone-shadow),0 10px 22px -16px rgba(0,0,0,.35)}
+.tviewport{position:relative;width:100%;overflow:hidden;border-radius:27px}
+.tscreen{position:absolute;top:0;left:0;width:920px;height:600px;transform-origin:top left;border-radius:27px;overflow:hidden;display:flex;flex-direction:column;font-family:var(--sans);font-size:13px;line-height:1.35;background:var(--a-bg);color:var(--a-on)}
+.tscreen .tcontent{flex:1;min-height:0;display:flex;gap:20px;padding:2px 26px 4px;min-width:0}
+.tscreen .tcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tscreen .tcol.left{width:356px;flex:none}
+.tscreen .tcol.right{flex:1}
+.tscreen .hero{padding:14px 15px;gap:9px}
+.tscreen .topbar{padding:10px 26px 8px}
+.tscreen .tb-title{font-size:24px}
+.tscreen .navwrap{background:transparent;padding-bottom:12px}
+.tscreen .sechead h3{font-size:17px}
+.tscreen .scard.wide{padding:12px 14px}
+.tscreen .scard.compact{padding:11px 12px}
+
+/* common demo panels */
+.panels{display:grid;grid-template-columns:1fr;gap:12px;margin-top:4px}
+@media(min-width:820px){.panels{grid-template-columns:1fr 1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 15px}
+.panel h3{font-size:14px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.panel p{font-size:12.5px;line-height:1.55;color:var(--mute)}
+.panel p+p{margin-top:6px}
+.panel ul{margin:6px 0 0;padding-left:17px;font-size:12.5px;line-height:1.6;color:var(--mute)}
+.panel li b{color:var(--ink);font-weight:640}
+.panel code{font:600 11px var(--mono);background:var(--soft);padding:1px 5px;border-radius:5px;color:var(--ink)}
+.playground{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--a-cont);border:1px solid var(--a-card-line);border-radius:20px;padding:12px;color:var(--a-on)}
+.playground .scard{max-width:190px;background:var(--a-lowest)}
+.pg-hint{font-size:11.5px;color:var(--a-onvar);line-height:1.45}
+.contrast{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cpair{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--mute)}
+.csw{width:44px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 9px var(--mono);flex:none;box-shadow:inset 0 0 0 1px rgba(128,128,128,.25)}
+
+/* checklist */
+.check{display:flex;flex-direction:column;gap:0;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.crow{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;position:relative}
+.crow+.crow::before{content:"";position:absolute;left:13px;right:0;top:0;height:1px;background:var(--line)}
+.crow .cmark{width:18px;height:18px;border-radius:50%;background:var(--lime);color:#10120C;display:grid;place-items:center;flex:none;margin-top:1px}
+.crow .cmark .ic{width:11px;height:11px}
+.crow .ct{flex:1;min-width:0}
+.crow .ct b{font-size:12.5px;font-weight:660;display:block;letter-spacing:-.01em}
+.crow .ct span{font-size:12px;color:var(--mute);line-height:1.5;display:block}
+.crow .tag{margin-top:1px}
+.outscope{margin-top:14px;background:var(--card);border:1px dashed var(--line2);border-radius:18px;padding:13px 14px;font-size:12.5px;line-height:1.6;color:var(--mute)}
+.outscope b{color:var(--ink);font-weight:650}
+.outscope ul{margin:6px 0 0;padding-left:17px}
+.foot{border-top:1px solid var(--line2);margin-top:40px;padding:22px 0 40px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;font-size:12px;color:var(--mute)}
+.foot .mono{font-size:10px;letter-spacing:.08em}
+.cta{margin-top:16px;background:var(--hero);color:var(--hero-ink);border-radius:22px;padding:18px 18px 17px;display:flex;flex-direction:column;gap:6px}
+.cta .k{font:650 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lime)}
+.cta h3{font-size:20px;letter-spacing:-.03em;font-weight:720;line-height:1.15}
+.cta p{font-size:12.5px;line-height:1.55;color:var(--hero-mute)}
+.cta p b{color:var(--hero-ink);font-weight:620}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(min-width:1180px){.wrap{padding:0 28px}}
+/* --- overrides & helpers --- */
+[hidden]{display:none!important}
+.phone{height:730px;width:382px;max-width:none}
+@media(max-width:420px){.pin{min-width:19px;min-height:19px;font-size:10px}}
+.phone.short{height:auto;min-height:540px}
+.phone.short .screen{min-height:540px}
+.phone.short .appbody{flex:1 0 auto}
+.back .ic{transform:rotate(180deg)}
+.topbar-before .ib{width:36px;height:36px}
+.pill .ic{width:11px;height:11px}
+.scard.dim .pill.primary{background:var(--a-primary);color:var(--a-onprimary)}
+.scard.compact.dim{padding-bottom:9px}
+.reopen{position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:110;border:0;border-radius:999px;background:var(--a-primary);color:var(--a-onprimary);font:650 11.5px var(--sans);letter-spacing:-.01em;padding:9px 15px;white-space:nowrap;box-shadow:0 10px 22px -10px rgba(0,0,0,.5)}
+.reopen:active{transform:translateX(-50%) scale(.96)}
+.playground.screen{flex-direction:row;flex-wrap:wrap;align-items:center;height:auto;min-height:0;overflow:visible;border-radius:20px;background:var(--a-cont);border:1px solid var(--a-card-line)}
+.playground.screen .scard{max-width:176px}
+.playground.screen .chip{height:40px}
+.tscale{position:relative;transform-origin:top left}
+.tviewport{overflow:hidden}
+.tviewport.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.tviewport.scrollx .tscale{box-shadow:14px 0 0 var(--phone)}
+.tframe{max-width:100%}
+.dhero .ago{font-size:11px;color:var(--a-onvar)}
+.card .accord .ptile + .accord-body{padding-left:56px}
+.accord-body{padding-left:56px}
+@media(max-width:420px){.wrap{padding:0 12px}.toc{margin:0 -12px;padding-left:12px;padding-right:12px}.pin{width:17px;height:17px;font-size:9px}}
+.scard{min-width:0}
+.row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.scard.compact .sc-top{min-width:0}
+.scard.compact.signin{gap:7px}
+.signin-btn{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:30px;border-radius:999px;background:var(--a-primary);color:var(--a-onprimary);font-size:11.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.signin-btn .ic{width:13px;height:13px}
+.scard.compact.signin .sc-top .sc-name{-webkit-line-clamp:1}
+.compact .pill.flash{padding:3.5px 5px}
+.compact .pill.flash [data-pill-text]{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-bug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h6v4a3 3 0 0 1-6 0z"/><path d="M10 7.5a2 2 0 0 1 4 0"/><path d="M8 12H4M16 12h4M8 16l-3 2M16 16l3 2M9 9L7 7M15 9l2-2"/></g></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></g></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4.5h-4.5"/></g></symbol>
+<symbol id="i-verified" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 1.8 3 .1 1 2.8 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-1 2.8-3 .1L12 21l-2.4-1.8-3-.1-1-2.8L3.2 14.5l.9-2.9-.9-2.9 2.4-1.8 1-2.8 3-.1z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/></g></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></g></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></g></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></g></symbol>
+<symbol id="i-eq" viewBox="0 0 24 24"><path d="M5 9v6M9 5v14M13 8v8M17 6v12M21 10v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-apps" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></g></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-9.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7 3.1c0 5-7 9.3-7 9.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-discord" viewBox="0 0 24 24"><path d="M7.5 6.5C9 5.7 10.5 5.4 12 5.4s3 .3 4.5 1.1c1.8 2.4 2.7 5.2 2.3 8.6-1.2 1-2.7 1.7-4.3 2l-.8-1.5c.6-.2 1.2-.5 1.7-.9-2.3 1-4.6 1-6.8 0 .5.4 1.1.7 1.7.9l-.8 1.5c-1.6-.3-3.1-1-4.3-2-.4-3.4.5-6.2 2.3-8.6z" fill="currentColor"/><circle cx="9.6" cy="12.2" r="1.2" fill="var(--a-onpcont, #1C0E5E)"/><circle cx="14.4" cy="12.2" r="1.2" fill="var(--a-onpcont, #1C0E5E)"/></symbol>
+<symbol id="i-delete" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/></g></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l10-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></g></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6v5.6c0 4.5-2.9 7.6-7 9.2-4.1-1.6-7-4.7-7-9.2V5.6z"/><path d="M9 12l2.2 2.2L15.2 10"/></g></symbol>
+<symbol id="i-access" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.8"/><path d="M4.5 9h15M12 9v5M12 14l-3.8 6M12 14l3.8 6"/></g></symbol>
+<symbol id="i-wave" viewBox="0 0 22 12"><path d="M1 6.2C2.4 1.4 4 1.4 5.4 6.2s3 4.8 4.4 0 3-4.8 4.4 0 3 4.8 4.4 0 1.9-4.4 2.4-3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-atmos" viewBox="0 0 21 14"><path d="M1.5 1.5h4.2a5.5 5.5 0 0 1 0 11H1.5zM19.5 1.5h-4.2a5.5 5.5 0 0 0 0 11h4.2z" fill="currentColor"/></symbol>
+<symbol id="i-mochy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6.5l9.5 5.5L8 17.5z"/><path d="M11.2 10.2L12.3 9l1.1 1.2M12.6 13.4c1 1.5 2.3 2.2 4 2.2"/></g></symbol>
+<symbol id="i-bitchord" viewBox="0 0 24 24"><path d="M3.5 15.5c4 2 9 2 12.5-1M4.5 11.5c4 1.5 8.5 1.5 12-1M6.5 7.5c3.5 1 7.5 1 10.5-.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+<symbol id="i-lastwave" viewBox="0 0 24 24"><g fill="currentColor"><rect x="4" y="9" width="2.6" height="7" rx="1.3"/><rect x="8.5" y="5" width="2.6" height="11" rx="1.3"/><rect x="13" y="7" width="2.6" height="9" rx="1.3"/><rect x="17.5" y="10" width="2.6" height="6" rx="1.3"/></g></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M7.5 10l2.5 2-2.5 2M12.5 14H16"/></g></symbol>
+</defs>
+</svg>
+<header class="top">
+  <div class="top-brand"><span class="wm">Qtide</span><span class="slash">/</span><span class="serif">öneri</span><span class="tag">v1.5.4</span></div>
+  <div class="top-spacer"></div>
+  <div class="theme-switch" role="group" aria-label="Tema">
+    <button type="button" data-theme-btn="light" class="is-on" aria-pressed="true">Açık</button>
+    <button type="button" data-theme-btn="dark" aria-pressed="false">Koyu</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div class="kicker">Arayüz önerisi · onay öncesi önizleme</div>
+    <h1>Tüm fikirler, tek sayfada <em>canlı</em> önizleme.</h1>
+    <p class="lede">Ana Sayfa, Servisler ve Servis Detayı için <b>H1–H7, S1–S8 ve D1–D15</b> fikirlerinin tamamı gerçek uygulama renkleriyle yeniden çizildi; ortak maddeler <b>G1–G5</b> de burada. Her ekranda <b>Önce / Sonra</b> düğmesiyle bugünkü hâl ile önerilen hâli karşılaştırabilirsin. Eklentiler sekmesine dokunulmadı.</p>
+    <div class="meta-row">
+      <span class="meta-chip h">H · Ana Sayfa</span>
+      <span class="meta-chip s">S · Servisler</span>
+      <span class="meta-chip d">D · Düzen</span>
+      <span class="meta-chip g">G · Ortak</span>
+      <span class="meta-chip n">Sayı = aşağıdaki açıklama</span>
+    </div>
+    <div class="hint">
+      <svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>
+      <div>
+        <b>Nasıl bakılır:</b>
+        <ul>
+          <li>Telefonlardaki yeşil sayılar, altındaki açıklama listesindeki fikir numaralarıdır (ör. <b>H1</b>, <b>D3</b>).</li>
+          <li>Telefonlar gerçek bir ~366dp ekran oranında çizilir; dar ekranda sığacak şekilde küçültülür. Önizlemeler tıklanabilir: kartlara bas, <b>Tümünü doğrula</b>'ya dokun, <b>karta uzun bas</b>, IP çipini kopyala, sekmeleri ve filtreyi dene.</li>
+          <li>Sağ üstten <b>Koyu</b> temaya geçip iki temayı da kontrol edebilirsin. Küçük ekranda telefonlar alt alta dizilir.</li>
+        </ul>
+      </div>
+    </div>
+    <nav class="toc" aria-label="Bölümler">
+      <a href="#anasayfa">01 Ana Sayfa</a>
+      <a href="#guncelleme">02 Güncelleme</a>
+      <a href="#servisler">03 Servisler</a>
+      <a href="#detay">04 Servis Detayı</a>
+      <a href="#genis">05 Geniş Ekran</a>
+      <a href="#ortak">06 Ortak</a>
+      <a href="#kontrol">07 Kontrol Listesi</a>
+    </nav>
+  </section>
+
+  <!-- ============================================================
+       01 · ANA SAYFA
+       ============================================================ -->
+  <section class="sec" id="anasayfa">
+    <div class="sec-head">
+      <span class="sec-no">01</span>
+      <div>
+        <h2>Ana Sayfa <em>— daha az boşluk, daha çok bilgi</em></h2>
+        <p>Üstteki dev başlık ve iki koca rozet küçülüyor; sunucu kartı nefes alıyor. Kartlarda hesap etiketi ve kalite rozetleri görünüyor, hero'nun altında canlı “Son istek” satırı akıyor.</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="demo show-after" data-demo>
+        <div class="demo-head">
+          <div class="demo-title"><span>Ana Sayfa</span><small>H1–H6 · D1–D5</small></div>
+          <div class="seg" role="group" aria-label="Görünüm">
+            <button type="button" data-view="before" aria-pressed="false">Önce</button>
+            <button type="button" data-view="after" class="is-on" aria-pressed="true">Sonra</button>
+          </div>
+        </div>
+
+        <!-- AFTER -->
+        <div class="v-after">
+          <div class="phone" data-phone="home-after">
+            <span class="pin right" style="top:46px">D1</span>
+            <span class="pin left" style="top:88px">D2</span>
+            <span class="pin right" style="top:132px">D3</span>
+            <span class="pin left" style="top:172px">H6</span>
+            <span class="pin right" style="top:274px">H1</span>
+            <span class="pin left" style="top:414px">D4</span>
+            <span class="pin left" style="top:496px">H2</span>
+            <div class="cam"></div>
+            <div class="screen app">
+              <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+              <div class="topbar">
+                <div class="tb-title">Qtide</div>
+                <div class="tb-actions">
+                  <button type="button" class="ib" aria-label="Tanılama"><svg class="ic"><use href="#i-bug"/></svg></button>
+                  <button type="button" class="ib" aria-label="Ayarlar"><svg class="ic"><use href="#i-gear"/></svg></button>
+                </div>
+              </div>
+              <div class="appbody">
+                <div class="pullhandle" data-pull title="Aşağı çek veya dokun">
+                  <svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="pullspin" aria-hidden="true"></span><span data-pulltext>Yenile · aşağı çek</span>
+                </div>
+                <div class="chips">
+                  <button type="button" class="chip chip-p press" data-toast="Discord açılıyor…"><svg class="ic"><use href="#i-discord"/></svg>Discord</button>
+                  <button type="button" class="chip chip-t press" data-toast="Bağış sayfası açılıyor…"><svg class="ic"><use href="#i-heart"/></svg>Qtide'ı destekle</button>
+                </div>
+
+                <div class="hero">
+                  <div class="hero-top">
+                    <span class="pill ok"><span class="dot"></span>Sunucu çalışıyor</span>
+                    <span class="sp"></span>
+                    <div class="targets" role="group" aria-label="Hedef uygulamalar">
+                      <button type="button" class="ttile t-mochy press" data-toast="Mochy açılıyor…" aria-label="Mochy'yi aç"><svg class="ic"><use href="#i-mochy"/></svg></button>
+                      <button type="button" class="ttile t-bitchord press" data-toast="BitChord açılıyor…" aria-label="BitChord'u aç"><svg class="ic"><use href="#i-bitchord"/></svg></button>
+                      <button type="button" class="ttile t-lastwave press" data-toast="LastWave açılıyor…" aria-label="LastWave'i aç"><svg class="ic"><use href="#i-lastwave"/></svg></button>
+                    </div>
+                  </div>
+                  <button type="button" class="ipchip press" data-copy aria-label="Adresi kopyala">
+                    <span class="ip">127.0.0.1:8080</span>
+                    <span class="copyic"><svg class="ic i-copy"><use href="#i-copy"/></svg><svg class="ic i-check"><use href="#i-check"/></svg></span>
+                  </button>
+                  <div class="stats">
+                    <div class="stat grow"><div class="l">Çalışma süresi</div><div class="v" data-uptime>04:12</div></div>
+                    <div class="stat"><div class="l">İstek</div><div class="v" data-req>128</div></div>
+                    <div class="stat"><div class="l">Gönderilen</div><div class="v" data-sent>1,4 GB</div></div>
+                  </div>
+                  <div class="lastreq" aria-live="polite">
+                    <span class="pulse"></span>
+                    <span class="lr-k">Son istek</span>
+                    <span class="mini t-kobuz">K</span>
+                    <span class="lr-b" data-lr-svc>Kobuz</span>
+                    <span class="sep">·</span>
+                    <span class="qtag" data-lr-q><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span>
+                    <span class="lr-t" data-lr-ago>2 sn önce</span>
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="btn stop press" data-toast="Sunucu durduruldu (örnek)"><svg class="ic"><use href="#i-stop"/></svg>Durdur</button>
+                    <button type="button" class="btn outline press" data-toast="Tüm testler çalıştırılıyor…"><svg class="ic"><use href="#i-flask"/></svg>Tüm testleri çalıştır</button>
+                  </div>
+                </div>
+
+                <div class="sechead">
+                  <h3>Servisler</h3>
+                  <button type="button" class="ta press" data-verify-all><svg class="ic"><use href="#i-verified"/></svg>Tümünü doğrula</button>
+                </div>
+                <div class="grid">
+                  <button type="button" class="scard wide press" data-svc="Kobuz" data-tile="t-kobuz" data-acct="q***@gmail.com" data-toast="Kobuz detayı açılıyor…">
+                    <span class="tile t-kobuz" style="--s:38px">K</span>
+                    <span class="sc-main">
+                      <span class="sc-name">Kobuz</span>
+                      <span class="sc-sub">q***@gmail.com</span>
+                      <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Lossless</span></span>
+                    </span>
+                    <span class="sc-end">
+                      <span class="pill ok sm" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      <span class="sc-ago">az önce</span>
+                    </span>
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </button>
+                  <div class="row2">
+                    <button type="button" class="scard compact press" data-svc="Appel Music" data-tile="t-appel" data-acct="a***@icloud.com" data-toast="Appel Music detayı açılıyor…">
+                      <span class="sc-top">
+                        <span class="tile t-appel">A</span>
+                        <span class="sc-name">Appel Music</span>
+                        <span class="pill ok" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      </span>
+                      <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw atmos"><use href="#i-atmos"/></svg>Dolby Atmos</span></span>
+                      <span class="sc-ago">2 dk önce</span>
+                    </button>
+                    <button type="button" class="scard compact press" data-svc="Deeza" data-tile="t-deeza" data-acct="d***@mail.com" data-toast="Deeza detayı açılıyor…">
+                      <span class="sc-top">
+                        <span class="tile t-deeza">D</span>
+                        <span class="sc-name">Deeza</span>
+                        <span class="pill ok" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      </span>
+                      <span class="sc-tags"><span class="qtag">MP3 320</span></span>
+                      <span class="sc-ago">5 dk önce</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="navwrap">
+                <div class="navbar">
+                  <button type="button" class="navitem on"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></button>
+                  <button type="button" class="navitem" data-toast="Servisler sekmesi (örnek)"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></button>
+                  <button type="button" class="navitem" data-toast="Eklentiler sekmesi (değişmedi)"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></button>
+                </div>
+              </div>
+              <div class="toast" role="status"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEFORE -->
+        <div class="v-before">
+          <div class="phone">
+            <div class="cam"></div>
+            <div class="screen app">
+              <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+              <div class="topbar-before">
+                <div class="bigtitle">Qtide</div>
+                <div class="tb-actions" style="padding-top:4px">
+                  <span class="ib"><svg class="ic"><use href="#i-bug"/></svg></span>
+                  <span class="ib"><svg class="ic"><use href="#i-gear"/></svg></span>
+                </div>
+              </div>
+              <div class="appbody">
+                <div style="display:flex;gap:8px;margin-bottom:2px">
+                  <div class="bigbadge bigbadge-p"><svg class="ic"><use href="#i-discord"/></svg>Discord'a katıl</div>
+                  <div class="bigbadge bigbadge-t"><svg class="ic"><use href="#i-heart"/></svg>Qtide'ı destekle</div>
+                </div>
+                <div class="hero before">
+                  <div class="hero-top">
+                    <span class="pill ok"><span class="dot"></span>Sunucu çalışıyor</span>
+                    <span class="sp"></span>
+                    <div class="targets dim">
+                      <span class="ttile plain t-mochy"><svg class="ic"><use href="#i-mochy"/></svg></span>
+                      <span class="ttile plain t-bitchord"><svg class="ic"><use href="#i-bitchord"/></svg></span>
+                      <span class="ttile plain t-lastwave"><svg class="ic"><use href="#i-lastwave"/></svg></span>
+                    </div>
+                  </div>
+                  <div class="ipchip before">
+                    <span class="ip">127.0.0.1:8080</span>
+                    <span class="copyic"><svg class="ic"><use href="#i-copy"/></svg></span>
+                  </div>
+                  <div class="stats">
+                    <div class="stat grow"><div class="l">Çalışma süresi</div><div class="v">04:12</div></div>
+                    <div class="stat"><div class="l">İstek</div><div class="v">128</div></div>
+                    <div class="stat"><div class="l">Gönderilen</div><div class="v">1,4 GB</div></div>
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="btn primary" style="flex:none;min-width:104px"><svg class="ic"><use href="#i-stop"/></svg>Durdur</button>
+                    <button type="button" class="btn outline" style="flex:1"><svg class="ic"><use href="#i-flask"/></svg>Tüm testleri çalıştır</button>
+                  </div>
+                </div>
+                <div class="sechead" style="margin-top:2px">
+                  <h3>Servisler</h3>
+                  <span class="ta"><svg class="ic"><use href="#i-verified"/></svg>Tümünü doğrula</span>
+                </div>
+                <div class="grid">
+                  <div class="scard wide old">
+                    <span class="tile t-kobuz" style="--s:38px">K</span>
+                    <span class="sc-main">
+                      <span class="sc-name" style="font-size:16px;font-weight:620">Kobuz</span>
+                      <span class="sc-sub" style="font-size:11.5px">Son kontrol: az önce</span>
+                    </span>
+                    <span class="sc-end"><span class="pill ok sm"><span class="dot"></span>Bağlı</span></span>
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </div>
+                  <div class="row2">
+                    <div class="scard compact old">
+                      <div class="compact-old">
+                        <div class="old-top"><span class="tile t-appel" style="--s:30px">A</span><span class="pill ok sm"><span class="dot"></span>Bağlı</span></div>
+                        <div class="old-name">Appel Music</div>
+                        <div class="old-sub">Son kontrol: az önce</div>
+                      </div>
+                    </div>
+                    <div class="scard compact old">
+                      <div class="compact-old">
+                        <div class="old-top"><span class="tile t-deeza" style="--s:30px">D</span><span class="pill ok sm"><span class="dot"></span>Bağlı</span></div>
+                        <div class="old-name">Deeza</div>
+                        <div class="old-sub">Son kontrol: az önce</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="navwrap">
+                <div class="navbar">
+                  <span class="navitem on"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span>
+                  <span class="navitem"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span>
+                  <span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap"><b>Dene:</b> IP çipine dokun (kopyalandı onayı), hedef karolara dokun, üstteki <b>Yenile</b> çubuğunu çek, <b>Tümünü doğrula</b>'ya bas, kartlara bas.</p>
+      </div>
+
+      <!-- H3: empty state -->
+      <div class="demo">
+        <div class="demo-head">
+          <div class="demo-title"><span>Boş durum</span><small>H3 · D5</small></div>
+        </div>
+        <div class="phone short">
+          <span class="pin right" style="top:252px">H3</span>
+          <div class="cam"></div>
+          <div class="screen app">
+            <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+            <div class="topbar">
+              <div class="tb-title">Qtide</div>
+              <div class="tb-actions">
+                <span class="ib"><svg class="ic"><use href="#i-bug"/></svg></span>
+                <span class="ib"><svg class="ic"><use href="#i-gear"/></svg></span>
+              </div>
+            </div>
+            <div class="appbody">
+              <div class="chips">
+                <span class="chip chip-p"><svg class="ic"><use href="#i-discord"/></svg>Discord</span>
+                <span class="chip chip-t"><svg class="ic"><use href="#i-heart"/></svg>Qtide'ı destekle</span>
+              </div>
+              <div class="hero">
+                <div class="hero-top">
+                  <span class="pill ok"><span class="dot"></span>Sunucu çalışıyor</span>
+                  <span class="sp"></span>
+                  <div class="targets">
+                    <span class="ttile t-mochy"><svg class="ic"><use href="#i-mochy"/></svg></span>
+                    <span class="ttile t-bitchord"><svg class="ic"><use href="#i-bitchord"/></svg></span>
+                    <span class="ttile t-lastwave"><svg class="ic"><use href="#i-lastwave"/></svg></span>
+                  </div>
+                </div>
+                <div class="ipchip">
+                  <span class="ip">127.0.0.1:8080</span>
+                  <span class="copyic"><svg class="ic"><use href="#i-copy"/></svg></span>
+                </div>
+                <div class="stats">
+                  <div class="stat grow"><div class="l">Çalışma süresi</div><div class="v">00:03</div></div>
+                  <div class="stat"><div class="l">İstek</div><div class="v">0</div></div>
+                  <div class="stat"><div class="l">Gönderilen</div><div class="v">0 B</div></div>
+                </div>
+                <div class="lastreq"><span class="pulse" style="background:var(--a-onvar);animation:none"></span><span class="lr-k">Son istek</span><span class="lr-t" style="margin-left:0;opacity:.8">Henüz istek yok</span></div>
+                <div class="actions">
+                  <button type="button" class="btn stop press"><svg class="ic"><use href="#i-stop"/></svg>Durdur</button>
+                  <button type="button" class="btn outline press"><svg class="ic"><use href="#i-flask"/></svg>Tüm testleri çalıştır</button>
+                </div>
+              </div>
+              <div class="sechead"><h3>Servisler</h3></div>
+              <div class="emptycard">
+                <div class="empty-ic"><svg class="ic"><use href="#i-music"/></svg></div>
+                <h4>Henüz bağlı hesap yok</h4>
+                <p>Hesap ekleyince servislerin burada görünür; kalite rozetleri ve son kontrol tek bakışta okunur.</p>
+                <button type="button" class="btn primary press" data-toast="Servisler sekmesi açılıyor…"><svg class="ic"><use href="#i-plus"/></svg>Hesap ekle</button>
+              </div>
+            </div>
+            <div class="navwrap">
+              <div class="navbar">
+                <span class="navitem on"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span>
+                <span class="navitem"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span>
+                <span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span>
+              </div>
+            </div>
+            <div class="toast" role="status"></div>
+          </div>
+        </div>
+        <p class="cap"><b>H3:</b> Hiç bağlı hesap yokken boş satır yerine ikonlu, tek aksiyonlu boş durum kartı. <b>Hesap ekle</b> → Servisler sekmesi.</p>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><span class="tag h">H1</span><div><b>Canlı “Son istek” satırı</b><span>Üç istatistiğin altında sunucu çalışırken canlı güncellenen satır: servis, kalite rozeti ve “2 sn önce”. İstek yoksa “Henüz istek yok”.</span></div></div>
+      <div class="note"><span class="tag h">H2</span><div><b>Bağlı kartlarda kalite + son kontrol</b><span>Geniş kartta hesap etiketi, kalite rozetleri ve sağda kısa son kontrol; kompakt kartta kalite rozetleri ve kısa “az önce”.</span></div></div>
+      <div class="note"><span class="tag h">H3</span><div><b>Boş durum kartı</b><span>Bağlı hesap yokken ikonlu kart ve “Hesap ekle” düğmesi; düğme Servisler sekmesine gider.</span></div></div>
+      <div class="note"><span class="tag h">H4</span><div><b>Hedef uygulama karoları tıklanabilir</b><span>Mochy / BitChord / LastWave karoları artık soluk değil; basınca küçülür ve ilgili uygulamayı açar (TalkBack: “Mochy'yi aç”).</span></div></div>
+      <div class="note"><span class="tag h">H5</span><div><b>Yumuşak sayı geçişi + kopyalama onayı</b><span>İstatistik değerleri değişince AnimatedContent ile yumuşak geçer; IP çipine dokununca kopya ikonu yeşil tike döner ve “Adres kopyalandı” onayı çıkar.</span></div></div>
+      <div class="note"><span class="tag h">H6</span><div><b>Aşağı çekerek yenileme</b><span>İçeriği aşağı çekince hesaplar doğrulanır ve güncellemeler denetlenir (gerçek uygulamada PullToRefreshBox; telefonda aşağı çekmek yerine üstteki “Yenile” çubuğu).</span></div></div>
+      <div class="note"><span class="tag d">D1</span><div><b>Küçük üst başlık</b><span>Dev “Qtide” başlığı yerine 23sp'lik tek satır başlık; sunucu kartı yaklaşık 60dp yukarı çıkar, ekrana daha çok kart sığar.</span></div></div>
+      <div class="note"><span class="tag d">D2</span><div><b>Küçük tonal çipler</b><span>“Discord'a katıl / Qtide'ı destekle” iki koca kutu yerine ikonlu, 34dp'lik tonal çipler.</span></div></div>
+      <div class="note"><span class="tag d">D3</span><div><b>Dengeli hero aksiyonları</b><span>Durdur ve Tüm testleri çalıştır eşit genişlikte (50/50); Durdur tonal kırmızı. Hedef karoları canlı, çerçeveli ve tıklanabilir.</span></div></div>
+      <div class="note"><span class="tag d">D4</span><div><b>Belirgin kart zemini</b><span>surfaceContainer + ince çerçeve kartları arka plandan ayırır; kompakt kartta isim tile'ın yanında, durum pili sağ üstte — dikey ritim geniş kartla aynı. Girişsiz kompakt kartta “Giriş yap” pili kartın altında tam genişlikte durur.</span></div></div>
+      <div class="note"><span class="tag d">D5</span><div><b>Boşluklar anlamlı dolar</b><span>Kalite/son kontrol satırları, canlı istek satırı ve boş durum kartı alt yarıyı işe yarar bilgiyle doldurur.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       02 · GÜNCELLEME SAYFASI
+       ============================================================ -->
+  <section class="sec" id="guncelleme">
+    <div class="sec-head">
+      <span class="sec-no">02</span>
+      <div>
+        <h2>Güncelleme sayfası <em>— sürüm notu ve hız</em></h2>
+        <p>Ana Sayfa'daki güncelleme alt sayfası artık neyin değiştiğini gösteriyor: sürüm notlarının ilk üç satırı, sayfa içinde “Yenilikler” bağlantısı; indirirken hız ve kalan süre tahmini.</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="demo">
+        <div class="demo-head">
+          <div class="demo-title"><span>Güncelleme alt sayfası</span><small>H7</small></div>
+        </div>
+        <div class="phone" data-phone="update">
+          <span class="pin right" style="top:96px">H7</span>
+          <div class="cam"></div>
+          <div class="screen app">
+            <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+            <div class="topbar">
+              <div class="tb-title">Qtide</div>
+              <div class="tb-actions">
+                <span class="ib"><svg class="ic"><use href="#i-bug"/></svg></span>
+                <span class="ib"><svg class="ic"><use href="#i-gear"/></svg></span>
+              </div>
+            </div>
+            <div class="appbody" aria-hidden="true">
+              <div class="chips">
+                <span class="chip chip-p"><svg class="ic"><use href="#i-discord"/></svg>Discord</span>
+                <span class="chip chip-t"><svg class="ic"><use href="#i-heart"/></svg>Qtide'ı destekle</span>
+              </div>
+              <div class="hero">
+                <div class="hero-top">
+                  <span class="pill ok"><span class="dot"></span>Sunucu çalışıyor</span>
+                  <span class="sp"></span>
+                  <div class="targets">
+                    <span class="ttile t-mochy"><svg class="ic"><use href="#i-mochy"/></svg></span>
+                    <span class="ttile t-bitchord"><svg class="ic"><use href="#i-bitchord"/></svg></span>
+                    <span class="ttile t-lastwave"><svg class="ic"><use href="#i-lastwave"/></svg></span>
+                  </div>
+                </div>
+                <div class="ipchip"><span class="ip">127.0.0.1:8080</span><span class="copyic"><svg class="ic"><use href="#i-copy"/></svg></span></div>
+                <div class="stats">
+                  <div class="stat grow"><div class="l">Çalışma süresi</div><div class="v">04:12</div></div>
+                  <div class="stat"><div class="l">İstek</div><div class="v">128</div></div>
+                  <div class="stat"><div class="l">Gönderilen</div><div class="v">1,4 GB</div></div>
+                </div>
+                <div class="lastreq"><span class="pulse"></span><span class="lr-k">Son istek</span><span class="mini t-kobuz">K</span><span class="lr-b">Kobuz</span><span class="sep">·</span><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="lr-t">2 sn önce</span></div>
+              </div>
+              <div class="sechead"><h3>Servisler</h3><span class="ta"><svg class="ic"><use href="#i-verified"/></svg>Tümünü doğrula</span></div>
+              <div class="scard wide">
+                <span class="tile t-kobuz" style="--s:38px">K</span>
+                <span class="sc-main"><span class="sc-name">Kobuz</span><span class="sc-sub">q***@gmail.com</span><span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span></span></span>
+                <span class="sc-end"><span class="pill ok sm"><span class="dot"></span>Bağlı</span><span class="sc-ago">az önce</span></span>
+              </div>
+            </div>
+            <div class="navwrap">
+              <div class="navbar">
+                <span class="navitem on"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span>
+                <span class="navitem"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span>
+                <span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span>
+              </div>
+            </div>
+
+            <div class="dimlayer on" data-udim></div>
+            <button type="button" class="reopen press" data-ureopen hidden>1.5.4 güncellemesi var · Göster</button>
+            <div class="sheet on" data-usheet role="dialog" aria-label="Güncelleme">
+              <div class="grab"></div>
+              <div class="sheet-head">
+                <div class="appicon" aria-hidden="true">
+                  <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#15161B"/><path d="M16 6.5c4.6 0 8.2 3.4 8.2 7.9 0 3.6-2.1 6.4-5.4 7.5l2.1 3.1h-3.3l-1.5-2.6h-.1l-1.5 2.6H11l2.1-3.1c-3.3-1.1-5.4-3.9-5.4-7.5 0-4.5 3.6-7.9 8.3-7.9zm0 3.2l-3.7 6.4h2.6v4.2l3.8-6.4h-2.7z" fill="#F4F3EA"/></svg>
+                </div>
+                <div style="flex:1;min-width:0">
+                  <div class="sheet-title" data-utitle>1.5.4 güncellemesi var</div>
+                  <div class="sheet-sub" data-usub>1.5.3 → 1.5.4 · 12,4 MB</div>
+                </div>
+              </div>
+
+              <div class="notes-prev" data-unotes>
+                <div class="np-h">
+                  <span>Sürüm notları</span>
+                  <button type="button" class="link-inline" data-toast="GitHub sürüm sayfası açılıyor…">Yenilikler <svg class="ic"><use href="#i-ext"/></svg></button>
+                </div>
+                <div class="np-l">Ana Sayfa'da canlı “Son istek” satırı, kalite rozetleri ve küçük başlık</div>
+                <div class="np-l">Servisler'de hesap etiketi, filtre, uzun basma menüsü ve geniş ekran düzeni</div>
+                <div class="np-l">Güncelleme sayfasında sürüm notu özeti, indirme hızı ve kalan süre</div>
+              </div>
+
+              <div data-uprogress hidden style="display:flex;flex-direction:column;gap:6px">
+                <div class="progress"><i data-ubar></i></div>
+                <div class="prog-meta">
+                  <span><b data-upercent>%0</b> · <span data-ubytes>0,0 MB / 12,4 MB</span></span>
+                  <span><b>1,8 MB/sn</b> · <span data-ueta>~7 sn kaldı</span></span>
+                </div>
+              </div>
+              <p class="sheet-sub" data-udesc hidden style="margin:0"></p>
+
+              <button type="button" class="btn primary full press" data-udownload>
+                <svg class="ic" data-udl-ic><use href="#i-download"/></svg><span data-udl-label>Güncellemeyi indir</span>
+              </button>
+              <div class="sheet-row">
+                <button type="button" class="ta press" data-udetails>Ayrıntılar</button>
+                <button type="button" class="ta press" data-ularter>Sonra</button>
+              </div>
+            </div>
+            <div class="toast" role="status"></div>
+          </div>
+        </div>
+        <p class="cap"><b>Dene:</b> “Güncellemeyi indir”e bas — ilerleme, hız ve kalan süre canlı akar. “İptal” ile durdur, tekrar dene; “Sonra” sayfayı kapatır.</p>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><span class="tag h">H7</span><div><b>Zengin güncelleme sayfası</b><span>Başlık + sürüm geçişi (1.5.3 → 1.5.4 · boyut), sürüm notlarının ilk 2–3 satırı, sayfa içinde “Yenilikler ↗” bağlantısı; indirirken hız (1,8 MB/sn) ve kalan süre (~7 sn) tahmini. “Ayrıntılar” Güncellemeler sayfasını açar, “Sonra” yalnızca bu sürüm için gizler.</span></div></div>
+      <div class="note"><span class="tag d">Not</span><div><b>Durum yönetimi aynı kalıyor</b><span>Mevcut kural korunur: sürüm/iyileştirme durumu değişince (ör. indirme bitti) sayfa yeniden görünür; “Sonra” yalnızca o sürümü kapatır.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       03 · SERVİSLER
+       ============================================================ -->
+  <section class="sec" id="servisler">
+    <div class="sec-head">
+      <span class="sec-no">03</span>
+      <div>
+        <h2>Servisler <em>— hesap etiketi, rozet, hızlı menü</em></h2>
+        <p>Kartlar artık birbirinin kopyası değil: geniş kart hesabı ve son kontrolü, kompakt kart yalnız kaliteyi taşır. Üstte iki satırlı özet ve Tümü / Bağlı filtresi var; karta uzun basınca hızlı menü açılır.</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="demo show-after" data-demo>
+        <div class="demo-head">
+          <div class="demo-title"><span>Servisler</span><small>S1–S7 · D6–D8</small></div>
+          <div class="seg" role="group" aria-label="Görünüm">
+            <button type="button" data-view="before" aria-pressed="false">Önce</button>
+            <button type="button" data-view="after" class="is-on" aria-pressed="true">Sonra</button>
+          </div>
+        </div>
+
+        <!-- AFTER -->
+        <div class="v-after">
+          <div class="phone" data-phone="services-after">
+            <span class="pin right" style="top:86px">S6</span>
+            <span class="pin right" style="top:136px">S5</span>
+            <span class="pin left" style="top:190px">S1</span>
+            <span class="pin right" style="top:240px">S2</span>
+            <span class="pin left" style="top:318px">S7</span>
+            <span class="pin right" style="top:364px">D7</span>
+            <div class="cam"></div>
+            <div class="screen app">
+              <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+              <div class="topbar">
+                <div class="tb-title">Servisler</div>
+                <div class="tb-actions">
+                  <button type="button" class="ib" aria-label="Tanılama"><svg class="ic"><use href="#i-bug"/></svg></button>
+                  <button type="button" class="ib" aria-label="Ayarlar"><svg class="ic"><use href="#i-gear"/></svg></button>
+                </div>
+              </div>
+              <div class="appbody">
+                <div style="display:flex;align-items:center;gap:8px;padding:2px 2px 0 2px">
+                  <div class="sumtext">
+                    <div class="s1">5 servisten 3'ü bağlı</div>
+                    <div class="s2">En yüksek kalite: <span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span></div>
+                  </div>
+                  <button type="button" class="ta press" data-verify-all><svg class="ic"><use href="#i-verified"/></svg>Tümünü doğrula</button>
+                </div>
+                <div class="segfilter" role="tablist" aria-label="Servis filtresi">
+                  <button type="button" role="tab" class="on" data-filter="all" aria-selected="true">Tümü <span class="cnt">5</span></button>
+                  <button type="button" role="tab" data-filter="connected" aria-selected="false">Bağlı <span class="cnt">3</span></button>
+                </div>
+
+                <!-- Tümü -->
+                <div class="grid" data-grid="all">
+                  <button type="button" class="scard wide press" data-svc="Kobuz" data-tile="t-kobuz" data-acct="q***@gmail.com" data-menu-open>
+                    <span class="tile t-kobuz" style="--s:38px">K</span>
+                    <span class="sc-main">
+                      <span class="sc-name">Kobuz</span>
+                      <span class="sc-sub">q***@gmail.com</span>
+                      <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Lossless</span></span>
+                    </span>
+                    <span class="sc-end">
+                      <span class="pill ok sm" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      <span class="sc-ago">az önce</span>
+                    </span>
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </button>
+                  <div class="row2">
+                    <button type="button" class="scard compact press" data-svc="Appel Music" data-tile="t-appel" data-acct="a***@icloud.com" data-menu-open>
+                      <span class="sc-top">
+                        <span class="tile t-appel">A</span>
+                        <span class="sc-name">Appel Music</span>
+                        <span class="pill ok" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      </span>
+                      <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw atmos"><use href="#i-atmos"/></svg>Dolby Atmos</span></span>
+                    </button>
+                    <button type="button" class="scard compact press" data-svc="Deeza" data-tile="t-deeza" data-acct="d***@mail.com" data-menu-open>
+                      <span class="sc-top">
+                        <span class="tile t-deeza">D</span>
+                        <span class="sc-name">Deeza</span>
+                        <span class="pill ok" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      </span>
+                      <span class="sc-tags"><span class="qtag">MP3 320</span></span>
+                    </button>
+                  </div>
+                  <div class="row2">
+                    <button type="button" class="scard compact dim signin press" data-svc="Tydal" data-tile="t-tydal" data-acct="" data-signin>
+                      <span class="sc-top">
+                        <span class="tile t-tydal">T</span>
+                        <span class="sc-name">Tydal</span>
+                      </span>
+                      <span class="signin-btn">Giriş yap<svg class="ic"><use href="#i-chev"/></svg></span>
+                    </button>
+                    <button type="button" class="scard compact dim signin press" data-svc="Amazin Music" data-tile="t-amazin" data-acct="" data-signin>
+                      <span class="sc-top">
+                        <span class="tile t-amazin">A</span>
+                        <span class="sc-name">Amazin Music</span>
+                      </span>
+                      <span class="signin-btn">Giriş yap<svg class="ic"><use href="#i-chev"/></svg></span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Bağlı -->
+                <div class="grid hide" data-grid="connected">
+                  <button type="button" class="scard wide press" data-svc="Kobuz" data-tile="t-kobuz" data-acct="q***@gmail.com" data-menu-open>
+                    <span class="tile t-kobuz" style="--s:38px">K</span>
+                    <span class="sc-main">
+                      <span class="sc-name">Kobuz</span>
+                      <span class="sc-sub">q***@gmail.com</span>
+                      <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Lossless</span></span>
+                    </span>
+                    <span class="sc-end">
+                      <span class="pill ok sm" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      <span class="sc-ago">az önce</span>
+                    </span>
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </button>
+                  <div class="row2">
+                    <button type="button" class="scard compact press" data-svc="Appel Music" data-tile="t-appel" data-acct="a***@icloud.com" data-menu-open>
+                      <span class="sc-top">
+                        <span class="tile t-appel">A</span>
+                        <span class="sc-name">Appel Music</span>
+                        <span class="pill ok" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      </span>
+                      <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw atmos"><use href="#i-atmos"/></svg>Dolby Atmos</span></span>
+                    </button>
+                    <button type="button" class="scard compact press" data-svc="Deeza" data-tile="t-deeza" data-acct="d***@mail.com" data-menu-open>
+                      <span class="sc-top">
+                        <span class="tile t-deeza">D</span>
+                        <span class="sc-name">Deeza</span>
+                        <span class="pill ok" data-pill><span class="dot"></span><svg class="tick"><use href="#i-check"/></svg><span data-pill-text>Bağlı</span></span>
+                      </span>
+                      <span class="sc-tags"><span class="qtag">MP3 320</span></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="navwrap">
+                <div class="navbar">
+                  <button type="button" class="navitem" data-toast="Ana Sayfa sekmesi (örnek)"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></button>
+                  <button type="button" class="navitem on"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></button>
+                  <button type="button" class="navitem" data-toast="Eklentiler sekmesi (değişmedi)"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></button>
+                </div>
+              </div>
+
+              <!-- quick menu -->
+              <div class="dimlayer" data-menu-dim></div>
+              <div class="sheet" data-menu-sheet role="dialog" aria-label="Hızlı menü">
+                <div class="grab"></div>
+                <div class="menu-head">
+                  <span class="tile t-kobuz" data-menu-tile style="--s:38px">K</span>
+                  <div style="min-width:0">
+                    <div class="m-name" data-menu-name>Kobuz</div>
+                    <div class="m-sub" data-menu-sub>q***@gmail.com · Hi-Res</div>
+                  </div>
+                </div>
+                <div class="menu-list">
+                  <button type="button" class="mrow press" data-menu-verify><svg class="ic"><use href="#i-verified"/></svg>Hesabı doğrula<span class="m-tail">yeşil onay</span></button>
+                  <button type="button" class="mrow press" data-toast="Tanılama açılıyor…"><svg class="ic"><use href="#i-flask"/></svg>Tanılama</button>
+                  <button type="button" class="mrow red press" data-toast="Çıkış yapıldı (örnek)"><svg class="ic"><use href="#i-delete"/></svg>Çıkış yap</button>
+                </div>
+                <p class="sheet-sub" style="text-align:center;margin-top:2px">Karta uzun basınca açılır — detaya girmeden işlem</p>
+              </div>
+              <div class="toast" role="status"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEFORE -->
+        <div class="v-before">
+          <div class="phone">
+            <div class="cam"></div>
+            <div class="screen app">
+              <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+              <div class="topbar-before">
+                <div class="bigtitle">Servisler</div>
+                <div class="tb-actions" style="padding-top:4px">
+                  <span class="ib"><svg class="ic"><use href="#i-bug"/></svg></span>
+                  <span class="ib"><svg class="ic"><use href="#i-gear"/></svg></span>
+                </div>
+              </div>
+              <div class="appbody">
+                <div style="display:flex;align-items:center;gap:8px;padding:2px 2px 0 2px;min-height:40px">
+                  <div style="flex:1;font-size:14.5px;font-weight:550">5 servisten 3'ü bağlı</div>
+                  <span class="ta"><svg class="ic"><use href="#i-verified"/></svg>Tümünü doğrula</span>
+                </div>
+                <div class="grid">
+                  <div class="scard wide old">
+                    <span class="tile t-kobuz" style="--s:38px">K</span>
+                    <span class="sc-main">
+                      <span class="sc-name" style="font-size:16px;font-weight:620">Kobuz</span>
+                      <span class="sc-sub" style="font-size:11.5px">Son kontrol: az önce</span>
+                    </span>
+                    <span class="sc-end"><span class="pill ok sm"><span class="dot"></span>Bağlı</span></span>
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </div>
+                  <div class="row2">
+                    <div class="scard compact old">
+                      <div class="compact-old">
+                        <div class="old-top"><span class="tile t-appel" style="--s:30px">A</span><span class="pill ok sm"><span class="dot"></span>Bağlı</span></div>
+                        <div class="old-name">Appel Music</div>
+                        <div class="old-sub">Son kontrol: az önce</div>
+                      </div>
+                    </div>
+                    <div class="scard compact old">
+                      <div class="compact-old">
+                        <div class="old-top"><span class="tile t-deeza" style="--s:30px">D</span><span class="pill ok sm"><span class="dot"></span>Bağlı</span></div>
+                        <div class="old-name">Deeza</div>
+                        <div class="old-sub">Son kontrol: 5 dk önce</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row2">
+                    <div class="scard compact old">
+                      <div class="compact-old">
+                        <div class="old-top"><span class="tile t-tydal" style="--s:30px">T</span><span class="pill info sm"><span class="dot"></span>Giriş yap</span></div>
+                        <div class="old-name">Tydal</div>
+                        <div class="old-sub">Giriş yapılmadı</div>
+                      </div>
+                    </div>
+                    <div class="scard compact old">
+                      <div class="compact-old">
+                        <div class="old-top"><span class="tile t-amazin" style="--s:30px">A</span><span class="pill info sm"><span class="dot"></span>Giriş yap</span></div>
+                        <div class="old-name">Amazin Music</div>
+                        <div class="old-sub">Giriş yapılmadı</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="navwrap">
+                <div class="navbar">
+                  <span class="navitem"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span>
+                  <span class="navitem on"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span>
+                  <span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap"><b>Dene:</b> Tümü / Bağlı filtresini değiştir, <b>Tümünü doğrula</b>'ya bas, bağlı bir karta <b>uzun bas</b> (telefonda basılı tut) — hızlı menü açılır.</p>
+      </div>
+
+      <!-- S3: quick menu -->
+      <div class="demo">
+        <div class="demo-head">
+          <div class="demo-title"><span>Hızlı menü</span><small>S3 · S4</small></div>
+        </div>
+        <div class="phone" data-phone="menu-demo">
+            <span class="pin right" style="top:402px;right:12px">S3</span>
+          <div class="cam"></div>
+          <div class="screen app">
+            <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+            <div class="topbar"><div class="tb-title">Servisler</div></div>
+            <div class="appbody" aria-hidden="true">
+              <div class="grid">
+                <div class="scard wide">
+                  <span class="tile t-kobuz" style="--s:38px">K</span>
+                  <span class="sc-main"><span class="sc-name">Kobuz</span><span class="sc-sub">q***@gmail.com</span><span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span></span></span>
+                  <span class="sc-end"><span class="pill ok sm"><span class="dot"></span>Bağlı</span><span class="sc-ago">az önce</span></span>
+                </div>
+                <div class="row2">
+                  <div class="scard compact">
+                    <span class="sc-top"><span class="tile t-appel">A</span><span class="sc-name">Appel Music</span><span class="pill ok"><span class="dot"></span>Bağlı</span></span>
+                    <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span></span>
+                  </div>
+                  <div class="scard compact">
+                    <span class="sc-top"><span class="tile t-deeza">D</span><span class="sc-name">Deeza</span><span class="pill ok"><span class="dot"></span>Bağlı</span></span>
+                    <span class="sc-tags"><span class="qtag">MP3 320</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="navwrap" aria-hidden="true"><div class="navbar"><span class="navitem"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span><span class="navitem on"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span><span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span></div></div>
+            <div class="dimlayer on"></div>
+            <div class="sheet on">
+              <div class="grab"></div>
+              <div class="menu-head">
+                <span class="tile t-kobuz" style="--s:38px">K</span>
+                <div><div class="m-name">Kobuz</div><div class="m-sub">q***@gmail.com · Hi-Res</div></div>
+              </div>
+              <div class="menu-list">
+                <button type="button" class="mrow press" data-toast="Hesap doğrulanıyor…"><svg class="ic"><use href="#i-verified"/></svg>Hesabı doğrula<span class="m-tail">kartta yeşil onay</span></button>
+                <button type="button" class="mrow press" data-toast="Tanılama açılıyor…"><svg class="ic"><use href="#i-flask"/></svg>Tanılama</button>
+                <button type="button" class="mrow red press" data-toast="Hesabı kaldır onayı (örnek)"><svg class="ic"><use href="#i-delete"/></svg>Çıkış yap</button>
+              </div>
+              <p class="sheet-sub" style="text-align:center;margin-top:2px">Uzun basma menüsü · çıkış yap önce onay ister</p>
+            </div>
+            <div class="toast" role="status"></div>
+          </div>
+        </div>
+        <p class="cap"><b>S3:</b> Karta uzun basınca açılan menü: Doğrula, Tanılama, Çıkış yap. <b>S4:</b> Doğrula seçilince ilgili kartın pili kısa süre yeşil “Doğrulandı ✓” olur.</p>
+      </div>
+
+      <!-- S8: guide -->
+      <div class="demo">
+        <div class="demo-head">
+          <div class="demo-title"><span>Boş durum rehberi</span><small>S8</small></div>
+        </div>
+        <div class="phone" data-phone="guide">
+          <span class="pin right" style="top:120px">S8</span>
+          <div class="cam"></div>
+          <div class="screen app">
+            <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+            <div class="topbar">
+              <div class="tb-title">Servisler</div>
+              <div class="tb-actions">
+                <span class="ib"><svg class="ic"><use href="#i-bug"/></svg></span>
+                <span class="ib"><svg class="ic"><use href="#i-gear"/></svg></span>
+              </div>
+            </div>
+            <div class="appbody">
+              <div class="guidehead">
+                <h3>Hangi servisleri kullanıyorsun?</h3>
+                <p>Bağlamak istediğin servise dokun; giriş ekranı açılır. İstediğin zaman diğerlerini de ekleyebilirsin.</p>
+              </div>
+              <div class="guidecard">
+                <button type="button" class="grow-item press" data-toast="Deeza girişi açılıyor…">
+                  <span class="tile t-deeza" style="--s:34px">D</span>
+                  <span class="grow-t"><b>Deeza</b><span>Deezer hesabınla bağlan · MP3 320</span></span>
+                  <svg class="ic chev"><use href="#i-chev"/></svg>
+                </button>
+                <button type="button" class="grow-item press" data-toast="Kobuz girişi açılıyor…">
+                  <span class="tile t-kobuz" style="--s:34px">K</span>
+                  <span class="grow-t"><b>Kobuz</b><span>Qobuz hesabınla bağlan · Hi-Res'e kadar</span></span>
+                  <svg class="ic chev"><use href="#i-chev"/></svg>
+                </button>
+                <button type="button" class="grow-item press" data-toast="Tydal girişi açılıyor…">
+                  <span class="tile t-tydal" style="--s:34px">T</span>
+                  <span class="grow-t"><b>Tydal</b><span>Tidal hesabınla bağlan · Hi-Res + Dolby Atmos</span></span>
+                  <svg class="ic chev"><use href="#i-chev"/></svg>
+                </button>
+                <button type="button" class="grow-item press" data-toast="Appel Music girişi açılıyor…">
+                  <span class="tile t-appel" style="--s:34px">A</span>
+                  <span class="grow-t"><b>Appel Music</b><span>Apple Music hesabınla bağlan · Hi-Res + Dolby Atmos</span></span>
+                  <svg class="ic chev"><use href="#i-chev"/></svg>
+                </button>
+                <button type="button" class="grow-item press" data-toast="Amazin Music girişi açılıyor…">
+                  <span class="tile t-amazin" style="--s:34px">A</span>
+                  <span class="grow-t"><b>Amazin Music</b><span>Amazon Music hesabınla bağlan · HD / Ultra HD</span></span>
+                  <svg class="ic chev"><use href="#i-chev"/></svg>
+                </button>
+              </div>
+              <p class="sheet-sub" style="padding:2px 4px 0">Sadece ilk kurulumda değil, Tümü filtresinde hiç hesap bağlı değilse de bu kart görünür.</p>
+            </div>
+            <div class="navwrap">
+              <div class="navbar">
+                <span class="navitem"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span>
+                <span class="navitem on"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span>
+                <span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span>
+              </div>
+            </div>
+            <div class="toast" role="status"></div>
+          </div>
+        </div>
+        <p class="cap"><b>S8:</b> Hiç hesap bağlı değilken “Hangi servisleri kullanıyorsun?” rehber kartı: her servis için kısa açıklama ve tek dokunuşla giriş.</p>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><span class="tag s">S1</span><div><b>Hesap etiketi / plan satırı</b><span>Servis adının altında maskeli hesap etiketi (q***@gmail.com) ya da plan bilgisi; geniş ve detay kartlarında aynı dil.</span></div></div>
+      <div class="note"><span class="tag s">S2</span><div><b>Kalite rozetleri</b><span>Her bağlı kartta Hi-Res / Lossless / Dolby Atmos rozetleri (ortak QualityTags bileşeni, G2). Lossy planda “MP3 320” yazısı kalır.</span></div></div>
+      <div class="note"><span class="tag s">S3</span><div><b>Uzun basma hızlı menüsü</b><span>Karta uzun basınca alt sayfa: Hesabı doğrula · Tanılama · Çıkış yap. Detay sayfasını açmaya gerek kalmaz; TalkBack'te özel eylem olarak da duyurulur.</span></div></div>
+      <div class="note"><span class="tag s">S4</span><div><b>Doğrulama sonucu kart üzerinde</b><span>Tümünü doğrula ya da tek doğrulamada pill kısa süre yeşil “Doğrulandı ✓” olur, halka animasyonuyla; ardından “Bağlı”ya döner. Snackbar da sonucu söyler.</span></div></div>
+      <div class="note"><span class="tag s">S5</span><div><b>Segmentli filtre</b><span>Tümü (5) / Bağlı (3). Yeni servis eklenince sayaçlar kendiliğinden güncellenir; filtre bileşeni üç ve daha fazla seçeneğe hazır.</span></div></div>
+      <div class="note"><span class="tag s">S6</span><div><b>Üstte kalite özeti</b><span>“5 servisten 3'ü bağlı” satırının altında “En yüksek kalite: ≋ Hi-Res” (bağlı hesapların en iyisi: Hi-Res &gt; Lossless &gt; Dolby Atmos &gt; MP3).</span></div></div>
+      <div class="note"><span class="tag s">S7</span><div><b>Sade kompakt kart</b><span>Kompakt kartta son kontrol satırı kalkar; ikon + pill + isim + kalite rozetleri kalır. Son kontrol yalnızca geniş kartta (sağ altta “az önce”).</span></div></div>
+      <div class="note"><span class="tag s">S8</span><div><b>Boş durum rehberi</b><span>Hiç hesap bağlı değilken “Hangi servisleri kullanıyorsun?” kartı; beş servis için tek satır açıklama ve giriş.</span></div></div>
+      <div class="note"><span class="tag d">D6</span><div><b>Kart hiyerarşisi</b><span>Geniş kart bilgi taşır (hesap + kalite + son kontrol), kompakt kart sade kalır; ikisi artık birbirinin kopyası değil.</span></div></div>
+      <div class="note"><span class="tag d">D7</span><div><b>Giriş yap kartları</b><span>Girişsiz kartlar düz, çerçeveli ve soluk; “Giriş yap ›” pili kartın altında tam genişlikte dolu birincil buton gibi okunur, “buton mu kart mı” karışıklığı biter.</span></div></div>
+      <div class="note"><span class="tag d">D8</span><div><b>Başlık düzeni</b><span>İki satırlı özet (bağlı sayısı + en yüksek kalite) ve altında segmentli filtre sayfayı dolu ve taranabilir gösterir.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       04 · SERVİS DETAYI
+       ============================================================ -->
+  <section class="sec" id="detay">
+    <div class="sec-head">
+      <span class="sec-no">04</span>
+      <div>
+        <h2>Servis Detayı <em>— kesilmeyen başlık, sığan kalite</em></h2>
+        <p>Appel Music örneği: üst bar küçülüyor, hero'daki uzun hesap etiketi iki satıra yerleşiyor, kalite rozetleri kendi satırında akıyor ve aksiyonlar eşit iki düğmeye dönüşüyor.</p>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="demo show-after" data-demo>
+        <div class="demo-head">
+          <div class="demo-title"><span>Hesap kontrol merkezi</span><small>D11–D14</small></div>
+          <div class="seg" role="group" aria-label="Görünüm">
+            <button type="button" data-view="before" aria-pressed="false">Önce</button>
+            <button type="button" data-view="after" class="is-on" aria-pressed="true">Sonra</button>
+          </div>
+        </div>
+
+        <!-- AFTER -->
+        <div class="v-after">
+          <div class="phone" data-phone="detail-after">
+            <span class="pin right" style="top:118px">D11</span>
+            <span class="pin right" style="top:284px">D13</span>
+            <span class="pin left" style="top:372px">D12</span>
+            <span class="pin left" style="top:470px">D14</span>
+            <div class="cam"></div>
+            <div class="screen app">
+              <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+              <div class="topbar">
+                <button type="button" class="ib back" aria-label="Geri"><svg class="ic"><use href="#i-chev"/></svg></button>
+                <div class="tb-title" style="font-size:19px;font-weight:690">Appel Music</div>
+              </div>
+              <div class="appbody">
+                <div class="dhero">
+                  <div class="dhero-top">
+                    <span class="tile t-appel" style="--s:48px">A</span>
+                    <div class="dhero-col">
+                      <div class="dhero-svc">Appel Music</div>
+                      <div class="dhero-label">apple.hesabim@icloud.com</div>
+                    </div>
+                  </div>
+                  <div class="dhero-meta">
+                    <span class="pill ok sm"><span class="dot"></span>Bağlı</span>
+                    <span class="ago">Son kontrol: 2 dk önce</span>
+                  </div>
+                </div>
+
+                <div class="dcard-title" style="padding-top:2px">Hesap bilgileri</div>
+                <div class="card">
+                  <div class="drow"><span class="dl">Plan</span><span class="dv">Bireysel</span></div>
+                  <div class="drow"><span class="dl">Ülke</span><span class="dv">Türkiye</span></div>
+                  <div class="drowq">
+                    <span class="dl">Hesap kalitesi</span>
+                    <span class="qv">
+                      <span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span>
+                      <span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Lossless</span>
+                      <span class="qtag"><svg class="qw atmos"><use href="#i-atmos"/></svg>Dolby Atmos</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="dact">
+                  <button type="button" class="btn tonal press" data-verify-one><svg class="ic"><use href="#i-verified"/></svg>Hesabı doğrula</button>
+                  <button type="button" class="btn danger-o press" data-toast="Çıkış yap onayı (örnek)"><svg class="ic"><use href="#i-delete"/></svg>Çıkış yap</button>
+                </div>
+
+                <div class="card">
+                  <button type="button" class="accord press" data-accord aria-expanded="false">
+                    <span class="ptile"><svg class="ic"><use href="#i-eq"/></svg></span>
+                    Kalite nasıl seçilir?
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </button>
+                  <div class="accord-body">Hesap kalitesi, planının izin verdiği en iyi yayındır. Parçayı isteyen uygulama yalnızca istediği kaliteyi seçer; Qtide aradaki yolu açar.</div>
+                </div>
+                <div class="card">
+                  <button type="button" class="accord press" data-accord aria-expanded="false">
+                    <span class="ptile"><svg class="ic"><use href="#i-terminal"/></svg></span>
+                    Son aktivite <span style="margin-left:auto;font-size:11px;font-weight:500;color:var(--a-onvar)">boş</span>
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </button>
+                  <div class="accord-body">Henüz istek yok. Mochy, BitChord veya LastWave üzerinden bir parça açtığında son istekler burada listelenir.</div>
+                </div>
+                <div class="card">
+                  <button type="button" class="accord press" data-toast="Tanılama açılıyor…">
+                    <span class="ptile"><svg class="ic"><use href="#i-flask"/></svg></span>
+                    Appel Music için tanılama çalıştır
+                    <svg class="ic chev"><use href="#i-chev"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="toast" role="status"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEFORE -->
+        <div class="v-before">
+          <div class="phone">
+            <div class="cam"></div>
+            <div class="screen app">
+              <div class="sbar"><span>09:41</span><span class="sb-ic"><i class="sb-sig"></i><i class="sb-bat"></i></span></div>
+              <div class="topbar-before" style="align-items:center">
+                <span class="ib back"><svg class="ic"><use href="#i-chev"/></svg></span>
+                <div class="bigtitle" style="font-size:26px;letter-spacing:-.035em">Appel Music</div>
+              </div>
+              <div class="appbody">
+                <div class="dhero" style="padding:13px 14px">
+                  <div class="dhero-top">
+                    <span class="tile t-appel" style="--s:52px">A</span>
+                    <div class="dhero-col">
+                      <div class="dhero-label" style="font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Qtide Appel Music · a…</div>
+                      <div class="dhero-svc" style="font-size:11px;margin-top:2px">Son kontrol: 2 dk önce</div>
+                    </div>
+                    <span class="pill ok sm"><span class="dot"></span>Bağlı</span>
+                  </div>
+                </div>
+
+                <div class="dcard-title" style="padding-top:2px">Hesap bilgileri</div>
+                <div class="card old">
+                  <div class="drow"><span class="dl">Plan</span><span class="dv">Bireysel</span></div>
+                  <div class="drow"><span class="dl">Ülke</span><span class="dv">Türkiye</span></div>
+                  <div class="drow" style="align-items:flex-start;padding-top:10px;padding-bottom:10px">
+                    <span class="dl">Hesap kalitesi</span>
+                    <span class="dv" style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+                      <span class="qtag" style="font-size:13.5px"><svg class="qw" style="width:15px;height:8px"><use href="#i-wave"/></svg>Hi-Res Lossless</span>
+                      <span class="qtag" style="font-size:13.5px"><svg class="qw atmos" style="width:13px;height:9px"><use href="#i-atmos"/></svg>Dolby Atmos</span>
+                    </span>
+                  </div>
+                  <div class="drow"><span class="dl">Son oynatılan</span><span class="dv">—</span></div>
+                  <div class="drow"><span class="dl">Son kontrol</span><span class="dv">2 dk önce</span></div>
+                </div>
+                <div class="card old">
+                  <div class="dact" style="padding:8px 10px;align-items:center">
+                    <button type="button" class="btn tonal" style="flex:1"><svg class="ic"><use href="#i-verified"/></svg>Hesabı doğrula</button>
+                    <span class="ta danger" style="padding:8px 10px">Çıkış yap</span>
+                  </div>
+                </div>
+                <div class="card old">
+                  <div class="accord"><span class="ptile"><svg class="ic"><use href="#i-eq"/></svg></span>Kalite nasıl seçilir?<svg class="ic chev"><use href="#i-chev"/></svg></div>
+                </div>
+                <div class="card old">
+                  <div class="accord"><span class="ptile"><svg class="ic"><use href="#i-terminal"/></svg></span>Son aktivite<svg class="ic chev"><use href="#i-chev"/></svg></div>
+                </div>
+                <div class="card old">
+                  <div class="accord"><span class="ptile"><svg class="ic"><use href="#i-flask"/></svg></span>Appel Music için tanılama çalıştır<svg class="ic chev"><use href="#i-chev"/></svg></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap"><b>Dene (Sonra):</b> “Hesabı doğrula”ya bas, akordeonları aç; <b>Önce</b> ile kesilen başlığı ve taşan kalite satırını karşılaştır.</p>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><span class="tag d">D11</span><div><b>Başlık bir kez, tam etiket iki satır</b><span>Üst bar küçük “Appel Music”; hero'da üstte servis adı, altta tam hesap etiketi (2 satıra kadar), pill ve son kontrol kendi satırında. “Qtide Kobuz · Qob…” kesilmesi bitiyor.</span></div></div>
+      <div class="note"><span class="tag d">D12</span><div><b>Dengeli aksiyonlar</b><span>“Hesabı doğrula” (tonal) ve “Çıkış yap” (kırmızı çerçeveli) yan yana, eşit genişlik ve yükseklikte. Çıkış yap yine onay ister.</span></div></div>
+      <div class="note"><span class="tag d">D13</span><div><b>Kalite satırı taşmıyor</b><span>Hesap kalitesinde etiket üstte, rozetler alt satırda tam genişlikte akar (Hi-Res + Lossless + Dolby Atmos). Hiç yayın yoksa “Son oynatılan” satırı tamamen gizlenir.</span></div></div>
+      <div class="note"><span class="tag d">D14</span><div><b>Daha sıkı dikey ritim</b><span>Küçük başlık + 10 → 8dp kart aralığı + sıkı hero sayesinde tanılama kartı dahil tüm kartlar tek ekrana sığıyor.</span></div></div>
+      <div class="note"><span class="tag g">G1</span><div><b>Basınç + haptik</b><span>Aksiyon düğmeleri, akordeonlar ve kartlar basınca hafifçe küçülür; doğrulama ve uzun basmada hafif haptik geri bildirim verilir.</span></div></div>
+      <div class="note"><span class="tag s">S4</span><div><b>Doğrulama sonucu</b><span>“Hesabı doğrula”ya basınca düğme kısa süre yeşil onay durumuna döner, ardından snackbar sonucu bildirir.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       05 · GENİŞ EKRAN
+       ============================================================ -->
+  <section class="sec" id="genis">
+    <div class="sec-head">
+      <span class="sec-no">05</span>
+      <div>
+        <h2>Geniş ekran <em>— iki sütun</em></h2>
+        <p>Tablet ve katlanabilirlerde (≥ 840dp) Ana Sayfa ve Servisler iki sütuna ayrılır: solda çipler ve sunucu kartı, sağda servis ızgarası. Telefon düzeni hiç değişmez.</p>
+      </div>
+    </div>
+
+    <div class="wide-demo">
+      <div class="tframe" data-fit data-w="920" data-h="600">
+        <div class="tglass">
+          <div class="tviewport">
+            <div class="tscale">
+              <div class="tscreen screen">
+                <div class="topbar">
+                  <div class="tb-title">Qtide</div>
+                  <div class="tb-actions">
+                    <span class="ib"><svg class="ic"><use href="#i-bug"/></svg></span>
+                    <span class="ib"><svg class="ic"><use href="#i-gear"/></svg></span>
+                  </div>
+                </div>
+                <div class="tcontent">
+                  <div class="tcol left">
+                    <div class="chips">
+                      <span class="chip chip-p"><svg class="ic"><use href="#i-discord"/></svg>Discord</span>
+                      <span class="chip chip-t"><svg class="ic"><use href="#i-heart"/></svg>Qtide'ı destekle</span>
+                    </div>
+                    <div class="hero">
+                      <div class="hero-top">
+                        <span class="pill ok"><span class="dot"></span>Sunucu çalışıyor</span>
+                        <span class="sp"></span>
+                        <div class="targets">
+                          <span class="ttile t-mochy"><svg class="ic"><use href="#i-mochy"/></svg></span>
+                          <span class="ttile t-bitchord"><svg class="ic"><use href="#i-bitchord"/></svg></span>
+                          <span class="ttile t-lastwave"><svg class="ic"><use href="#i-lastwave"/></svg></span>
+                        </div>
+                      </div>
+                      <div class="ipchip"><span class="ip">127.0.0.1:8080</span><span class="copyic"><svg class="ic"><use href="#i-copy"/></svg></span></div>
+                      <div class="stats">
+                        <div class="stat grow"><div class="l">Çalışma süresi</div><div class="v">04:12</div></div>
+                        <div class="stat"><div class="l">İstek</div><div class="v">128</div></div>
+                        <div class="stat"><div class="l">Gönderilen</div><div class="v">1,4 GB</div></div>
+                      </div>
+                      <div class="lastreq"><span class="pulse"></span><span class="lr-k">Son istek</span><span class="mini t-kobuz">K</span><span class="lr-b">Kobuz</span><span class="sep">·</span><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="lr-t">2 sn önce</span></div>
+                      <div class="actions">
+                        <button type="button" class="btn stop press"><svg class="ic"><use href="#i-stop"/></svg>Durdur</button>
+                        <button type="button" class="btn outline press"><svg class="ic"><use href="#i-flask"/></svg>Tüm testleri çalıştır</button>
+                      </div>
+                    </div>
+                    <div class="card">
+                      <div class="drow"><span class="dl">Hedef uygulamalar</span><span class="dv">Mochy · BitChord · LastWave</span></div>
+                    </div>
+                  </div>
+                  <div class="tcol right">
+                    <div style="display:flex;align-items:center;gap:8px;padding:2px 0 0">
+                      <div class="sumtext">
+                        <div class="s1" style="font-size:18px">5 servisten 3'ü bağlı</div>
+                        <div class="s2">En yüksek kalite: <span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span></div>
+                      </div>
+                      <button type="button" class="ta press"><svg class="ic"><use href="#i-verified"/></svg>Tümünü doğrula</button>
+                    </div>
+                    <div class="segfilter" style="width:100%">
+                      <button type="button" class="on">Tümü <span class="cnt">5</span></button>
+                      <button type="button">Bağlı <span class="cnt">3</span></button>
+                    </div>
+                    <div class="grid" style="margin-top:6px">
+                      <div class="scard wide">
+                        <span class="tile t-kobuz" style="--s:38px">K</span>
+                        <span class="sc-main">
+                          <span class="sc-name">Kobuz</span>
+                          <span class="sc-sub">q***@gmail.com</span>
+                          <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Lossless</span></span>
+                        </span>
+                        <span class="sc-end"><span class="pill ok sm"><span class="dot"></span>Bağlı</span><span class="sc-ago">az önce</span></span>
+                        <svg class="ic chev"><use href="#i-chev"/></svg>
+                      </div>
+                      <div class="row2">
+                        <div class="scard compact">
+                          <span class="sc-top"><span class="tile t-appel">A</span><span class="sc-name">Appel Music</span><span class="pill ok"><span class="dot"></span>Bağlı</span></span>
+                          <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span><span class="qtag"><svg class="qw atmos"><use href="#i-atmos"/></svg>Dolby Atmos</span></span>
+                        </div>
+                        <div class="scard compact">
+                          <span class="sc-top"><span class="tile t-deeza">D</span><span class="sc-name">Deeza</span><span class="pill ok"><span class="dot"></span>Bağlı</span></span>
+                          <span class="sc-tags"><span class="qtag">MP3 320</span></span>
+                        </div>
+                      </div>
+                      <div class="row2">
+                        <div class="scard compact dim signin">
+                          <span class="sc-top"><span class="tile t-tydal">T</span><span class="sc-name">Tydal</span></span>
+                          <span class="signin-btn">Giriş yap<svg class="ic"><use href="#i-chev"/></svg></span>
+                        </div>
+                        <div class="scard compact dim signin">
+                          <span class="sc-top"><span class="tile t-amazin">A</span><span class="sc-name">Amazin Music</span></span>
+                          <span class="signin-btn">Giriş yap<svg class="ic"><use href="#i-chev"/></svg></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="navwrap">
+                  <div class="navbar">
+                    <span class="navitem on"><svg class="ic"><use href="#i-home"/></svg><span>Ana Sayfa</span></span>
+                    <span class="navitem"><svg class="ic"><use href="#i-eq"/></svg><span>Servisler</span></span>
+                    <span class="navitem"><svg class="ic"><use href="#i-apps"/></svg><span>Eklentiler</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>G3:</b> ≥ 840dp: sayfa içeriği en fazla 1000dp genişlikte ortalanır ve iki sütuna bölünür; <code>ServiceCardGrid</code> geniş ekranda dar sütunda aynı kuralı (tek geniş + ikişerli kompakt) sürdürür. Önizleme ekrana sığdırılır; ayrıntı için telefonu yatay çevir.</p>
+    </div>
+
+    <div class="notes">
+      <div class="note"><span class="tag g">G3</span><div><b>Geniş ekran düzeni</b><span>Telefon (&lt; 600dp) tek sütun; 600–839dp ortalanmış tek sütun (en fazla 600dp); ≥ 840dp iki sütun (sol: çipler + sunucu kartı + hedefler, sağ: servis özeti + ızgara). Servis Detayı'nda da hesap kartı ile aksiyonlar yan yana geçebilir; içerik yine 1000dp ile sınırlı.</span></div></div>
+      <div class="note"><span class="tag g">G3</span><div><b>Katlanabilir geçişi</b><span>Ekran genişliği değişince (katlama/açma) düzen <code>BoxWithConstraints</code> ile anında yeniden akar; yeniden başlatma gerekmez.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       06 · ORTAK (G1–G5)
+       ============================================================ -->
+  <section class="sec" id="ortak">
+    <div class="sec-head">
+      <span class="sec-no">06</span>
+      <div>
+        <h2>Ortak <em>— his, rozet, test, erişilebilirlik</em></h2>
+        <p>Bu maddeler tek ekrana değil tüm uygulamaya yayılıyor. Aşağıdaki oyun alanında basınç animasyonunu ve kalite rozetlerini deneyebilirsin.</p>
+      </div>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <h3><span class="tag g">G1</span> Basınç animasyonu + haptik</h3>
+        <p>Tüm servis/hedef kartları, çipler, hero düğmeleri ve hedef karoları basılınca <b>0.955–0.965</b> ölçeğine iner (≈130 ms). Uzun basma menüsü açılışında ve doğrulama tamamlanınca <code>LocalHapticFeedback</code> ile hafif titreşim verilir.</p>
+        <div class="playground screen" style="margin-top:10px">
+          <button type="button" class="scard compact press" style="width:176px" data-vibrate>
+            <span class="sc-top"><span class="tile t-kobuz">K</span><span class="sc-name">Kobuz</span><span class="pill ok"><span class="dot"></span>Bağlı</span></span>
+            <span class="sc-tags"><span class="qtag"><svg class="qw"><use href="#i-wave"/></svg>Hi-Res</span></span>
+          </button>
+          <button type="button" class="chip chip-p press" data-vibrate><svg class="ic"><use href="#i-discord"/></svg>Discord</button>
+          <button type="button" class="btn stop press" style="height:40px" data-vibrate><svg class="ic"><use href="#i-stop"/></svg>Durdur</button>
+          <span class="ttile t-mochy press" data-vibrate><svg class="ic"><use href="#i-mochy"/></svg></span>
+          <span class="pg-hint">Basılı tut → küçülür</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span class="tag g">G2</span> Ortak kalite rozeti</h3>
+        <p><code>qualityTags(summary)</code> + <code>QualityTags(...)</code> tek bileşen; Ana Sayfa, Servisler, Servis Detayı ve Eklentiler kartlarında aynı sözcükler ve glifler kullanılır: <b>Hi-Res</b>, <b>Lossless</b>, <b>Dolby Atmos</b> (lossy planda <b>MP3 320</b>). Eski etiketler <code>AccountLabel.refreshed</code> ile aynı dile çevrilir.</p>
+        <div class="playground screen" style="margin-top:10px;flex-direction:column;align-items:flex-start;gap:10px">
+          <div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center">
+            <span class="qtag" style="font-size:14px"><svg class="qw" style="width:17px;height:9px"><use href="#i-wave"/></svg>Hi-Res</span>
+            <span class="qtag" style="font-size:14px"><svg class="qw" style="width:17px;height:9px"><use href="#i-wave"/></svg>Lossless</span>
+            <span class="qtag" style="font-size:14px"><svg class="qw atmos" style="width:15px;height:10px"><use href="#i-atmos"/></svg>Dolby Atmos</span>
+            <span class="qtag" style="font-size:14px">MP3 320</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="pill ok sm"><span class="dot"></span>Bağlı</span>
+            <span class="pill primary">Giriş yap<svg class="ic"><use href="#i-chev"/></svg></span>
+            <span class="pill info sm"><span class="dot"></span>Önce</span>
+            <span class="pill start sm"><span class="dot"></span>Kontrol ediliyor…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span class="tag g">G4</span> Testler</h3>
+        <p>Yeni düzenler saf fonksiyonlara ayrılıp JVM birim testleriyle doğrulanır; ağ erişimi varsa Compose UI testleri de eklenir.</p>
+        <ul>
+          <li><b>Grid kuralı:</b> tek sayı → ilk kart geniş + kalan ikişerli; çift sayı → baştan ikişerli; geniş ekran sütun kuralı.</li>
+          <li><b>Filtre:</b> Tümü 5 / Bağlı 3; “Bağlı” yalnız bağlıları gösterir; 0 bağlıda rehber kartı.</li>
+          <li><b>En yüksek kalite:</b> Hi-Res &gt; Lossless &gt; Dolby Atmos &gt; MP3 320 &gt; boş; etiket sözcükleri.</li>
+          <li><b>Son istek satırı:</b> servis + kalite + süre; istek yoksa “Henüz istek yok”.</li>
+          <li><b>Güncelleme sayfası:</b> not özeti ilk 3 satır; hız / kalan süre biçimi; durum geçişleri (indiriliyor → hazır).</li>
+          <li><b>Compose UI:</b> kart, filtre, boş durum ve geniş ekran ekran görüntüsü testleri (Robolectric indirilebilirse; yoksa mevcut <code>HomeUpdateCardTest</code> deseniyle JVM).</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h3><span class="tag g">G5</span> Erişilebilirlik</h3>
+        <p>TalkBack, dokunma hedefleri ve kontrast gözden geçirildi.</p>
+        <ul>
+          <li><b>TalkBack:</b> her kart tek düğme olarak okunur: “Kobuz, bağlı, Hi-Res ve Lossless, son kontrol az önce, ayrıntılar için çift dokun”; uzun basma özel eylem olarak “Hızlı menü” diye duyurulur.</li>
+          <li><b>Hedef karoları:</b> 30dp görünür karo + 48dp dokunma alanı; etiket “Mochy'yi aç”.</li>
+          <li><b>Durum:</b> pill'ler yalnız renkle değil metin + ikonla anlam taşır; “Doğrulandı” canlı bölge (<code>liveRegion</code>) ile duyurulur.</li>
+          <li><b>Kontrast:</b> ikincil metin / kart 8.1:1 (açık) ve 9.7:1 (koyu); “Bağlı” 11.7:1 / 9.9:1; dolu “Giriş yap” 6.7:1 / 7.6:1 — hepsi AA üstü.</li>
+          <li><b>Dokunma:</b> kompakt kartlar ve pill satırları en az 48dp yüksekliğinde; metin aksiyonları 48dp kutu içinde.</li>
+          <li><b>Hareket:</b> sistemde “animasyonları kaldır” açıkken geçişler ve sayaç animasyonları kısalır.</li>
+        </ul>
+        <div class="contrast" aria-hidden="true">
+          <div class="cpair"><span class="csw" style="background:#F2EDF7;color:#49454F">Abc</span> onSurfaceVariant / surfaceContainer <b>8.1:1</b></div>
+          <div class="cpair"><span class="csw" style="background:#C2F2D9;color:#00311C">Bağlı</span> Bağlı pili (açık) <b>11.7:1</b></div>
+          <div class="cpair"><span class="csw" style="background:#5B45C9;color:#fff">Giriş</span> Dolu birincil pil (açık) <b>6.7:1</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div class="note"><span class="tag g">G1</span><div><b>Basınç + haptik her yerde</b><span>Ortak <code>pressScale</code> dekoratörü + <code>LocalHapticFeedback</code>; Home, Servisler, Servis Detayı, Eklentiler ve çipler aynı hissi paylaşır.</span></div></div>
+      <div class="note"><span class="tag g">G2</span><div><b>Tek kalite dili</b><span>Rozetler tek bileşenden gelir; yeni bir servis eklendiğinde kalite sözcükleri tek yerden yönetilir.</span></div></div>
+      <div class="note"><span class="tag g">G4</span><div><b>Testler yeşil olmadan teslim yok</b><span>Mevcut 103 uygulama + 362 çekirdek testine yenileri eklenir; <code>:core:test :app:testDebugUnitTest :app:assembleRelease</code> çalıştırılır.</span></div></div>
+      <div class="note"><span class="tag g">G5</span><div><b>Erişilebilirlik kontrol listesi</b><span>Her yeni kart için contentDescription / onClickLabel, 48dp hedef ve kontrast kontrolü yapılır; TalkBack ile ana akışlar elden geçirilir.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       07 · KONTROL LİSTESİ
+       ============================================================ -->
+  <section class="sec" id="kontrol">
+    <div class="sec-head">
+      <span class="sec-no">07</span>
+      <div>
+        <h2>Kontrol listesi <em>— ne yapılacak?</em></h2>
+        <p>“Tamam” dediğinde uygulanacak maddelerin tamamı. Bu sayfa yalnız önizleme; hiçbir kod henüz değiştirilmedi.</p>
+      </div>
+    </div>
+
+    <div class="check">
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H1 · Canlı “Son istek” satırı</b><span>Hero istatistiklerinin altında servis + kalite rozeti + süre; sunucu çalışırken canlı.</span></div><span class="tag h">H1</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H2 · Bağlı kartlarda kalite + son kontrol</b><span>Home kartlarında kalite rozetleri; geniş kartta son kontrol, kompaktta kısa süre.</span></div><span class="tag h">H2</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H3 · Boş durum kartı</b><span>İkon + “Hesap ekle” → Servisler sekmesi.</span></div><span class="tag h">H3</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H4 · Hedef karoları tıklanabilir</b><span>Mochy, BitChord, LastWave uygulamalarını açar; TalkBack etiketleri.</span></div><span class="tag h">H4</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H5 · Sayaç geçişi + kopyalama onayı</b><span>AnimatedContent ile yumuşak sayı geçişi; IP çipinde tik + onay.</span></div><span class="tag h">H5</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H6 · Aşağı çekerek yenileme</b><span>Hesapları doğrular + güncellemeleri denetler.</span></div><span class="tag h">H6</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>H7 · Zengin güncelleme sayfası</b><span>Sürüm notu özeti, “Yenilikler” bağlantısı, indirme hızı + kalan süre.</span></div><span class="tag h">H7</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>S1–S7 · Servisler</b><span>Hesap etiketi, kalite rozetleri, uzun basma menüsü, yeşil doğrulama onayı, Tümü/Bağlı filtresi, kalite özeti, sade kompakt kart.</span></div><span class="tag s">S1–7</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>S8 · Boş durum rehberi</b><span>“Hangi servisleri kullanıyorsun?” kartı + servis başına kısa açıklama.</span></div><span class="tag s">S8</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>D1–D8 · Ana Sayfa ve Servisler düzeni</b><span>Küçük başlık, küçük çipler, dengeli hero, belirgin kart zemini, kart hiyerarşisi, girişsiz kartlar, özet + filtre.</span></div><span class="tag d">D1–8</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>D11–D14 · Servis Detayı düzeni</b><span>Tek başlık + tam etiket, dengeli aksiyonlar, sığan kalite satırı, boş satırın gizlenmesi, sıkı dikey ritim.</span></div><span class="tag d">D11–14</span></div>
+      <div class="crow"><span class="cmark"><svg class="ic"><use href="#i-check"/></svg></span><div class="ct"><b>G1–G5 · Ortak</b><span>Basınç + haptik, ortak kalite rozeti, geniş ekran iki sütun, testler, erişilebilirlik.</span></div><span class="tag g">G1–5</span></div>
+    </div>
+
+    <div class="outscope">
+      <b>Kapsam dışı (bilerek yok):</b>
+      <ul>
+        <li><b>Eklentiler fikirleri (A1–A8):</b> senin kararınla hiçbiri yapılmıyor; Eklentiler sekmesinin düzeni değişmiyor (ortak G1/G2 bileşenleri oradaki hazır kartlarda kendiliğinden görünebilir, yeni özellik eklenmez).</li>
+        <li><b>Mochy Hi-Res yaması</b> ve <b>Amazon HIGH yedeği</b> (plan HD içermiyorsa) ayrı onay bekliyor.</li>
+        <li><b>Sürüm terfisi:</b> bu değişiklikler önce <b>1.5.4 pre-release</b> olarak yayınlanır; kararlı sürüme terfi ayrı karar.</li>
+      </ul>
+    </div>
+
+    <div class="cta">
+      <span class="k">Sıradaki adım</span>
+      <h3>Onaylarsan kodu yazmaya başlıyorum.</h3>
+      <p>Beğendiysen <b>“tamam”</b> yaz; istemediğin bir madde varsa <b>numarasını</b> söyle (ör. “D2 hariç” ya da “sadece H ve S”). Onaydan sonra Home, Services, ServiceGrid, ServiceDetail ve bileşenler güncellenir, testler çalıştırılır, ardından 1.5.4 ön sürümü yayınlanır.</p>
+    </div>
+
+    <div class="foot" style="border-top:0;margin-top:8px;padding-top:10px">
+      <span>Hazırlanma: 20 Aralık 2026 · Qtide 1.5.3 tabanı</span>
+      <span class="mono">ÖNİZLEME · KOD DEĞİŞMEDİ</span>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Qtide 1.5.4 arayüz önerisi · onay öncesi önizleme</span>
+    <span class="mono">GGOTTES · QTIDE</span>
+  </footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* ---------- theme ---------- */
+  var themeBtns = $$('[data-theme-btn]');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtns.forEach(function (b) {
+      var on = b.getAttribute('data-theme-btn') === t;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#080A08' : '#ECE9DF');
+    try { localStorage.setItem('qtide-proposal-theme', t); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('qtide-proposal-theme'); } catch (e) {}
+  if (!saved && window.matchMedia) saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  setTheme(saved === 'dark' ? 'dark' : 'light');
+  themeBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme-btn')); });
+  });
+
+  /* ---------- toasts ---------- */
+  var toastTimers = new WeakMap();
+  function toastIn(phone, msg) {
+    if (!phone) return;
+    var t = $('.toast', phone);
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimers.get(t));
+    toastTimers.set(t, setTimeout(function () { t.classList.remove('on'); }, 1900));
+  }
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-toast]') : null;
+    if (!el) return;
+    var phone = el.closest('.phone');
+    toastIn(phone, el.getAttribute('data-toast'));
+    if (phone) {
+      var menu = $('[data-menu-sheet]', phone);
+      if (menu && menu.classList.contains('on') && el.closest('[data-menu-sheet]')) closeMenu(phone);
+      var sheet = $('[data-usheet]', phone);
+      if (el.closest('[data-usheet]') && el.hasAttribute('data-ularter')) hideUpdateSheet(phone);
+    }
+  });
+
+  /* ---------- before / after toggles ---------- */
+  $$('[data-demo]').forEach(function (demo) {
+    $$('[data-view]', demo).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var view = btn.getAttribute('data-view');
+        demo.classList.toggle('show-before', view === 'before');
+        demo.classList.toggle('show-after', view === 'after');
+        $$('[data-view]', demo).forEach(function (b) {
+          var on = b.getAttribute('data-view') === view;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        fitPhones();
+      });
+    });
+  });
+
+  /* ---------- pills & verification ---------- */
+  function setPill(pill, state) {
+    var txt = $('[data-pill-text]', pill) || pill.querySelector('span:last-child');
+    if (!txt) return;
+    pill.classList.remove('spin', 'flash');
+    if (state === 'checking') {
+      pill.classList.add('spin');
+      txt.textContent = 'Doğrulanıyor…';
+      pill.setAttribute('data-restore', '1');
+    } else if (state === 'verified') {
+      pill.classList.add('flash');
+      txt.textContent = 'Doğrulandı';
+    } else {
+      txt.textContent = pill.getAttribute('data-label') || 'Bağlı';
+    }
+  }
+  function flashPill(pill) {
+    if (!pill || !pill.hasAttribute('data-pill')) return;
+    if (!pill.hasAttribute('data-label')) {
+      var t0 = $('[data-pill-text]', pill);
+      if (t0) pill.setAttribute('data-label', t0.textContent);
+    }
+    pill.classList.remove('flash', 'spin');
+    void pill.offsetWidth;
+    pill.classList.add('flash');
+    var txt = $('[data-pill-text]', pill);
+    if (txt) txt.textContent = 'Doğrulandı';
+    pill.setAttribute('data-busy', '1');
+    clearTimeout(pill._t);
+    pill._t = setTimeout(function () {
+      pill.classList.remove('flash');
+      var t = $('[data-pill-text]', pill);
+      if (t) t.textContent = pill.getAttribute('data-label') || 'Bağlı';
+      pill.removeAttribute('data-busy');
+    }, 1900);
+  }
+  function verifyPhone(phone, onlySvc) {
+    var cards = $$('.scard', phone).filter(function (c) {
+      if (onlySvc) return c.getAttribute('data-svc') === onlySvc;
+      return true;
+    });
+    var pills = [];
+    cards.forEach(function (c) {
+      $$('[data-pill]', c).forEach(function (p) { pills.push(p); });
+    });
+    if (!pills.length) return;
+    pills.forEach(function (p) {
+      if (!p.hasAttribute('data-label')) {
+        var t0 = $('[data-pill-text]', p);
+        if (t0) p.setAttribute('data-label', t0.textContent);
+      }
+      p.classList.remove('flash');
+      p.classList.add('spin');
+    });
+    buzz(10);
+    setTimeout(function () {
+      pills.forEach(function (p) {
+        p.classList.remove('spin');
+        flashPill(p);
+      });
+      buzz(14);
+    }, reduceMotion ? 60 : 650);
+  }
+
+  $$('[data-verify-all]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var phone = btn.closest('.phone');
+      if (!phone || btn.getAttribute('data-busy') === '1') return;
+      btn.setAttribute('data-busy', '1');
+      verifyPhone(phone, null);
+      setTimeout(function () {
+        toastIn(phone, 'Tüm hesaplar doğrulandı');
+        btn.removeAttribute('data-busy');
+      }, reduceMotion ? 150 : 900);
+    });
+  });
+
+  /* ---------- copy chip ---------- */
+  $$('[data-copy]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var phone = chip.closest('.phone');
+      var ip = $('.ip', chip);
+      chip.classList.add('copied');
+      buzz(8);
+      toastIn(phone, (ip ? ip.textContent : 'Adres') + ' kopyalandı');
+      clearTimeout(chip._t);
+      chip._t = setTimeout(function () { chip.classList.remove('copied'); }, 1700);
+    });
+  });
+
+  /* ---------- live home stats ---------- */
+  var live = {
+    uptime: 4 * 60 + 12,
+    req: 128,
+    sent: Math.round(1.4 * 1073741824),
+    ago: 2,
+    tick: 0,
+    lr: [
+      { svc: 'Kobuz', mini: 't-kobuz', letter: 'K', q: '<svg class="qw"><use href="#i-wave"/></svg>Hi-Res' },
+      { svc: 'Appel Music', mini: 't-appel', letter: 'A', q: '<svg class="qw atmos"><use href="#i-atmos"/></svg>Dolby Atmos' },
+      { svc: 'Deeza', mini: 't-deeza', letter: 'D', q: 'MP3 320' },
+      { svc: 'Kobuz', mini: 't-kobuz', letter: 'K', q: '<svg class="qw"><use href="#i-wave"/></svg>Lossless' }
+    ],
+    lrIdx: 0
+  };
+  function tickAnim(el) {
+    if (!el || reduceMotion) return;
+    el.classList.remove('tick');
+    void el.offsetWidth;
+    el.classList.add('tick');
+  }
+  function fmtUptime(s) {
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return h > 0 ? h + ':' + p(m) + ':' + p(sec) : p(m) + ':' + p(sec);
+  }
+  function fmtSent(b) {
+    if (b >= 1073741824) return (b / 1073741824).toFixed(1).replace('.', ',') + ' GB';
+    return Math.round(b / 1048576) + ' MB';
+  }
+  function renderLive(incReq) {
+    $$('[data-uptime]').forEach(function (el) {
+      var v = fmtUptime(live.uptime);
+      if (el.textContent !== v) { el.textContent = v; }
+    });
+    if (incReq) {
+      $$('[data-req]').forEach(function (el) { el.textContent = String(live.req); tickAnim(el); });
+      $$('[data-sent]').forEach(function (el) { el.textContent = fmtSent(live.sent); tickAnim(el); });
+    }
+    $$('[data-lr-ago]').forEach(function (el) {
+      el.textContent = live.ago <= 4 ? live.ago + ' sn önce' : (live.ago < 60 ? live.ago + ' sn önce' : Math.floor(live.ago / 60) + ' dk önce');
+    });
+  }
+  renderLive(false);
+  setInterval(function () {
+    if (document.hidden) return;
+    live.uptime += 1;
+    live.tick += 1;
+    if (live.tick % 4 === 0) {
+      live.req += 1;
+      live.sent += Math.round((6 + Math.random() * 9) * 1048576);
+      live.ago = 1;
+      live.lrIdx = (live.lrIdx + 1) % live.lr.length;
+      var item = live.lr[live.lrIdx];
+      $$('.lastreq').forEach(function (row) {
+        var mini = $('.mini', row);
+        if (mini) { mini.className = 'mini ' + item.mini; mini.textContent = item.letter; }
+        var b = $('[data-lr-svc]', row); if (b) b.textContent = item.svc;
+        var q = $('[data-lr-q]', row);
+        if (q) { q.innerHTML = item.q; if (!item.q.startsWith('<')) q.classList.add('qtag'); }
+      });
+      renderLive(true);
+    } else {
+      live.ago += 1;
+      renderLive(false);
+    }
+  }, 1000);
+
+  /* ---------- pull to refresh handle ---------- */
+  $$('[data-pull]').forEach(function (handle) {
+    var phone = handle.closest('.phone');
+    var txt = $('[data-pulltext]', handle);
+    var startY = null, dragging = false, busy = false;
+    function refresh() {
+      if (busy) return;
+      busy = true;
+      handle.classList.add('loading');
+      if (txt) txt.textContent = 'Yenileniyor…';
+      buzz(10);
+      verifyPhone(phone, null);
+      setTimeout(function () {
+        toastIn(phone, 'Hesaplar doğrulandı · Güncelleme yok');
+        handle.classList.remove('loading');
+        if (txt) txt.textContent = 'Yenile';
+        busy = false;
+      }, reduceMotion ? 300 : 1700);
+    }
+    handle.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      startY = ev.clientY; dragging = true;
+      try { handle.setPointerCapture(ev.pointerId); } catch (e) {}
+      ev.preventDefault();
+    });
+    handle.addEventListener('pointermove', function (ev) {
+      if (!dragging || startY === null) return;
+      var dy = ev.clientY - startY;
+      handle.style.transform = 'translateY(' + Math.max(0, Math.min(18, dy * 0.5)) + 'px)';
+    });
+    function end(ev) {
+      if (!dragging) return;
+      dragging = false;
+      var dy = startY === null ? 0 : ev.clientY - startY;
+      startY = null;
+      handle.style.transform = '';
+      if (dy > 10) refresh(); else if (handle._tapped) { /* click handled below */ }
+    }
+    handle.addEventListener('pointerup', function (ev) { var d = startY === null ? 0 : ev.clientY - startY; end(ev); if (d <= 10) refresh(); });
+    handle.addEventListener('pointercancel', function (ev) { dragging = false; startY = null; handle.style.transform = ''; });
+  });
+
+  /* ---------- services filter ---------- */
+  $$('.segfilter').forEach(function (seg) {
+    var phone = seg.closest('.phone');
+    if (!phone) return;
+    var btns = $$('[data-filter]', seg);
+    if (!btns.length || !$('[data-grid]', phone)) return;
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var f = btn.getAttribute('data-filter');
+        btns.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        $$('[data-grid]', phone).forEach(function (g) {
+          g.classList.toggle('hide', g.getAttribute('data-grid') !== f);
+        });
+      });
+    });
+  });
+
+  /* ---------- quick menu (long press) ---------- */
+  function openMenu(phone, card) {
+    var sheet = $('[data-menu-sheet]', phone);
+    var dim = $('[data-menu-dim]', phone);
+    if (!sheet) return;
+    var svc = card.getAttribute('data-svc') || 'Kobuz';
+    var tileCls = card.getAttribute('data-tile') || 't-kobuz';
+    var acct = card.getAttribute('data-acct') || '';
+    var tags = $$('.qtag', card).map(function (q) { return q.textContent.trim(); }).join(', ');
+    var tile = $('[data-menu-tile]', sheet);
+    if (tile) { tile.className = 'tile ' + tileCls; tile.textContent = svc.charAt(0); tile.style.setProperty('--s', '38px'); }
+    var nm = $('[data-menu-name]', sheet); if (nm) nm.textContent = svc;
+    var sb = $('[data-menu-sub]', sheet);
+    if (sb) sb.textContent = [acct, tags].filter(Boolean).join(' · ');
+    sheet.setAttribute('data-svc', svc);
+    sheet.setAttribute('data-tile', tileCls);
+    if (dim) dim.classList.add('on');
+    sheet.classList.add('on');
+    buzz(14);
+  }
+  function closeMenu(phone) {
+    var sheet = $('[data-menu-sheet]', phone);
+    var dim = $('[data-menu-dim]', phone);
+    if (sheet) sheet.classList.remove('on');
+    if (dim) dim.classList.remove('on');
+  }
+  $$('[data-menu-dim]').forEach(function (dim) {
+    dim.addEventListener('click', function () { closeMenu(dim.closest('.phone')); });
+  });
+  $$('[data-menu-sheet]').forEach(function (sheet) {
+    var phone = sheet.closest('.phone');
+    var verifyBtn = $('[data-menu-verify]', sheet);
+    if (verifyBtn) {
+      verifyBtn.addEventListener('click', function () {
+        var svc = sheet.getAttribute('data-svc') || 'Kobuz';
+        closeMenu(phone);
+        verifyPhone(phone, svc);
+        setTimeout(function () { toastIn(phone, svc + ' doğrulandı'); }, reduceMotion ? 150 : 900);
+      });
+    }
+  });
+  $$('[data-menu-open], [data-signin]').forEach(function (card) {
+    var phone = card.closest('.phone');
+    if (!phone || !$('[data-menu-sheet]', phone)) return;
+    var timer = null, longFired = false, downAt = 0;
+    card.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      longFired = false; downAt = Date.now();
+      timer = setTimeout(function () {
+        timer = null; longFired = true;
+        if (card.hasAttribute('data-menu-open')) openMenu(phone, card);
+      }, 460);
+    });
+    function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
+    card.addEventListener('pointerup', function () {
+      cancel();
+      if (longFired) return;
+      var svc = card.getAttribute('data-svc') || 'Servis';
+      if (card.hasAttribute('data-signin')) toastIn(phone, svc + ' girişi açılıyor…');
+      else toastIn(phone, svc + ' detayı açılıyor…');
+    });
+    card.addEventListener('pointercancel', cancel);
+    card.addEventListener('pointerleave', cancel);
+    card.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      if (card.hasAttribute('data-menu-open')) openMenu(phone, card);
+    });
+  });
+
+  /* ---------- detail accordions & verify ---------- */
+  $$('[data-accord]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var open = btn.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  $$('[data-verify-one]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var phone = btn.closest('.phone');
+      if (btn.getAttribute('data-busy') === '1') return;
+      btn.setAttribute('data-busy', '1');
+      if (!btn.hasAttribute('data-html')) btn.setAttribute('data-html', btn.innerHTML);
+      var original = btn.getAttribute('data-html');
+      btn.innerHTML = '<svg class="ic"><use href="#i-verified"/></svg>Doğrulanıyor…';
+      toastIn(phone, 'Hesap doğrulanıyor…');
+      buzz(10);
+      setTimeout(function () {
+        btn.innerHTML = '<svg class="ic"><use href="#i-check"/></svg>Doğrulandı';
+        btn.style.background = 'var(--a-succ-cont)';
+        btn.style.color = 'var(--a-on-succ)';
+        toastIn(phone, 'Hesap doğrulandı: apple.hesabim@icloud.com');
+        buzz(14);
+        setTimeout(function () {
+          btn.innerHTML = original;
+          btn.style.background = '';
+          btn.style.color = '';
+          btn.removeAttribute('data-busy');
+        }, reduceMotion ? 500 : 1800);
+      }, reduceMotion ? 150 : 900);
+    });
+  });
+
+  /* ---------- update sheet (H7) ---------- */
+  var UPD = {
+    total: Math.round(12.4 * 1048576),
+    speed: 1.8 * 1048576,
+    title: '1.5.4 güncellemesi var',
+    sub: '1.5.3 → 1.5.4 · 12,4 MB'
+  };
+  function fmtMB(bytes) {
+    return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  }
+  function hideUpdateSheet(phone) {
+    var sheet = $('[data-usheet]', phone), dim = $('[data-udim]', phone), re = $('[data-ureopen]', phone);
+    if (sheet) sheet.classList.remove('on');
+    if (dim) dim.classList.remove('on');
+    if (re) re.hidden = false;
+  }
+  function showUpdateSheet(phone) {
+    var sheet = $('[data-usheet]', phone), dim = $('[data-udim]', phone), re = $('[data-ureopen]', phone);
+    if (sheet) sheet.classList.add('on');
+    if (dim) dim.classList.add('on');
+    if (re) re.hidden = true;
+  }
+  $$('[data-phone="update"]').forEach(function (phone) {
+    var state = 'available';
+    var sheet = $('[data-usheet]', phone);
+    var title = $('[data-utitle]', phone), sub = $('[data-usub]', phone);
+    var notes = $('[data-unotes]', phone), prog = $('[data-uprogress]', phone), desc = $('[data-udesc]', phone);
+    var bar = $('[data-ubar]', phone), percent = $('[data-upercent]', phone), bytes = $('[data-ubytes]', phone), eta = $('[data-ueta]', phone);
+    var dl = $('[data-udownload]', phone), dlLabel = $('[data-udl-label]', phone), dlIc = $('[data-udl-ic]', phone);
+    var later = $('[data-ularter]', phone), dim = $('[data-udim]', phone), re = $('[data-ureopen]', phone);
+    var details = $('[data-udetails]', phone);
+    var read = 0, timer = null;
+
+    function setBtn(label, icon, outline) {
+      dlLabel.textContent = label;
+      dlIc.innerHTML = '<use href="#' + icon + '"/>';
+      dl.classList.toggle('primary', !outline);
+      dl.classList.toggle('outline', !!outline);
+    }
+    function render(next) {
+      state = next;
+      sheet.setAttribute('data-state', state);
+      title.classList.remove('err');
+      if (state === 'available') {
+        title.textContent = UPD.title; sub.textContent = UPD.sub;
+        notes.hidden = false; prog.hidden = true; desc.hidden = true;
+        setBtn('Güncellemeyi indir', 'i-download', false);
+        later.hidden = false;
+      } else if (state === 'downloading') {
+        title.textContent = '1.5.4 güncellemesi indiriliyor'; sub.textContent = UPD.sub;
+        notes.hidden = true; prog.hidden = false; desc.hidden = true;
+        setBtn('İptal', 'i-close', true);
+        later.hidden = true;
+      } else if (state === 'downloaded') {
+        title.textContent = '1.5.4 kuruluma hazır'; sub.textContent = UPD.sub;
+        notes.hidden = true; prog.hidden = true; desc.hidden = false;
+        desc.textContent = 'Kuruluma hazır. "Kur"a dokununca yükleyici açılır.';
+        setBtn('Kur', 'i-download', false);
+        later.hidden = true;
+      }
+    }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+    function paintProgress() {
+      var frac = Math.min(1, read / UPD.total);
+      bar.style.width = Math.round(frac * 100) + '%';
+      percent.textContent = '%' + Math.round(frac * 100);
+      bytes.textContent = fmtMB(read) + ' / ' + fmtMB(UPD.total);
+      var remain = Math.max(0, Math.ceil((UPD.total - read) / UPD.speed));
+      eta.textContent = remain <= 1 ? '~1 sn kaldı' : '~' + remain + ' sn kaldı';
+    }
+    function startDownload() {
+      stopTimer();
+      read = 0;
+      render('downloading');
+      paintProgress();
+      var stepMs = 100, stepBytes = UPD.speed * (stepMs / 1000);
+      timer = setInterval(function () {
+        read += stepBytes;
+        if (read >= UPD.total) {
+          read = UPD.total; stopTimer(); paintProgress();
+          render('downloaded');
+          toastIn(phone, 'İndirme tamamlandı');
+          buzz(12);
+        } else {
+          paintProgress();
+        }
+      }, stepMs);
+    }
+    function cancelDownload() { stopTimer(); read = 0; render('available'); }
+    dl.addEventListener('click', function () {
+      if (state === 'available') startDownload();
+      else if (state === 'downloading') { cancelDownload(); toastIn(phone, 'İndirme iptal edildi'); }
+      else if (state === 'downloaded') toastIn(phone, 'Yükleyici açılıyor…');
+    });
+    if (later) later.addEventListener('click', function () { stopTimer(); render(state === 'downloading' ? 'available' : state); hideUpdateSheet(phone); });
+    if (dim) dim.addEventListener('click', function () { stopTimer(); if (state === 'downloading') render('available'); hideUpdateSheet(phone); });
+    if (re) re.addEventListener('click', function () { showUpdateSheet(phone); });
+    if (details) details.addEventListener('click', function () { toastIn(phone, 'Güncellemeler sayfası açılıyor…'); });
+    render('available');
+  });
+
+  /* ---------- fit phones to their column (mockups stay 382px = ~366dp phone) ---------- */
+  var PHONE_W = 382;
+  function fitPhones() {
+    $$('.phone').forEach(function (phone) {
+      if (phone.closest('.tframe')) return;
+      var parent = phone.parentElement;
+      if (!parent) return;
+      var avail = parent.clientWidth;
+      if (avail < 40) return;
+      var s = Math.min(1, avail / PHONE_W);
+      if (s >= 0.999) {
+        phone.style.transform = '';
+        phone.style.transformOrigin = '';
+        phone.style.marginLeft = '';
+        phone.style.marginRight = '';
+        phone.style.marginBottom = '';
+        return;
+      }
+      var H = phone.offsetHeight;
+      phone.style.transformOrigin = 'top center';
+      phone.style.transform = 'scale(' + s + ')';
+      var side = -(PHONE_W * (1 - s) / 2);
+      phone.style.marginLeft = side + 'px';
+      phone.style.marginRight = side + 'px';
+      phone.style.marginBottom = (-(H * (1 - s))) + 'px';
+    });
+  }
+  fitPhones();
+  window.addEventListener('resize', fitPhones);
+  window.addEventListener('load', fitPhones);
+  if (window.ResizeObserver) {
+    var pro = new ResizeObserver(function () { fitPhones(); });
+    $$('.demo').forEach(function (d) { pro.observe(d); });
+  }
+
+  /* ---------- tablet frame scaling (G3) ---------- */
+  function fitFrames() {
+    $$('.tframe[data-fit]').forEach(function (frame) {
+      var w = parseFloat(frame.getAttribute('data-w')) || 920;
+      var h = parseFloat(frame.getAttribute('data-h')) || 600;
+      var viewport = $('.tviewport', frame), scaleWrap = $('.tscale', frame), screen = $('.tscreen', frame);
+      if (!viewport || !scaleWrap || !screen) return;
+      var avail = viewport.clientWidth || frame.clientWidth;
+      var s = Math.min(1, avail / w);
+      scaleWrap.style.width = Math.round(w * s) + 'px';
+      scaleWrap.style.height = Math.round(h * s) + 'px';
+      screen.style.transform = 'scale(' + s + ')';
+      viewport.style.height = Math.round(h * s) + 'px';
+      viewport.classList.remove('scrollx');
+    });
+  }
+  fitFrames();
+  window.addEventListener('resize', fitFrames);
+  window.addEventListener('load', fitFrames);
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { fitFrames(); });
+    $$('.tframe[data-fit]').forEach(function (f) { ro.observe(f); });
+  }
+
+  /* ---------- playground haptics ---------- */
+  $$('[data-vibrate]').forEach(function (el) {
+    el.addEventListener('pointerdown', function () { buzz(8); });
+  });
+
+  /* ---------- skip hidden heavy timers? no-op ---------- */
+})();
+</script>
+</body>
+</html>
